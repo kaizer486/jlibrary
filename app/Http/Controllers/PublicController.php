@@ -6,6 +6,8 @@ use App\Models\Institution;
 use App\Models\Book;
 use App\Models\Shelf;
 use App\Models\UserBook;
+use App\Models\BorrowRequest;
+use App\Models\Borrowing;
 use Illuminate\Http\Request;
 
 class PublicController extends Controller
@@ -13,25 +15,41 @@ class PublicController extends Controller
     /**
      * Show public institution library
      */
-  public function index($institutionId)
+ public function index($institutionId)
 {
     $institution = Institution::with('books')->findOrFail($institutionId);
+
     $books = $institution->books()->paginate(20);
-    
-    // Get the location (if it exists)
-    $location = $institution->location; // Assuming there's a location relationship
-    // Or if location is part of the institution model
-    // $location = $institution;
-    
-    // Get shelves
+
+    $location = $institution->location;
+
+    // Load shelves
     $shelves = $institution->shelves()->get();
-    
-    // Get categories
+
+    // Pre-load books per shelf — this is what makes the spines show
+    foreach ($shelves as $shelf) {
+        $shelfBooks = Book::where('institution_id', $institution->id)
+            ->where('shelf_number', $shelf->code)
+            ->where('status', 'approved')
+            ->latest()
+            ->limit(10)
+            ->get();
+
+        $shelf->setRelation('books', $shelfBooks);
+
+        $shelf->books_count = Book::where('institution_id', $institution->id)
+            ->where('shelf_number', $shelf->code)
+            ->where('status', 'approved')
+            ->count();
+    }
+
     $categories = $institution->books()->distinct('category')->pluck('category');
-    
-    return view('institution.public.index', compact('institution', 'books', 'location', 'shelves', 'categories'));
+
+    return view('institution.public.index', compact(
+        'institution', 'books', 'location', 'shelves', 'categories'
+    ));
 }
-    
+
     /**
      * Show a single book from institution
      * Handles both ID and slug for flexibility
@@ -39,7 +57,7 @@ class PublicController extends Controller
     public function show($institutionId, $identifier)
     {
         $institution = Institution::findOrFail($institutionId);
-        
+
         // Try to find by ID if numeric, otherwise by slug
         if (is_numeric($identifier)) {
             $book = Book::where('id', $identifier)
@@ -51,6 +69,9 @@ class PublicController extends Controller
                 ->firstOrFail();
         }
 
+        // ==========================================
+        // ACCESS CONTROL
+        // ==========================================
         $hasAccess = false;
         $progress = null;
 
@@ -61,33 +82,63 @@ class PublicController extends Controller
                 $hasAccess = $book->userHasAccess(auth()->id());
             }
 
-            // Load reading progress if any
             $progress = UserBook::where('user_id', auth()->id())
                 ->where('book_id', $book->id)
                 ->first();
         }
 
+        // ==========================================
+        // BORROWING FLAGS
+        // ==========================================
+        $canBorrow = $book->isAvailableToBorrow();
+
+        $hasPendingRequest = false;
+        $hasActiveBorrowing = false;
+
+        if (auth()->check()) {
+            $hasPendingRequest = BorrowRequest::where('book_id', $book->id)
+                ->where('user_id', auth()->id())
+                ->where('status', 'pending')
+                ->exists();
+
+            $hasActiveBorrowing = Borrowing::where('book_id', $book->id)
+                ->where('user_id', auth()->id())
+                ->where('status', 'borrowed')
+                ->exists();
+        }
+
         // Increment view count
         $book->increment('views_count');
 
-        // FIXED: Correct view path
-        return view('institution.public.show', compact('institution', 'book', 'hasAccess', 'progress'));
+        return view('institution.public.show', compact(
+            'institution',
+            'book',
+            'hasAccess',
+            'progress',
+            'canBorrow',
+            'hasPendingRequest',
+            'hasActiveBorrowing'
+        ));
     }
 
     /**
      * Show shelf books
      */
-    public function shelfShow($institutionId, $shelfId)
-    {
-        $institution = Institution::findOrFail($institutionId);
-        $shelf = Shelf::where('id', $shelfId)
-            ->where('institution_id', $institutionId)
-            ->firstOrFail();
-        $books = $shelf->books()->paginate(20);
-        
-        // FIXED: Correct view path
-        return view('institution.public.shelf', compact('institution', 'shelf', 'books'));
-    }
+  public function shelfShow($institutionId, $shelfId)
+{
+    $institution = Institution::findOrFail($institutionId);
+    $shelf = Shelf::where('id', $shelfId)
+        ->where('institution_id', $institutionId)
+        ->firstOrFail();
+
+    // Scope explicitly to this institution + this shelf — no reliance on the relationship
+    $books = Book::where('institution_id', $institution->id)
+        ->where('shelf_number', $shelf->code)
+        ->where('status', 'approved')
+        ->paginate(20);
+
+    return view('institution.public.shelf-show', compact('institution', 'shelf', 'books'));
+}
 
     /**
      * Search books in institution
@@ -96,15 +147,15 @@ class PublicController extends Controller
     {
         $institution = Institution::findOrFail($institutionId);
         $query = $request->get('q');
-        
+
         $books = Book::where('institution_id', $institutionId)
-            ->where(function($q) use ($query) {
+            ->where(function ($q) use ($query) {
                 $q->where('title', 'LIKE', "%{$query}%")
                   ->orWhere('author', 'LIKE', "%{$query}%")
                   ->orWhere('description', 'LIKE', "%{$query}%");
             })
             ->paginate(20);
-        
+
         return view('institution.public.index', compact('institution', 'books'));
     }
 
@@ -138,7 +189,7 @@ class PublicController extends Controller
         $books = Book::where('institution_id', $institutionId)
             ->where('category', $category)
             ->paginate(20);
-        
+
         return view('institution.public.index', compact('institution', 'books', 'category'));
     }
 
@@ -151,7 +202,7 @@ class PublicController extends Controller
         $books = Book::where('institution_id', $institutionId)
             ->where('is_featured', true)
             ->paginate(20);
-        
+
         return view('institution.public.index', compact('institution', 'books'));
     }
 
@@ -164,7 +215,7 @@ class PublicController extends Controller
         $books = Book::where('institution_id', $institutionId)
             ->where('is_trending', true)
             ->paginate(20);
-        
+
         return view('institution.public.index', compact('institution', 'books'));
     }
 
@@ -176,18 +227,17 @@ class PublicController extends Controller
         $book = Book::where('id', $bookId)
             ->where('institution_id', $institutionId)
             ->firstOrFail();
-            
-        // Check if user has access
+
         if (auth()->check() && (!$book->isPaidItem() || $book->userHasAccess(auth()->id()))) {
             $book->increment('downloads');
-            
+
             if ($book->file_path && file_exists(storage_path('app/public/' . $book->file_path))) {
                 return response()->download(storage_path('app/public/' . $book->file_path));
             }
-            
+
             abort(404, 'File not found.');
         }
-        
+
         abort(403, 'You do not have access to download this book.');
     }
 
@@ -201,7 +251,6 @@ class PublicController extends Controller
             ->where('institution_id', $institutionId)
             ->firstOrFail();
 
-        // Check access
         $hasAccess = false;
         if (auth()->check()) {
             if (!$book->isPaidItem()) {
@@ -215,7 +264,6 @@ class PublicController extends Controller
             abort(403, 'You do not have access to read this book.');
         }
 
-        // Track progress
         $progress = null;
         if (auth()->check()) {
             $progress = UserBook::updateOrCreate(
@@ -230,7 +278,6 @@ class PublicController extends Controller
             );
         }
 
-        // Increment view count
         $book->increment('views_count');
 
         return view('institution.public.read', compact('institution', 'book', 'progress'));

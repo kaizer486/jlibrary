@@ -359,13 +359,10 @@ public function getFormattedPriceAttribute()
     /**
      * Check if book is available to borrow.
      */
-    public function isAvailableToBorrow(): bool
-    {
-        return $this->status === 'approved' 
-            && $this->availability === 'available' 
-            && !$this->isBorrowed()
-            && $this->copies_available > 0;
-    }
+public function isAvailableToBorrow(): bool
+{
+    return $this->status === 'approved' && !$this->isBorrowed();
+}
 
     /**
      * Check if book is available for purchase.

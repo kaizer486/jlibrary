@@ -26,11 +26,24 @@
                 headers: {
                     'Content-Type': 'application/json',
                     'X-CSRF-TOKEN': '{{ csrf_token() }}',
-                    'Accept': 'application/json'
+                    'Accept': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest'   // ✅ FIX: makes $request->ajax() true
                 }
             });
             
-            const data = await response.json();
+            // ✅ FIX: read as text first, parse defensively
+            const text = await response.text();
+            let data;
+            try {
+                data = JSON.parse(text);
+            } catch {
+                data = {
+                    success: response.ok,
+                    message: response.ok
+                        ? 'You have left the institution successfully.'
+                        : 'Something went wrong. Please try again.'
+                };
+            }
             
             if (data.success) {
                 this.institutions = this.institutions.filter(inst => inst.id !== this.leaveInstitutionId);
@@ -134,7 +147,6 @@ x-init="console.log('Institutions loaded:', institutions)">
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 <template x-for="institution in institutions" :key="institution.id">
                     <div class="group bg-white/80 backdrop-blur-sm rounded-2xl border border-white/80 hover:border-orange-300/60 transition-all duration-300 hover:shadow-xl hover:shadow-orange-500/10 overflow-hidden">
-                        <!-- Top gradient bar removed -->
                         
                         <div class="p-6">
                             <!-- Institution Header -->
@@ -297,7 +309,6 @@ x-init="console.log('Institutions loaded:', institutions)">
 <style>
     [x-cloak] { display: none !important; }
     
-    /* Optional: smooth transitions for modal */
     .modal-enter-active,
     .modal-leave-active {
         transition: opacity 0.3s ease;

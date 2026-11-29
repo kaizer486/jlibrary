@@ -191,28 +191,34 @@ class MultiPaymentController extends Controller
         return redirect()->route('payment.methods')->with('error', 'Unable to verify payment status');
     }
     
-    /**
-     * Handle successful PesaPal payment
-     */
-    private function handleSuccessfulPesapalPayment($payment)
-    {
-        // Clear session
-        session()->forget(['pending_pesapal_payment_id', 'pending_pesapal_book_id']);
-        
-        $metadata = json_decode($payment->metadata, true);
-        $bookId = $metadata['book_id'] ?? null;
-        
-        if ($bookId) {
-            $book = Book::find($bookId);
-            if ($book) {
-                // Redirect to success page or library
-                return redirect()->route('library.show', $book->id)
+ private function handleSuccessfulPesapalPayment($payment)
+{
+    // Clear session
+    session()->forget(['pending_pesapal_payment_id', 'pending_pesapal_book_id']);
+
+    $metadata = json_decode($payment->metadata, true);
+    $bookId = $metadata['book_id'] ?? null;
+
+    if ($bookId) {
+        $book = Book::find($bookId);
+        if ($book) {
+            // If book belongs to an institution → go to the institution public page
+            if ($book->institution_id) {
+                return redirect()->route('institution.public.show', [
+                        'institutionId' => $book->institution_id,
+                        'book' => $book->id
+                    ])
                     ->with('success', 'Payment successful! Book added to your library.');
             }
+
+            // Standalone book → general library page
+            return redirect()->route('library.show', $book->id)
+                ->with('success', 'Payment successful! Book added to your library.');
         }
-        
-        return redirect()->route('wallet.index')->with('success', 'Payment successful! Wallet credited.');
     }
+
+    return redirect()->route('wallet.index')->with('success', 'Payment successful! Wallet credited.');
+}
 
     /**
      * Handle Pesapal IPN (Instant Payment Notification)

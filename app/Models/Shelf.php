@@ -42,19 +42,15 @@ class Shelf extends Model
     /**
      * Get books for this shelf (regular books table).
      */
-    public function books()
-    {
-        return $this->hasMany(Book::class, 'shelf_number', 'code');
-    }
+public function books()
+{
+    return $this->hasMany(Book::class, 'shelf_number', 'code');
+}
 
-    /**
-     * Get bookstore books for this shelf (bookshop_books table).
-     */
-    public function bookshopBooks()
-    {
-        return $this->hasMany(BookshopBook::class, 'shelf_number', 'code');
-    }
-
+public function bookshopBooks()
+{
+    return $this->hasMany(BookshopBook::class, 'shelf_number', 'code');
+}
     /**
      * Get all books for this shelf based on institution type.
      */

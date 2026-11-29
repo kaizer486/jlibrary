@@ -634,7 +634,9 @@ Route::prefix('institution')->middleware(['auth'])->group(function () {
 
 Route::middleware(['auth', 'institution'])->prefix('institution')->name('institution.')->group(function () {
     Route::get('/books', [InstitutionLibraryController::class, 'index'])->name('books.index');
-    Route::get('/books/{book}', [InstitutionLibraryController::class, 'show'])->name('books.show');
+  Route::get('/books/{book}', [InstitutionLibraryController::class, 'show'])
+    ->whereNumber('book')
+    ->name('books.show');
     Route::get('/books/shelf/{shelfId}/books', [InstitutionLibraryController::class, 'getShelfBooks'])->name('books.shelf.books');
     Route::get('/books/stats', [InstitutionLibraryController::class, 'getStats'])->name('books.stats');
 });
@@ -762,7 +764,7 @@ Route::middleware(['auth', 'institution'])->prefix('institution')->name('institu
     Route::get('/dashboard', [InstitutionDashboardController::class, 'index'])->name('dashboard');
 
     // Books
-    Route::resource('books', InstitutionBookController::class);
+   Route::resource('books', InstitutionBookController::class)->whereNumber('book');
     Route::post('/books/{book}/approve', [InstitutionBookController::class, 'approve'])->name('books.approve');
     Route::post('/books/{book}/toggle-stock', [InstitutionBookController::class, 'toggleStock'])->name('books.toggle-stock');
     Route::post('/books/bulk-action', [InstitutionBookController::class, 'bulkAction'])->name('books.bulk-action');

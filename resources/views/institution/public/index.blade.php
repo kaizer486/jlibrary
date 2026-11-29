@@ -104,7 +104,7 @@
                     @foreach($row as $shelf)
                         @php
                             $percentage = $shelf->capacity > 0 ? round(($shelf->current_count / $shelf->capacity) * 100) : 0;
-                            $shelfBooks = $shelf->books ?? collect();
+                           $shelfBooks = $shelf->relationLoaded('books') ? $shelf->books : collect();
                             $visibleBooks = $shelfBooks->take(8);
                             $overflow = $shelfBooks->count() - $visibleBooks->count();
                         @endphp

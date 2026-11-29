@@ -11,32 +11,21 @@ use Illuminate\Http\Request;
 
 class InstitutionController extends Controller
 {
-    /**
+       /**
      * Show all institutions the user belongs to (My Institutions).
      */
     public function myInstitution()
     {
         $user = auth()->user();
-        
+
         // Get institutions from PIVOT TABLE
         $institutions = $user->institutions()
             ->withCount(['users as members_count', 'books', 'shelves'])
             ->get();
-        
-        // If user has multiple institutions, show list
-        if ($institutions->count() > 1) {
-            return view('institution.my-institutions', compact('institutions'));
-        }
-        
-        // If user has exactly one institution, redirect to it
-        if ($institutions->count() === 1) {
-            return redirect()->route('institution.public.index', $institutions->first()->id);
-        }
-        
-        // If user has no institutions, show empty state
-        return view('institution.my-institution-empty');
-    }
-    
+
+        // Always show the list view, even when the user has 0 or 1 institution.
+        return view('institution.my-institutions', compact('institutions'));
+    } 
     /**
      * Show all institutions user can discover (not a member of).
      */
@@ -162,18 +151,20 @@ class InstitutionController extends Controller
         ->with('success', "You have successfully joined {$institution->name}!");
 }
   
-    /**
+       /**
      * Leave an institution.
      */
     public function leave(Request $request, $institutionId = null)
     {
         $user = auth()->user();
-        
+
+        $wantsJson = $request->expectsJson() || $request->ajax();
+
         // If no institution ID provided, use the first one
         if (!$institutionId) {
             $first = $user->institutions()->first();
             if (!$first) {
-                if ($request->ajax()) {
+                if ($wantsJson) {
                     return response()->json(['success' => false, 'message' => 'You are not associated with any institution.']);
                 }
                 return redirect()->route('dashboard')
@@ -181,28 +172,28 @@ class InstitutionController extends Controller
             }
             $institutionId = $first->id;
         }
-        
+
         $institution = Institution::findOrFail($institutionId);
-        
+
         // Check if user is a member
         if (!$user->institutions()->where('institution_id', $institutionId)->exists()) {
-            if ($request->ajax()) {
+            if ($wantsJson) {
                 return response()->json(['success' => false, 'message' => 'You are not a member of this institution.']);
             }
             return redirect()->back()->with('error', 'You are not a member of this institution.');
         }
-        
+
         // Get user's role
         $userRole = $user->roleInInstitution($institutionId);
-        
+
         // If user is admin, check if they're the only admin
         if ($userRole === 'admin' || $userRole === 'institution_admin') {
             $adminCount = $institution->users()->wherePivot('role', 'admin')->count();
-            
+
             if ($adminCount <= 1) {
-                if ($request->ajax()) {
+                if ($wantsJson) {
                     return response()->json([
-                        'success' => false, 
+                        'success' => false,
                         'message' => 'You are the only admin. Please assign another admin before leaving.'
                     ]);
                 }
@@ -210,18 +201,18 @@ class InstitutionController extends Controller
                     ->with('error', 'You are the only admin. Please assign another admin before leaving.');
             }
         }
-        
+
         // Check if this is the primary institution
         $isPrimary = ($user->institution_id == $institutionId);
-        
+
         // Remove from pivot
         $user->institutions()->detach($institutionId);
-        
+
         // Delete the join request record when user leaves
         JoinRequest::where('user_id', $user->id)
             ->where('institution_id', $institutionId)
             ->delete();
-        
+
         // If this was the primary, clear it
         if ($isPrimary) {
             $user->update([
@@ -229,7 +220,7 @@ class InstitutionController extends Controller
                 'is_institution_admin' => false,
             ]);
         }
-        
+
         // If user has no more institutions, reset everything
         if ($user->institutions()->count() === 0) {
             $user->update([
@@ -240,14 +231,14 @@ class InstitutionController extends Controller
             $user->removeRole('librarian');
             $user->removeRole('instructor');
         }
-        
-        if ($request->ajax()) {
+
+        if ($wantsJson) {
             return response()->json([
-                'success' => true, 
+                'success' => true,
                 'message' => "You have left '{$institution->name}' successfully."
             ]);
         }
-        
+
         return redirect()->route('my.institution')
             ->with('success', "You have left '{$institution->name}' successfully.");
     }
