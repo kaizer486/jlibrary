@@ -619,46 +619,63 @@
                                 <hr class="my-1">
 
                                 <!-- Regular User Links -->
-                                <a href="{{ route('wallet.index') }}" class="flex items-center gap-3 px-4 py-3 text-gray-700 hover:bg-gray-50 transition">
-                                    <i class="ti ti-wallet text-lg text-amber-500"></i>
-                                    <span>My Wallet</span>
-                                    <span class="text-xs text-gray-400 ml-auto">TSh {{ number_format(Auth::user()->wallet_balance ?? 0, 2) }}</span>
-                                </a>
+                               <!-- Regular User Links -->
+<a href="{{ route('wallet.index') }}" class="flex items-center gap-3 px-4 py-3 text-gray-700 hover:bg-gray-50 transition">
+    <i class="ti ti-wallet text-lg text-amber-500"></i>
+    <span>My Wallet</span>
+    <span class="text-xs text-gray-400 ml-auto">TSh {{ number_format(Auth::user()->wallet_balance ?? 0, 2) }}</span>
+</a>
 
-                                <a href="{{ route('certificates.index') }}" class="flex items-center gap-3 px-4 py-3 text-gray-700 hover:bg-gray-50 transition">
-                                    <i class="ti ti-certificate text-lg text-green-500"></i>
-                                    <span>My Certificates</span>
-                                    <span class="text-xs text-gray-400 ml-auto">{{ Auth::user()->certificates()->count() ?? 0 }}</span>
-                                </a>
+<a href="{{ route('certificates.index') }}" class="flex items-center gap-3 px-4 py-3 text-gray-700 hover:bg-gray-50 transition">
+    <i class="ti ti-certificate text-lg text-green-500"></i>
+    <span>My Certificates</span>
+    <span class="text-xs text-gray-400 ml-auto">{{ Auth::user()->certificates()->count() ?? 0 }}</span>
+</a>
 
-                                <a href="{{ route('documents.index') }}" class="flex items-center gap-3 px-4 py-3 text-gray-700 hover:bg-gray-50 transition">
-                                    <i class="ti ti-file-text text-lg text-blue-500"></i>
-                                    <span>My Documents</span>
-                                </a>
+<a href="{{ route('documents.index') }}" class="flex items-center gap-3 px-4 py-3 text-gray-700 hover:bg-gray-50 transition">
+    <i class="ti ti-file-text text-lg text-blue-500"></i>
+    <span>My Documents</span>
+</a>
 
-                                <a href="{{ route('bookmarks.index') }}" class="flex items-center gap-3 px-4 py-3 text-gray-700 hover:bg-gray-50 transition">
-                                    <i class="ti ti-bookmark text-lg text-purple-500"></i>
-                                    <span>My Bookmarks</span>
-                                    <span class="text-xs text-gray-400 ml-auto">{{ Auth::user()->bookmarks()->count() ?? 0 }}</span>
-                                </a>
+<a href="{{ route('bookmarks.index') }}" class="flex items-center gap-3 px-4 py-3 text-gray-700 hover:bg-gray-50 transition">
+    <i class="ti ti-bookmark text-lg text-purple-500"></i>
+    <span>My Bookmarks</span>
+    <span class="text-xs text-gray-400 ml-auto">{{ Auth::user()->bookmarks()->count() ?? 0 }}</span>
+</a>
 
-                                @if(auth()->user()->institution_id)
-                                    <a href="{{ route('my.institution') }}" class="flex items-center gap-3 px-4 py-3 text-gray-700 hover:bg-gray-50 transition">
-                                        <i class="ti ti-building text-lg text-indigo-500"></i>
-                                        <span>My Institution</span>
-                                    </a>
-                                @endif
 
-                                <hr class="my-1">
 
-                                <!-- Logout -->
-                                <form method="POST" action="{{ route('logout') }}">
-                                    @csrf
-                                    <button type="submit" class="w-full flex items-center gap-3 px-4 py-3 text-red-600 hover:bg-red-50 transition text-left">
-                                        <i class="ti ti-logout text-lg"></i>
-                                        <span>Logout</span>
-                                    </button>
-                                </form>
+{{-- ========================================== --}}
+{{-- ARTICLES & RESEARCH — visible to ALL logged-in users --}}
+{{-- ========================================== --}}
+<a href="{{ route('articles.my') }}" class="flex items-center gap-3 px-4 py-3 text-gray-700 hover:bg-gray-50 transition">
+    <i class="ti ti-file-text text-lg text-teal-500"></i>
+    <span>My Articles</span>
+</a>
+
+<a href="{{ route('articles.create') }}" class="flex items-center gap-3 px-4 py-3 text-gray-700 hover:bg-gray-50 transition">
+    <i class="ti ti-cloud-upload text-lg text-emerald-500"></i>
+    <span>Publish Article</span>
+    <span class="text-[10px] bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded ml-auto font-semibold">New</span>
+</a>
+
+@if(auth()->user()->institution_id)
+    <a href="{{ route('my.institution') }}" class="flex items-center gap-3 px-4 py-3 text-gray-700 hover:bg-gray-50 transition">
+        <i class="ti ti-building text-lg text-indigo-500"></i>
+        <span>My Institution</span>
+    </a>
+@endif
+
+<hr class="my-1">
+
+<!-- Logout -->
+<form method="POST" action="{{ route('logout') }}">
+    @csrf
+    <button type="submit" class="w-full flex items-center gap-3 px-4 py-3 text-red-600 hover:bg-red-50 transition text-left">
+        <i class="ti ti-logout text-lg"></i>
+        <span>Logout</span>
+    </button>
+</form>                                
                             </div>
                         </div>
                     </div>

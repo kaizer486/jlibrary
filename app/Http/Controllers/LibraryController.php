@@ -84,6 +84,11 @@ class LibraryController extends Controller
      */
     public function index(Request $request)
     {
+
+    // Redirect Articles & Research tab to its own page
+    if ($request->get('view') === 'articles') {
+        return redirect()->route('articles.index');
+    }
         // Get books from BOTH tables
         $regularBooks = Book::where('status', 'approved')->get();
         $bookstoreBooks = BookshopBook::where('status', 'active')->get();

@@ -3,6 +3,8 @@
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\File;
 
+use App\Http\Controllers\ArticleResearchController;
+
 // ==========================================
 // CONTROLLER IMPORTS
 // ==========================================
@@ -205,6 +207,24 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/orders/{id}/invoice', [\App\Http\Controllers\LibraryOrderController::class, 'downloadInvoice'])
         ->name('orders.invoice');
 });
+  // ================articles research routes=========================
+Route::prefix('articles')->name('articles.')->group(function () {
+    // Public listing
+    Route::get('/', [ArticleResearchController::class, 'index'])->name('index');
+
+    // Authenticated — placed BEFORE /{article} so 'create' and 'my' aren't caught by the wildcard
+    Route::middleware('auth')->group(function () {
+        Route::get('/create', [ArticleResearchController::class, 'create'])->name('create');
+        Route::post('/', [ArticleResearchController::class, 'store'])->name('store');
+        Route::get('/my', [ArticleResearchController::class, 'my'])->name('my');
+        Route::delete('/{article}', [ArticleResearchController::class, 'destroy'])->name('destroy');
+    });
+
+    // Public show/download — declared last
+    Route::get('/{article}', [ArticleResearchController::class, 'show'])->name('show');
+    Route::get('/{article}/download', [ArticleResearchController::class, 'download'])->name('download');
+});
+
 
 // ==========================================
 // SECTION 2: PUBLIC ROUTES (No login required)

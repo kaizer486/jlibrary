@@ -1,9 +1,24 @@
 @extends('layouts.librarian')
 
-@section('title', 'Institution Dashboard')
-@section('page-title', 'Institution Dashboard')
+@php
+    $user = auth()->user();
+    $panelLabel = $user->hasRole('librarian') ? 'Librarian Dashboard'
+        : ($user->hasRole('institution_admin') ? 'Institution Dashboard'
+        : 'Dashboard');
+    $panelSubtitle = $user->hasRole('librarian')
+        ? 'Manage books, shelves, members, and borrowing for your institution.'
+        : ($user->hasRole('institution_admin')
+        ? 'Manage your institution from here.'
+        : 'Welcome to your dashboard.');
+@endphp
+
+@section('title', $panelLabel)
+@section('page-title', $panelLabel)
+
 
 @section('content')
+
+
 
 <div class="max-w-7xl mx-auto" style="background: #fff8f0; padding: 1.5rem; border-radius: 1.5rem;">
     
@@ -15,7 +30,7 @@
                     <h2 style="font-size: 1.5rem; font-weight: 700; color: #1a1a2e; margin: 0;">
                         Welcome back, {{ auth()->user()->full_name }}
                     </h2>
-                    <p style="color: #6b7280; margin-top: 0.25rem;">Manage your institution from here.</p>
+                   <p style="color: #6b7280; margin-top: 0.25rem;">{{ $panelSubtitle }}</p>
                 </div>
                 <div class="flex gap-3">
                     <a href="{{ route('institution.books.create') }}" style="display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.6rem 1.25rem; background: #db570a; color: white; border: none; border-radius: 0.5rem; font-weight: 600; font-size: 0.875rem; transition: all 0.2s; text-decoration: none; cursor: pointer;">

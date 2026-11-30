@@ -360,6 +360,41 @@
                     </div>
                 </div>
 
+                <!-- ========================================== -->
+                <!-- ARTICLES & RESEARCH                        -->
+                <!-- ========================================== -->
+                <div class="rounded-2xl overflow-hidden border-2 border-slate-200/80 shadow-md min-w-0" style="background: white; border-radius: 20px;">
+                    <div class="px-6 py-4 flex items-center justify-between" style="border-bottom: 2px solid #e9e8e6;">
+                        <h2 class="text-xl font-bold flex items-center gap-2" style="color: #1E293B;">
+                            <i class="ti ti-file-text" style="color: #db570a;"></i>
+                            Articles & Research
+                        </h2>
+                        <a href="{{ route('articles.index') }}" class="text-sm font-medium hover:underline" style="color: #db570a;">Browse All →</a>
+                    </div>
+                    <div class="p-6">
+                        <p class="text-sm font-medium mb-4" style="color: #64748B;">
+                            Publish your research papers, articles, and academic work — completely free, visible to everyone on JLIBRARY. No approval required.
+                        </p>
+                        <div class="flex flex-wrap gap-3">
+                            <a href="{{ route('articles.create') }}"
+                               class="inline-flex items-center gap-2 text-white font-medium px-5 py-2.5 transition-all duration-300 hover:-translate-y-0.5 border-2 border-orange-400/30"
+                               style="background: linear-gradient(135deg, #db570a, #e87a2a); box-shadow: 0 4px 12px rgba(219,87,10,0.15); border-radius: 14px;">
+                                <i class="ti ti-cloud-upload"></i> Publish an Article
+                            </a>
+                            <a href="{{ route('articles.my') }}"
+                               class="inline-flex items-center gap-2 font-medium px-5 py-2.5 border-2 border-orange-200/60 transition-all duration-300 hover:-translate-y-0.5"
+                               style="background: #FFF7ED; color: #EA580C; border-radius: 14px;">
+                                <i class="ti ti-files"></i> My Articles
+                            </a>
+                            <a href="{{ route('articles.index') }}"
+                               class="inline-flex items-center gap-2 font-medium px-5 py-2.5 border-2 border-teal-200/60 transition-all duration-300 hover:-translate-y-0.5"
+                               style="background: #F0FDFA; color: #0D9488; border-radius: 14px;">
+                                <i class="ti ti-book-open"></i> Browse Free Research
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- Interactive Quizzes -->
                 <div class="rounded-2xl overflow-hidden border-2 border-slate-200/80 shadow-md" style="
                     background: white;
@@ -631,6 +666,13 @@
                 <span class="text-xs text-blue-400 bg-blue-50 px-1.5 py-0.5 rounded-full">({{ $freeCount }})</span>
             </a>
         @endif
+
+        <!-- ARTICLES & RESEARCH -->
+        <a href="{{ route('articles.index') }}"
+           class="px-4 py-1.5 text-sm font-medium rounded-full border-2 border-teal-200/60 hover:shadow-md transition-all duration-200 hover:-translate-y-0.5 flex items-center gap-1"
+           style="background: #F0FDFA; color: #0D9488; border-radius: 999px; text-decoration: none;">
+            <i class="ti ti-file-text"></i> Articles & Research
+        </a>
 
         <!-- VIEW ALL CATEGORIES -->
         <a href="{{ route('library.index') }}"

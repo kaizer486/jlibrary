@@ -15,50 +15,76 @@ class PublicController extends Controller
     /**
      * Show public institution library
      */
- public function index($institutionId)
-{
-    $institution = Institution::with('books')->findOrFail($institutionId);
+    public function index($institutionId)
+    {
+        $institution = Institution::with('books')->findOrFail($institutionId);
 
-    $books = $institution->books()->paginate(20);
+        // Main paginated list
+        $books = $institution->books()->paginate(12);
 
-    $location = $institution->location;
+        $location = $institution->location;
 
-    // Load shelves
-    $shelves = $institution->shelves()->get();
-
-    // Pre-load books per shelf — this is what makes the spines show
-    foreach ($shelves as $shelf) {
-        $shelfBooks = Book::where('institution_id', $institution->id)
-            ->where('shelf_number', $shelf->code)
+        // ==========================================
+        // POPULAR BOOKS — real views, ordered, top 6
+        // ==========================================
+        $popularBooks = Book::where('institution_id', $institution->id)
             ->where('status', 'approved')
-            ->latest()
-            ->limit(10)
+            ->where('views_count', '>', 0)
+            ->orderByDesc('views_count')
+            ->limit(6)
             ->get();
 
-        $shelf->setRelation('books', $shelfBooks);
-
-        $shelf->books_count = Book::where('institution_id', $institution->id)
-            ->where('shelf_number', $shelf->code)
+        // ==========================================
+        // NEW ARRIVALS — last 30 days, newest first, top 6
+        // ==========================================
+        $recentBooks = Book::where('institution_id', $institution->id)
             ->where('status', 'approved')
-            ->count();
+            ->where('created_at', '>=', now()->subDays(30))
+            ->orderByDesc('created_at')
+            ->limit(6)
+            ->get();
+
+        // ==========================================
+        // SHELVES — pre-load books so spines render
+        // ==========================================
+        $shelves = $institution->shelves()->get();
+
+        foreach ($shelves as $shelf) {
+            $shelfBooks = Book::where('institution_id', $institution->id)
+                ->where('shelf_number', $shelf->code)
+                ->where('status', 'approved')
+                ->latest()
+                ->limit(10)
+                ->get();
+
+            $shelf->setRelation('books', $shelfBooks);
+
+            $shelf->books_count = Book::where('institution_id', $institution->id)
+                ->where('shelf_number', $shelf->code)
+                ->where('status', 'approved')
+                ->count();
+        }
+
+        $categories = $institution->books()->distinct('category')->pluck('category');
+
+        return view('institution.public.index', compact(
+            'institution',
+            'books',
+            'location',
+            'shelves',
+            'categories',
+            'popularBooks',
+            'recentBooks'
+        ));
     }
-
-    $categories = $institution->books()->distinct('category')->pluck('category');
-
-    return view('institution.public.index', compact(
-        'institution', 'books', 'location', 'shelves', 'categories'
-    ));
-}
 
     /**
      * Show a single book from institution
-     * Handles both ID and slug for flexibility
      */
     public function show($institutionId, $identifier)
     {
         $institution = Institution::findOrFail($institutionId);
 
-        // Try to find by ID if numeric, otherwise by slug
         if (is_numeric($identifier)) {
             $book = Book::where('id', $identifier)
                 ->where('institution_id', $institutionId)
@@ -69,9 +95,7 @@ class PublicController extends Controller
                 ->firstOrFail();
         }
 
-        // ==========================================
         // ACCESS CONTROL
-        // ==========================================
         $hasAccess = false;
         $progress = null;
 
@@ -87,11 +111,8 @@ class PublicController extends Controller
                 ->first();
         }
 
-        // ==========================================
         // BORROWING FLAGS
-        // ==========================================
         $canBorrow = $book->isAvailableToBorrow();
-
         $hasPendingRequest = false;
         $hasActiveBorrowing = false;
 
@@ -107,7 +128,6 @@ class PublicController extends Controller
                 ->exists();
         }
 
-        // Increment view count
         $book->increment('views_count');
 
         return view('institution.public.show', compact(
@@ -124,21 +144,20 @@ class PublicController extends Controller
     /**
      * Show shelf books
      */
-  public function shelfShow($institutionId, $shelfId)
-{
-    $institution = Institution::findOrFail($institutionId);
-    $shelf = Shelf::where('id', $shelfId)
-        ->where('institution_id', $institutionId)
-        ->firstOrFail();
+    public function shelfShow($institutionId, $shelfId)
+    {
+        $institution = Institution::findOrFail($institutionId);
+        $shelf = Shelf::where('id', $shelfId)
+            ->where('institution_id', $institutionId)
+            ->firstOrFail();
 
-    // Scope explicitly to this institution + this shelf — no reliance on the relationship
-    $books = Book::where('institution_id', $institution->id)
-        ->where('shelf_number', $shelf->code)
-        ->where('status', 'approved')
-        ->paginate(20);
+        $books = Book::where('institution_id', $institution->id)
+            ->where('shelf_number', $shelf->code)
+            ->where('status', 'approved')
+            ->paginate(20);
 
-    return view('institution.public.shelf-show', compact('institution', 'shelf', 'books'));
-}
+        return view('institution.public.shelf-show', compact('institution', 'shelf', 'books'));
+    }
 
     /**
      * Search books in institution

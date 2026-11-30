@@ -35,17 +35,40 @@
     <div class="bg-white rounded-lg md:rounded-xl shadow-sm p-2 md:p-4 mb-3 md:mb-6">
         <form method="GET" action="{{ route('library.index') }}" class="flex flex-col gap-1.5 md:gap-3">
             <div class="flex flex-col md:flex-row gap-1.5 md:gap-3 items-start md:items-center">
-                <a href="{{ request('format') === 'hardcopy' 
-                            ? route('library.index', request()->except('format', 'page')) 
-                            : route('library.index', array_merge(request()->except('page'), ['format' => 'hardcopy'])) }}"
-                   class="w-full md:w-auto inline-flex items-center justify-center gap-1 px-3 md:px-4 py-1 md:py-2 text-[10px] md:text-sm rounded-lg transition whitespace-nowrap border font-medium
-                          {{ request('format') === 'hardcopy'
-                              ? 'bg-jlibrary-600 text-white border-jlibrary-600 hover:bg-jlibrary-700'
-                              : 'bg-white text-jlibrary-600 border-jlibrary-300 hover:bg-jlibrary-50' }}">
-                    <i class="ti ti-building-store"></i>
-                    <span class="hidden sm:inline">JLIBRARY MARKET</span>
-                    <span class="sm:hidden">Market</span>
-                </a>
+              <div class="w-full md:w-auto flex flex-col sm:flex-row gap-1.5 md:gap-2">
+    {{-- Tab 1: Global Library (all books) --}}
+    <a href="{{ route('library.index', request()->except('format', 'view', 'page')) }}"
+       class="inline-flex items-center justify-center gap-1 px-3 md:px-4 py-1.5 md:py-2 text-[10px] md:text-sm rounded-lg transition whitespace-nowrap border font-medium
+              {{ !request('format') && request('view') !== 'articles'
+                  ? 'bg-jlibrary-600 text-white border-jlibrary-600 hover:bg-jlibrary-700'
+                  : 'bg-white text-jlibrary-600 border-jlibrary-300 hover:bg-jlibrary-50' }}">
+        <i class="ti ti-books"></i>
+        <span class="hidden sm:inline">GLOBAL LIBRARY</span>
+        <span class="sm:hidden">Books</span>
+    </a>
+
+    {{-- Tab 2: JLibrary Market (hardcopy) --}}
+    <a href="{{ route('library.index', array_merge(request()->except('page', 'view'), ['format' => 'hardcopy'])) }}"
+       class="inline-flex items-center justify-center gap-1 px-3 md:px-4 py-1.5 md:py-2 text-[10px] md:text-sm rounded-lg transition whitespace-nowrap border font-medium
+              {{ request('format') === 'hardcopy'
+                  ? 'bg-jlibrary-600 text-white border-jlibrary-600 hover:bg-jlibrary-700'
+                  : 'bg-white text-jlibrary-600 border-jlibrary-300 hover:bg-jlibrary-50' }}">
+        <i class="ti ti-building-store"></i>
+        <span class="hidden sm:inline">JLIBRARY MARKET</span>
+        <span class="sm:hidden">Market</span>
+    </a>
+
+    {{-- Tab 3: Articles & Research --}}
+    <a href="{{ route('library.index', array_merge(request()->except('page', 'format'), ['view' => 'articles'])) }}"
+       class="inline-flex items-center justify-center gap-1 px-3 md:px-4 py-1.5 md:py-2 text-[10px] md:text-sm rounded-lg transition whitespace-nowrap border font-medium
+              {{ request('view') === 'articles'
+                  ? 'bg-jlibrary-600 text-white border-jlibrary-600 hover:bg-jlibrary-700'
+                  : 'bg-white text-jlibrary-600 border-jlibrary-300 hover:bg-jlibrary-50' }}">
+        <i class="ti ti-file-text"></i>
+        <span class="hidden sm:inline">ARTICLES & RESEARCH</span>
+        <span class="sm:hidden">Articles</span>
+    </a>
+</div>
 
                 <div class="w-full md:flex-1">
                     <input type="text" name="search" placeholder="Search..." 
