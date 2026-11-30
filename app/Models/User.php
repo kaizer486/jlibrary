@@ -366,6 +366,11 @@ public function getTotalSalesAttribute()
         ->count();
 }
 
+// In app/Models/User.php
+public function articleResearch()
+{
+    return $this->hasMany(\App\Models\ArticleResearch::class);
+}
 
     // ========== ROLE METHODS (Using Spatie) ==========
     

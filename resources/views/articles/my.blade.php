@@ -34,53 +34,69 @@
     @if($articles->count() > 0)
         <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
             <table class="w-full text-sm">
-                <thead class="bg-gray-50 border-b border-gray-200">
-                    <tr class="text-left text-xs text-gray-600 uppercase tracking-wider">
-                        <th class="px-5 py-3 font-semibold">Title</th>
-                        <th class="px-5 py-3 font-semibold">Category</th>
-                        <th class="px-5 py-3 font-semibold">Pages</th>
-                        <th class="px-5 py-3 font-semibold">Views</th>
-                        <th class="px-5 py-3 font-semibold">Published</th>
-                        <th class="px-5 py-3 font-semibold text-right">Actions</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-gray-100">
-                    @foreach($articles as $article)
-                        <tr class="hover:bg-gray-50 transition">
-                            <td class="px-5 py-4">
-                                <a href="{{ route('articles.show', $article) }}"
-                                   class="font-semibold text-gray-900 hover:text-jlibrary-600 transition line-clamp-1">
-                                    {{ $article->title }}
-                                </a>
-                                <p class="text-xs text-gray-500 line-clamp-1 mt-1">{{ $article->author }}</p>
-                            </td>
-                            <td class="px-5 py-4 text-gray-600 text-xs">
-                                {{ $article->category ?? '—' }}
-                            </td>
-                            <td class="px-5 py-4 text-gray-600">{{ $article->total_pages }}</td>
-                            <td class="px-5 py-4 text-gray-600">{{ number_format($article->views_count) }}</td>
-                            <td class="px-5 py-4 text-gray-500 text-xs">{{ $article->created_at->format('M d, Y') }}</td>
-                            <td class="px-5 py-4 text-right">
-                                <div class="inline-flex items-center gap-2">
-                                    <a href="{{ route('articles.show', $article) }}"
-                                       class="text-jlibrary-600 hover:text-jlibrary-700 p-1"
-                                       title="View">
-                                        <i class="ti ti-eye"></i>
-                                    </a>
-                                    <form action="{{ route('articles.destroy', $article) }}" method="POST"
-                                          onsubmit="return confirm('Delete this article permanently?')"
-                                          class="inline">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button type="submit" class="text-red-600 hover:text-red-700 p-1" title="Delete">
-                                            <i class="ti ti-trash"></i>
-                                        </button>
-                                    </form>
-                                </div>
-                            </td>
-                        </tr>
-                    @endforeach
-                </tbody>
+               <thead class="bg-gray-50 border-b border-gray-200">
+    <tr class="text-left text-xs text-gray-600 uppercase tracking-wider">
+        <th class="px-5 py-3 font-semibold">Title</th>
+        <th class="px-5 py-3 font-semibold">Category</th>
+        <th class="px-5 py-3 font-semibold">Status</th>
+        <th class="px-5 py-3 font-semibold">Views</th>
+        <th class="px-5 py-3 font-semibold">Published</th>
+        <th class="px-5 py-3 font-semibold text-right">Actions</th>
+    </tr>
+</thead>
+<tbody class="divide-y divide-gray-100">
+    @foreach($articles as $article)
+        <tr class="hover:bg-gray-50 transition">
+            <td class="px-5 py-4">
+                <a href="{{ route('articles.show', $article) }}"
+                   class="font-semibold text-gray-900 hover:text-jlibrary-600 transition line-clamp-1">
+                    {{ $article->title }}
+                </a>
+                <p class="text-xs text-gray-500 line-clamp-1 mt-1">{{ $article->author }}</p>
+                @if($article->status === 'rejected' && $article->admin_notes)
+                    <div class="mt-2 bg-red-50 border border-red-200 rounded-md px-2 py-1.5">
+                        <p class="text-[11px] text-red-700">
+                            <strong>Admin note:</strong> {{ $article->admin_notes }}
+                        </p>
+                    </div>
+                @endif
+            </td>
+            <td class="px-5 py-4 text-gray-600 text-xs">{{ $article->category ?? '—' }}</td>
+            <td class="px-5 py-4">
+                @if($article->status === 'published')
+                    <span class="text-xs bg-emerald-100 text-emerald-700 px-2 py-1 rounded-full font-semibold">✅ Published</span>
+                @elseif($article->status === 'pending')
+                    <span class="text-xs bg-amber-100 text-amber-700 px-2 py-1 rounded-full font-semibold">⏳ Pending</span>
+                @else
+                    <span class="text-xs bg-red-100 text-red-700 px-2 py-1 rounded-full font-semibold">❌ Unpublished</span>
+                @endif
+            </td>
+            <td class="px-5 py-4 text-gray-600">{{ number_format($article->views_count) }}</td>
+            <td class="px-5 py-4 text-gray-500 text-xs">{{ $article->created_at->format('M d, Y') }}</td>
+            <td class="px-5 py-4 text-right">
+                <div class="inline-flex items-center gap-2">
+                    <a href="{{ route('articles.show', $article) }}"
+                       class="text-gray-600 hover:text-jlibrary-600 p-1" title="View">
+                        <i class="ti ti-eye"></i>
+                    </a>
+                    <a href="{{ route('articles.edit', $article) }}"
+                       class="text-blue-600 hover:text-blue-700 p-1" title="Edit">
+                        <i class="ti ti-edit"></i>
+                    </a>
+                    <form action="{{ route('articles.destroy', $article) }}" method="POST"
+                          onsubmit="return confirm('Delete this article permanently?')"
+                          class="inline">
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit" class="text-red-600 hover:text-red-700 p-1" title="Delete">
+                            <i class="ti ti-trash"></i>
+                        </button>
+                    </form>
+                </div>
+            </td>
+        </tr>
+    @endforeach
+</tbody> 
             </table>
         </div>
 

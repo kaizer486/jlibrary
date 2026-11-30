@@ -32,6 +32,8 @@ class ArticleResearch extends Model
         'views_count',
         'downloads',
         'status',
+        'admin_notes',  
+    'rejected_at', 
     ];
 
     protected $casts = [
@@ -42,6 +44,7 @@ class ArticleResearch extends Model
         'created_at'       => 'datetime',
         'updated_at'       => 'datetime',
         'deleted_at'       => 'datetime',
+        'rejected_at'      => 'datetime',
     ];
 
     // ==========================================

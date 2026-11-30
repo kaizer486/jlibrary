@@ -848,19 +848,19 @@
                             `;
                             return;
                         }
-                        
-                        list.innerHTML = data.notifications.map(notification => `
-                            <div class="border-b border-gray-100 p-3 hover:bg-gray-50 transition ${notification.is_read ? '' : 'bg-purple-50'}">
-                                <div class="flex items-start gap-2">
-                                    <div class="flex-1">
-                                        <p class="text-sm font-medium text-gray-800">${escapeHtml(notification.title)}</p>
-                                        <p class="text-xs text-gray-500 mt-1">${escapeHtml(notification.message)}</p>
-                                        <p class="text-xs text-gray-400 mt-1">${notification.created_at}</p>
-                                    </div>
-                                    ${!notification.is_read ? '<span class="w-2 h-2 bg-purple-600 rounded-full mt-2 flex-shrink-0"></span>' : ''}
-                                </div>
-                            </div>
-                        `).join('');
+                list.innerHTML = data.notifications.map(notification => `
+    <a href="${notification.link || '{{ route('notifications.index') }}'}"
+       class="block border-b border-gray-100 p-3 hover:bg-purple-50 transition ${notification.is_read ? '' : 'bg-purple-50'} cursor-pointer">
+        <div class="flex items-start gap-2">
+            <div class="flex-1">
+                <p class="text-sm font-medium text-gray-800">${escapeHtml(notification.title)}</p>
+                <p class="text-xs text-gray-500 mt-1">${escapeHtml(notification.message)}</p>
+                <p class="text-xs text-gray-400 mt-1">${notification.created_at}</p>
+            </div>
+            ${!notification.is_read ? '<span class="w-2 h-2 bg-purple-600 rounded-full mt-2 flex-shrink-0"></span>' : ''}
+        </div>
+    </a>
+`).join('');
                         
                         const badge = document.getElementById('notification-badge');
                         if (data.unread_count > 0) {

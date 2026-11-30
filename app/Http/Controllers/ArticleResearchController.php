@@ -131,6 +131,70 @@ class ArticleResearchController extends Controller
     }
 
     /**
+ * Show the edit form for an article (owner only).
+ */
+public function edit(ArticleResearch $article)
+{
+    if ($article->user_id !== auth()->id()) {
+        abort(403, 'You can only edit your own articles.');
+    }
+
+    $categories = $this->categoryList();
+
+    return view('articles.edit', compact('article', 'categories'));
+}
+
+/**
+ * Update an existing article (owner only).
+ */
+public function update(Request $request, ArticleResearch $article)
+{
+    if ($article->user_id !== auth()->id()) {
+        abort(403, 'You can only edit your own articles.');
+    }
+
+    $validated = $request->validate([
+        'title'            => 'required|string|max:255',
+        'description'      => 'nullable|string|max:5000',
+        'category'         => 'nullable|string|max:255',
+        'publication_year' => 'nullable|integer|min:1900|max:' . (date('Y') + 1),
+        'total_pages'      => 'required|integer|min:1|max:10000',
+        'file'             => 'nullable|file|mimes:pdf|max:51200',
+        'cover_image'      => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
+    ]);
+
+    $data = [
+        'title'            => $validated['title'],
+        'description'      => $validated['description'] ?? null,
+        'category'         => $validated['category'] ?? null,
+        'publication_year' => $validated['publication_year'] ?? null,
+        'total_pages'      => $validated['total_pages'],
+    ];
+
+    // Replace PDF if new file uploaded
+    if ($request->hasFile('file')) {
+        if ($article->file_path && Storage::disk('public')->exists($article->file_path)) {
+            Storage::disk('public')->delete($article->file_path);
+        }
+        $data['file_path'] = $request->file('file')->store('articles/pdfs', 'public');
+    }
+
+    // Replace cover if new one uploaded
+    if ($request->hasFile('cover_image')) {
+        if ($article->cover_image && Storage::disk('public')->exists($article->cover_image)) {
+            Storage::disk('public')->delete($article->cover_image);
+        }
+        $data['cover_image'] = $request->file('cover_image')->store('articles/covers', 'public');
+    }
+
+    $article->update($data);
+
+    return redirect()
+        ->route('articles.show', $article)
+        ->with('success', '✅ Article updated successfully.');
+}
+
+    /**
      * Article detail page.
      */
     public function show(ArticleResearch $article)

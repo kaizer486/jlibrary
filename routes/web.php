@@ -209,18 +209,17 @@ Route::middleware(['auth'])->group(function () {
 });
   // ================articles research routes=========================
 Route::prefix('articles')->name('articles.')->group(function () {
-    // Public listing
     Route::get('/', [ArticleResearchController::class, 'index'])->name('index');
 
-    // Authenticated — placed BEFORE /{article} so 'create' and 'my' aren't caught by the wildcard
     Route::middleware('auth')->group(function () {
         Route::get('/create', [ArticleResearchController::class, 'create'])->name('create');
         Route::post('/', [ArticleResearchController::class, 'store'])->name('store');
         Route::get('/my', [ArticleResearchController::class, 'my'])->name('my');
+        Route::get('/{article}/edit', [ArticleResearchController::class, 'edit'])->name('edit');
+        Route::put('/{article}', [ArticleResearchController::class, 'update'])->name('update');
         Route::delete('/{article}', [ArticleResearchController::class, 'destroy'])->name('destroy');
     });
 
-    // Public show/download — declared last
     Route::get('/{article}', [ArticleResearchController::class, 'show'])->name('show');
     Route::get('/{article}/download', [ArticleResearchController::class, 'download'])->name('download');
 });
@@ -971,6 +970,13 @@ Route::middleware(['auth', 'superadmin'])->prefix('super-admin')->name('super-ad
     Route::post('/books/{book}/toggle-trending', [App\Http\Controllers\SuperAdmin\BookController::class, 'toggleTrending'])->name('books.toggle-trending');
     Route::post('/books/bulk-action', [App\Http\Controllers\SuperAdmin\BookController::class, 'bulkAction'])->name('books.bulk-action');
 
+    // Articles & Research
+Route::prefix('articles')->name('articles.')->group(function () {
+    Route::get('/', [App\Http\Controllers\SuperAdmin\ArticleResearchController::class, 'index'])->name('index');
+    Route::get('/{article}', [App\Http\Controllers\SuperAdmin\ArticleResearchController::class, 'show'])->name('show');
+    Route::post('/{article}/toggle-status', [App\Http\Controllers\SuperAdmin\ArticleResearchController::class, 'toggleStatus'])->name('toggle-status');
+    Route::delete('/{article}', [App\Http\Controllers\SuperAdmin\ArticleResearchController::class, 'destroy'])->name('destroy');
+});
     // Users
     Route::resource('users', App\Http\Controllers\SuperAdmin\UserController::class);
 

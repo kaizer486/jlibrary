@@ -12,6 +12,28 @@
             <i class="ti ti-arrow-left"></i> Back to Articles & Research
         </a>
     </div>
+    {{-- Rejection banner (only visible to owner if rejected) --}}
+@auth
+    @if($article->status === 'rejected' && $article->user_id === auth()->id())
+        <div class="mb-4 bg-red-50 border-2 border-red-200 rounded-xl p-4">
+            <div class="flex items-start gap-3">
+                <i class="ti ti-alert-triangle text-red-600 text-xl mt-0.5"></i>
+                <div class="flex-1">
+                    <p class="font-semibold text-red-800 text-sm">This article has been unpublished by an admin</p>
+                    @if($article->admin_notes)
+                        <p class="text-sm text-red-700 mt-1"><strong>Reason:</strong> {{ $article->admin_notes }}</p>
+                    @else
+                        <p class="text-sm text-red-700 mt-1">No reason was provided.</p>
+                    @endif
+                    @if($article->rejected_at)
+                        <p class="text-xs text-red-500 mt-2">Unpublished {{ $article->rejected_at->diffForHumans() }}</p>
+                    @endif
+                    <p class="text-xs text-red-600 mt-2">Only you can see this notice. Other users cannot access this article.</p>
+                </div>
+            </div>
+        </div>
+    @endif
+@endauth
 
     <div class="grid lg:grid-cols-[1fr_320px] gap-6 items-start">
 
@@ -193,22 +215,29 @@
             </div>
 
             {{-- Owner actions --}}
-            @auth
-                @if($article->user_id === auth()->id())
-                    <div class="bg-white rounded-2xl shadow-sm border border-gray-200 p-5">
-                        <p class="text-xs uppercase tracking-wider text-gray-500 font-bold mb-2">Your Article</p>
-                        <form action="{{ route('articles.destroy', $article) }}" method="POST"
-                              onsubmit="return confirm('Delete this article permanently?')">
-                            @csrf
-                            @method('DELETE')
-                            <button type="submit"
-                                    class="w-full inline-flex items-center justify-center gap-2 text-red-600 border border-red-200 hover:bg-red-50 font-semibold px-4 py-2.5 rounded-lg transition text-sm">
-                                <i class="ti ti-trash"></i> Delete Article
-                            </button>
-                        </form>
-                    </div>
-                @endif
-            @endauth
+         {{-- Owner actions --}}
+@auth
+    @if($article->user_id === auth()->id())
+        <div class="bg-white rounded-2xl shadow-sm border border-gray-200 p-5 space-y-2">
+            <p class="text-xs uppercase tracking-wider text-gray-500 font-bold mb-2">Your Article</p>
+
+            <a href="{{ route('articles.edit', $article) }}"
+               class="w-full inline-flex items-center justify-center gap-2 text-jlibrary-600 border border-jlibrary-200 hover:bg-jlibrary-50 font-semibold px-4 py-2.5 rounded-lg transition text-sm">
+                <i class="ti ti-edit"></i> Edit Article
+            </a>
+
+            <form action="{{ route('articles.destroy', $article) }}" method="POST"
+                  onsubmit="return confirm('Delete this article permanently?')">
+                @csrf
+                @method('DELETE')
+                <button type="submit"
+                        class="w-full inline-flex items-center justify-center gap-2 text-red-600 border border-red-200 hover:bg-red-50 font-semibold px-4 py-2.5 rounded-lg transition text-sm">
+                    <i class="ti ti-trash"></i> Delete Article
+                </button>
+            </form>
+        </div>
+    @endif
+@endauth
         </aside>
     </div>
 </div>

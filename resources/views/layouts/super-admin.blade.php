@@ -334,6 +334,19 @@
             <span>Manage Books</span>
         </a>
 
+        <!-- Articles & Research -->
+<a href="{{ route('super-admin.articles.index') }}" 
+   class="nav-item {{ request()->routeIs('super-admin.articles.*') ? 'active' : '' }}">
+    <i class="ti ti-file-text text-teal-400 text-xl"></i>
+    <span>Articles & Research</span>
+    @php
+        $pendingArticles = \App\Models\ArticleResearch::where('status', 'pending')->count();
+    @endphp
+    @if($pendingArticles > 0)
+        <span class="ml-auto bg-orange-500 text-white text-xs px-2 py-0.5 rounded-full">{{ $pendingArticles }}</span>
+    @endif
+</a>
+
         <!-- Users -->
         <a href="{{ route('super-admin.users.index') }}" class="nav-item {{ request()->routeIs('super-admin.users.*') ? 'active' : '' }}">
             <i class="ti ti-users text-cyan-400 text-xl"></i>
