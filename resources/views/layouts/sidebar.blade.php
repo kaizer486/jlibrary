@@ -115,6 +115,53 @@
             </div>
         </div>
 
+        <!-- ========================================== -->
+<!-- ARTICLES & RESEARCH - COLLAPSIBLE          -->
+<!-- ========================================== -->
+<div x-data="{ 
+        open: localStorage.getItem('articlesOpen') === 'true',
+        toggle() {
+            this.open = !this.open;
+            localStorage.setItem('articlesOpen', this.open);
+        }
+    }" 
+    x-init="localStorage.setItem('articlesOpen', open)"
+    class="px-6 mt-4 mb-2">
+    
+    <button @click="toggle()" class="w-full flex items-center justify-between text-sm text-gray-300 tracking-wide hover:text-white transition group">
+        <span class="flex items-center gap-2 min-w-0">
+            <i class="ti ti-file-text text-teal-400 text-lg group-hover:text-teal-300 transition flex-shrink-0"></i>
+            <span class="font-normal truncate">Articles &amp; Research</span>
+        </span>
+        <i class="ti ti-chevron-down text-gray-400 text-sm transition-transform duration-200 group-hover:text-white flex-shrink-0" :class="{'rotate-180': open}"></i>
+    </button>
+    
+    <div x-show="open" x-collapse.duration.300ms class="mt-2 space-y-1">
+
+        {{-- Publish Article --}}
+        <a href="{{ route('articles.create') }}" 
+           class="nav-item {{ request()->routeIs('articles.create') ? 'active' : '' }} hover:bg-white/5">
+            <i class="ti ti-cloud-upload text-emerald-400 text-xl"></i>
+            <span class="text-gray-300">Publish Article</span>
+            
+        </a>
+
+        {{-- My Articles --}}
+        <a href="{{ route('articles.my') }}" 
+           class="nav-item {{ request()->routeIs('articles.my') ? 'active' : '' }} hover:bg-white/5">
+            <i class="ti ti-files text-teal-400 text-xl"></i>
+            <span class="text-gray-300">My Articles</span>
+        </a>
+
+        {{-- Browse Research --}}
+        <a href="{{ route('articles.index') }}" 
+           class="nav-item {{ request()->routeIs('articles.index') || request()->routeIs('articles.show') ? 'active' : '' }} hover:bg-white/5">
+            <i class="ti ti-books text-cyan-400 text-xl"></i>
+            <span class="text-gray-300">Browse Research</span>
+        </a>
+    </div>
+</div>
+
         <a href="{{ route('community.index') }}" class="nav-item {{ request()->routeIs('community.*') ? 'active' : '' }}">
             <i class="ti ti-users text-green-400 text-xl"></i>
             <span>Community</span>
