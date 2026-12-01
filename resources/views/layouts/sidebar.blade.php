@@ -1,5 +1,9 @@
 <!-- Sidebar -->
 <aside id="sidebar" class="fixed left-0 top-0 z-[1000] h-screen w-[280px] bg-gradient-to-b from-gray-900 via-gray-800 to-gray-900 text-white transition-all duration-300 shadow-2xl overflow-y-auto overflow-x-hidden border-r border-white/10" style="overscroll-behavior: contain; max-width: 280px;">
+    @php
+        $user = auth()->user();
+    @endphp
+
     <!-- Logo -->
     <div class="flex items-center justify-between p-4 border-b border-white/10">
         <a href="{{ route('dashboard') }}" class="flex items-center gap-2">
@@ -15,46 +19,17 @@
     <div class="p-4 border-b border-white/10">
         <div class="flex items-center gap-3">
             <div class="w-10 h-10 bg-gradient-to-br from-purple-500 to-pink-500 rounded-full flex items-center justify-center shadow-lg overflow-hidden flex-shrink-0">
-                @if(Auth::user()->avatar)
-                    <img src="{{ url('media/' . Auth::user()->avatar) }}" class="w-full h-full object-cover" alt="Avatar">
+                @if($user->avatar)
+                    <img src="{{ url('media/' . $user->avatar) }}" class="w-full h-full object-cover" alt="Avatar">
                 @else
                     <i class="ti ti-user text-white text-lg"></i>
                 @endif
             </div>
             <div class="flex-1 min-w-0">
-                <p class="font-semibold text-sm text-white truncate">{{ Auth::user()->full_name }}</p>
+                <p class="font-semibold text-sm text-white truncate">{{ $user->full_name }}</p>
                 <p class="text-xs text-gray-400 truncate">
-                    @if(auth()->user()->isSuperAdmin() || auth()->user()->hasRole('super_admin'))
-                        👑 Super Administrator
-                    @elseif(auth()->user()->isMediaTeam() || auth()->user()->hasRole('media_team'))
-                        🎨 Media Team
-                    @elseif(auth()->user()->isAdmin() || auth()->user()->hasRole('admin'))
-                        🛡️ Administrator
-                    @elseif(auth()->user()->isAnyInstitutionAdmin() || auth()->user()->hasRole('institution_admin'))
-                        🏢 Institution Admin
-                    @elseif(auth()->user()->role === 'school_admin' || auth()->user()->hasRole('school_admin'))
-                        🏫 School Admin
-                    @elseif(auth()->user()->role === 'college_admin' || auth()->user()->hasRole('college_admin'))
-                        🎓 College Admin
-                    @elseif(auth()->user()->role === 'university_admin' || auth()->user()->hasRole('university_admin'))
-                        🏛️ University Admin
-                    @elseif(auth()->user()->role === 'library_admin' || auth()->user()->hasRole('library_admin'))
-                        📚 Library Admin
-                    @elseif(auth()->user()->role === 'bookstore_admin' || auth()->user()->hasRole('bookstore_admin'))
-                        📖 Bookstore Admin
-                    @elseif(auth()->user()->role === 'publisher_admin' || auth()->user()->hasRole('publisher_admin'))
-                        📰 Publisher Admin
-                    @elseif(auth()->user()->role === 'researcher' || auth()->user()->hasRole('researcher'))
-                        🔬 Researcher
-                    @elseif(auth()->user()->hasAnyRole(['author', 'seller']))
-                        ✍️ Author & Seller
-                    @elseif(auth()->user()->role === 'librarian' || auth()->user()->hasRole('librarian'))
-                        📚 Librarian
-                    @elseif(auth()->user()->role === 'instructor' || auth()->user()->hasRole('instructor'))
-                        👨‍🏫 Instructor
-                    @else
-                        👤 Member
-                    @endif
+                    {{-- Single source of truth — same priority chain as everywhere else --}}
+                    {{ $user->getRoleLabel() }}
                 </p>
             </div>
         </div>
@@ -176,43 +151,46 @@
             @endif
         </a>
 
-        <!-- AUTHOR & SELLER ACCESS -->
-@if(auth()->user()->hasAnyRole(['author', 'seller']))
-    <div class="px-3 mt-4 mb-2">
-        <p class="text-xs text-gray-500 uppercase tracking-wider">Author & Seller Studio</p>
-    </div>
-    
-    <a href="{{ route('author.dashboard') }}" 
-       class="nav-item {{ request()->routeIs('author.dashboard') ? 'active' : '' }}">
-        <i class="ti ti-dashboard text-purple-400 text-xl"></i>
-        <span>Studio Dashboard</span>
-    </a>
-   
-@endif
+        <!-- ========================================== -->
+        <!-- AUTHOR & SELLER STUDIO                     -->
+        <!-- Uses hasRole (Spatie), no role-column fallback needed -->
+        <!-- ========================================== -->
+        @if($user->hasRole('author') || $user->hasRole('seller') || $user->hasRole('bookseller'))
+            <div class="px-3 mt-4 mb-2">
+                <p class="text-xs text-gray-500 uppercase tracking-wider">Author & Seller Studio</p>
+            </div>
+            
+            <a href="{{ route('author.dashboard') }}" 
+               class="nav-item {{ request()->routeIs('author.dashboard') ? 'active' : '' }}">
+                <i class="ti ti-dashboard text-purple-400 text-xl"></i>
+                <span>Studio Dashboard</span>
+            </a>
+        @endif
 
         <!-- ========================================== -->
-        <!-- ADMIN/SUPER ADMIN/MEDIA TEAM ACCESS        -->
+        <!-- ADMIN / SUPER ADMIN / MEDIA TEAM ACCESS    -->
+        <!-- Only show the sections the user actually has -->
         <!-- ========================================== -->
-        @if(auth()->user()->isAdmin() || auth()->user()->isSuperAdmin() || auth()->user()->isMediaTeam() || auth()->user()->hasRole('admin') || auth()->user()->hasRole('super_admin') || auth()->user()->hasRole('media_team'))
+        @if($user->isSuperAdmin() || $user->isMediaTeam() || $user->isAdmin())
             <div class="px-3 mt-4 mb-2">
                 <p class="text-xs text-gray-500 uppercase tracking-wider">Admin Access</p>
             </div>
-            
-            @if(auth()->user()->isSuperAdmin() || auth()->user()->hasRole('super_admin'))
+
+            @if($user->isSuperAdmin())
                 <a href="{{ route('super-admin.dashboard') }}" class="nav-item {{ request()->routeIs('super-admin.*') ? 'active' : '' }}">
                     <i class="ti ti-crown text-yellow-400 text-xl"></i>
                     <span>Super Dashboard</span>
                 </a>
             @endif
 
-            @if(auth()->user()->isMediaTeam() || auth()->user()->hasRole('media_team'))
+            @if($user->isMediaTeam())
                 <a href="{{ route('super-admin.media.dashboard') }}" class="nav-item {{ request()->routeIs('super-admin.media.dashboard') ? 'active' : '' }}">
                     <i class="ti ti-palette text-yellow-400 text-xl"></i>
                     <span>Media Dashboard</span>
                 </a>
             @endif
 
-            @if(auth()->user()->isAdmin() || auth()->user()->hasRole('admin'))
+            @if($user->isAdmin())
                 <a href="{{ route('admin.dashboard') }}" class="nav-item {{ request()->routeIs('admin.*') ? 'active' : '' }}">
                     <i class="ti ti-shield text-purple-400 text-xl"></i>
                     <span>Admin Panel</span>
@@ -221,8 +199,12 @@
             @endif
         @endif
 
-        <!-- INSTITUTION ADMIN ACCESS -->
-        @if(auth()->user()->isAnyInstitutionAdmin() || auth()->user()->hasRole('institution_admin'))
+        <!-- ========================================== -->
+        <!-- INSTITUTION ADMIN ACCESS                   -->
+        <!-- Uses isAnyInstitutionAdmin() so it covers  -->
+        <!-- school/college/university/library/etc.     -->
+        <!-- ========================================== -->
+        @if($user->isAnyInstitutionAdmin())
             <div class="px-3 mt-4 mb-2">
                 <p class="text-xs text-gray-500 uppercase tracking-wider">Institution Access</p>
             </div>
@@ -233,8 +215,14 @@
             </a>
         @endif
 
-        <!-- LIBRARIAN ACCESS -->
-        @if(auth()->user()->role === 'librarian' || auth()->user()->hasRole('librarian'))
+        <!-- ========================================== -->
+        <!-- LIBRARIAN ACCESS                           -->
+        <!-- Hidden when user is a higher-level admin   -->
+        <!-- so multi-role users don't get a confusing  -->
+        <!-- "Librarian" entry under an institution     -->
+        <!-- admin's sidebar.                          -->
+        <!-- ========================================== -->
+        @if($user->hasRole('librarian') && !$user->isAnyInstitutionAdmin() && !$user->isAdmin() && !$user->isSuperAdmin())
             <div class="px-3 mt-4 mb-2">
                 <p class="text-xs text-gray-500 uppercase tracking-wider">Library Management</p>
             </div>
@@ -244,8 +232,11 @@
             </a>
         @endif
 
-        <!-- INSTRUCTOR ACCESS -->
-        @if(auth()->user()->role === 'instructor' || auth()->user()->hasRole('instructor'))
+        <!-- ========================================== -->
+        <!-- INSTRUCTOR ACCESS                          -->
+        <!-- Hidden when user is a higher-level admin   -->
+        <!-- ========================================== -->
+        @if($user->hasRole('instructor') && !$user->isAdmin() && !$user->isSuperAdmin())
             <div class="px-3 mt-4 mb-2">
                 <p class="text-xs text-gray-500 uppercase tracking-wider">Teaching</p>
             </div>

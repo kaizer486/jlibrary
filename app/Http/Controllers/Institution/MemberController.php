@@ -276,117 +276,136 @@ class MemberController extends Controller
         ]);
     }
     
-    /**
-     * Remove the specified member.
-     */
-    public function destroy(User $member)
-    {
-        $institution = $this->getAuthInstitution();
-        
-        if ($member->institution_id !== $institution->id) {
-            abort(403, 'This member does not belong to your institution.');
-        }
-        
-        if (!auth()->user()->isInstitutionAdmin() && !auth()->user()->isSuperAdmin()) {
-            abort(403, 'You do not have permission to delete this member.');
-        }
-        
-        if ($member->id === auth()->id()) {
-            return redirect()->back()->with('error', 'You cannot delete yourself.');
-        }
-        
-        $name = $member->full_name;
-        
-        // Remove from pivot table
-        $member->institutions()->detach($institution->id);
-        
-        $member->update([
-            'institution_id' => null,
-            'is_institution_admin' => false,
-        ]);
-        
-        $member->removeRole($member->getRoleNames()->first());
-        $member->delete();
-        
-        return redirect()->route('institution.members.index')
-            ->with('success', "{$name} has been removed successfully. You can restore them from the trash.");
-    }
-    
-    /**
-     * Display trashed members for restoration.
-     */
-    public function trashed(Request $request)
-    {
-        $institution = $this->getAuthInstitution();
-        
-        if (!auth()->user()->isInstitutionAdmin() && !auth()->user()->isSuperAdmin()) {
-            abort(403, 'You do not have permission to view trashed members.');
-        }
-        
-        $members = User::where('institution_id', $institution->id)
-            ->onlyTrashed()
-            ->latest()
-            ->paginate($request->per_page ?? 15)
-            ->appends($request->query());
-        
-        $stats = [
-            'total' => User::where('institution_id', $institution->id)->count(),
-            'trashed' => User::where('institution_id', $institution->id)->onlyTrashed()->count(),
-        ];
-        
-        return view('institution.members.trashed', compact('members', 'institution', 'stats'));
+   /**
+ * Remove the member from THIS institution.
+ * Does NOT delete the user account — that's super-admin-only.
+ */
+public function destroy(User $member)
+{
+    $institution = $this->getAuthInstitution();
+
+    if ($member->institution_id !== $institution->id) {
+        abort(403, 'This member does not belong to your institution.');
     }
 
-    /**
-     * Restore a trashed member.
-     */
-    public function restore($id)
-    {
-        $institution = $this->getAuthInstitution();
-        
-        if (!auth()->user()->isInstitutionAdmin() && !auth()->user()->isSuperAdmin()) {
-            abort(403, 'You do not have permission to restore members.');
-        }
-        
-        $member = User::where('institution_id', $institution->id)
-            ->onlyTrashed()
-            ->findOrFail($id);
-        
-        $member->restore();
-        
-        // Re-add to pivot when restoring
-        $this->addUserToInstitution($member, $institution, $member->role ?? 'user');
-        
-        $role = $member->role ?? 'user';
-        $member->assignRole($role);
-        
-        return redirect()->route('institution.members.trashed')
-            ->with('success', "{$member->full_name} has been restored successfully.");
+    if (!auth()->user()->isInstitutionAdmin() && !auth()->user()->isSuperAdmin()) {
+        abort(403, 'You do not have permission to remove this member.');
     }
 
-    /**
-     * Permanently delete a trashed member.
-     */
-    public function forceDelete($id)
-    {
-        $institution = $this->getAuthInstitution();
-        
-        if (!auth()->user()->isInstitutionAdmin() && !auth()->user()->isSuperAdmin()) {
-            abort(403, 'You do not have permission to permanently delete members.');
-        }
-        
-        $member = User::where('institution_id', $institution->id)
-            ->onlyTrashed()
-            ->findOrFail($id);
-        
-        $name = $member->full_name;
-        $member->syncRoles([]);
-        $member->forceDelete();
-        
-        return redirect()->route('institution.members.trashed')
-            ->with('success', "{$name} has been permanently deleted.");
+    if ($member->id === auth()->id()) {
+        return redirect()->back()->with('error', 'You cannot remove yourself. Use "Leave Institution" instead.');
     }
-    
+
+    // Prevent removing the last institution admin
+    if ($member->hasRole('institution_admin') || $member->hasRole('university_admin') || $member->hasRole('school_admin')) {
+        $adminCount = User::where('institution_id', $institution->id)
+            ->where(function ($q) {
+                $q->where('is_institution_admin', true)
+                  ->orWhereHas('roles', fn($rq) => $rq->whereIn('name', [
+                      'institution_admin', 'university_admin', 'school_admin',
+                      'college_admin', 'library_admin', 'bookstore_admin',
+                  ]));
+            })
+            ->count();
+
+        if ($adminCount <= 1) {
+            return redirect()->back()->with('error', 'You cannot remove the only institution admin. Promote another member first.');
+        }
+    }
+
+    $name = $member->full_name;
+
+    // 1. Detach from pivot for this institution only
+    $member->institutions()->detach($institution->id);
+
+    // 2. Clear legacy institution_id if it was this one
+    if ($member->institution_id == $institution->id) {
+        $member->institution_id = null;
+        $member->save();
+    }
+
+    // 3. If user belongs to no institutions anymore, downgrade their role
+    if ($member->institutions()->count() === 0) {
+        $member->update(['is_institution_admin' => false, 'role' => 'user']);
+        $member->syncRoles(['user']);
+    } else {
+        // Remove institution-specific roles but keep the primary
+        $member->removeRole('institution_admin');
+        $member->removeRole('librarian');
+        $member->removeRole('instructor');
+    }
+
+    return redirect()->route('institution.members.index')
+        ->with('success', "{$name} has been removed from this institution. Their account remains active.");
+}
+
+/**
+ * Trashed members — now only shows institution-admin-trashed
+ * (deprecated — account deletion is super-admin only).
+ */
+public function trashed(Request $request)
+{
+    $institution = $this->getAuthInstitution();
+
+    if (!auth()->user()->isInstitutionAdmin() && !auth()->user()->isSuperAdmin()) {
+        abort(403);
+    }
+
+    // After the destroy fix, institution admins never soft-delete users.
+    // This list should always be empty for non-super-admins.
+    $members = User::where('institution_id', $institution->id)
+        ->onlyTrashed()
+        ->latest()
+        ->paginate(15);
+
+    $stats = [
+        'total'   => User::where('institution_id', $institution->id)->count(),
+        'trashed' => $members->total(),
+    ];
+
+    return view('institution.members.trashed', compact('members', 'institution', 'stats'));
+}
+
+/**
+ * Restore a trashed member (super-admin-only, but useful for recovery).
+ */
+public function restore($id)
+{
+    $institution = $this->getAuthInstitution();
+
+    if (!auth()->user()->isSuperAdmin()) {
+        abort(403, 'Only super admin can restore deleted user accounts.');
+    }
+
+    $member = User::where('institution_id', $institution->id)
+        ->onlyTrashed()
+        ->findOrFail($id);
+
+    $member->restore();
+    $member->addToInstitution($institution->id, 'member');
+
+    return redirect()->route('institution.members.trashed')
+        ->with('success', "{$member->full_name} has been restored.");
+}
+
+/**
+ * Permanently delete a user account — SUPER ADMIN ONLY.
+ */
+public function forceDelete($id)
+{
+    if (!auth()->user()->isSuperAdmin()) {
+        abort(403, 'Only super admin can permanently delete user accounts.');
+    }
+
+    $member = User::onlyTrashed()->findOrFail($id);
+
+    $name = $member->full_name;
+    $member->syncRoles([]);
+    $member->forceDelete();
+
+    return redirect()->back()
+        ->with('success', "{$name} has been permanently deleted.");
+} 
     /**
      * Update member role (dedicated method).
      */

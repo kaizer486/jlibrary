@@ -46,15 +46,45 @@ class InstitutionMemberController extends Controller
         return redirect()->route('admin.institutions.members', $institution)
             ->with('success', "Member added! Temporary password: {$password}");
     }
-    
     public function destroy(Institution $institution, User $member)
-    {
-        if ($member->institution_id !== $institution->id) {
-            abort(403);
-        }
-        
-        $member->delete();
-        
-        return redirect()->route('admin.institutions.members', $institution)->with('success', 'Member removed successfully!');
+{
+    if ($member->institution_id !== $institution->id) {
+        abort(403);
     }
+
+    // Prevent removing the only admin
+    if ($member->is_institution_admin || $member->hasRole('institution_admin')) {
+        $adminCount = User::where('institution_id', $institution->id)
+            ->where(function ($q) {
+                $q->where('is_institution_admin', true)
+                  ->orWhereHas('roles', fn($rq) => $rq->whereIn('name', ['institution_admin', 'university_admin']));
+            })
+            ->count();
+
+        if ($adminCount <= 1) {
+            return redirect()->back()->with('error', 'Cannot remove the only institution admin.');
+        }
+    }
+
+    $name = $member->full_name;
+
+    // Detach from institution, do NOT delete the account
+    $member->institutions()->detach($institution->id);
+
+    if ($member->institution_id == $institution->id) {
+        $member->institution_id = null;
+        $member->save();
+    }
+
+    if ($member->institutions()->count() === 0) {
+        $member->update(['is_institution_admin' => false, 'role' => 'user']);
+        $member->syncRoles(['user']);
+    } else {
+        $member->removeRole('institution_admin');
+        $member->removeRole('librarian');
+    }
+
+    return redirect()->route('admin.institutions.members', $institution)
+        ->with('success', "{$name} removed from this institution. Their account remains active.");
+}
 }

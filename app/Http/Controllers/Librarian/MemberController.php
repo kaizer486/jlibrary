@@ -89,25 +89,40 @@ class MemberController extends Controller
         return redirect()->back()->with('success', 'Role updated successfully!');
     }
 
-    public function destroy(User $member)
-    {
-        $institution = auth()->user()->institution;
-        
-        if ($member->institution_id !== $institution->id) {
-            abort(403, 'This member does not belong to your institution.');
-        }
+public function destroy(User $member)
+{
+    $institution = auth()->user()->institution;
 
-        if (!auth()->user()->canDeleteUser($member)) {
-            abort(403, 'You do not have permission to remove this user.');
-        }
-
-        if (auth()->user()->id === $member->id) {
-            return redirect()->back()->with('error', 'You cannot remove yourself.');
-        }
-
-        $member->update(['institution_id' => null]);
-
-        return redirect()->route('librarian.members.index')
-            ->with('success', 'Member removed from library successfully.');
+    if ($member->institution_id !== $institution->id) {
+        abort(403, 'This member does not belong to your institution.');
     }
+
+    if (!auth()->user()->canDeleteUser($member)) {
+        abort(403, 'You do not have permission to remove this user.');
+    }
+
+    if (auth()->user()->id === $member->id) {
+        return redirect()->back()->with('error', 'You cannot remove yourself.');
+    }
+
+    $name = $member->full_name;
+
+    // Detach from pivot
+    $member->institutions()->detach($institution->id);
+
+    // Clear legacy field if this was the primary
+    if ($member->institution_id == $institution->id) {
+        $member->institution_id = null;
+        $member->save();
+    }
+
+    // Downgrade role if no other institutions
+    if ($member->institutions()->count() === 0) {
+        $member->update(['is_institution_admin' => false, 'role' => 'user']);
+        $member->syncRoles(['user']);
+    }
+
+    return redirect()->route('librarian.members.index')
+        ->with('success', "{$name} removed from this library. Their account remains active.");
+}
 }

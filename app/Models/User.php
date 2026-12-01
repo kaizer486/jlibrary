@@ -370,7 +370,7 @@ public function getTotalSalesAttribute()
 public function articleResearch()
 {
     return $this->hasMany(\App\Models\ArticleResearch::class);
-}
+} 
 
     // ========== ROLE METHODS (Using Spatie) ==========
     
@@ -398,11 +398,20 @@ public function isUser(): bool
     return $this->hasRole('user') || $this->role === 'user';
 }
     
-  public function isInstitutionAdmin(): bool
+public function isInstitutionAdmin(): bool
 {
-    return $this->hasRole('institution_admin') || 
-           $this->role === 'institution_admin' || 
-           $this->is_institution_admin === true;
+    return $this->hasRole('institution_admin') 
+        || $this->role === 'institution_admin' 
+        || $this->is_institution_admin === true
+        || $this->hasAnyRole([
+            'school_admin',
+            'college_admin',
+            'university_admin',
+            'library_admin',
+            'bookstore_admin',
+            'publisher_admin',
+            'researcher',
+        ]);
 }
 
     public function isLibrarian(): bool

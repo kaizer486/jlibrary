@@ -273,69 +273,6 @@
 @endif
 
 <!-- ========================================== -->
-<!-- ALL BOOKS GRID                             -->
-<!-- ========================================== -->
-@if($books->count() > 0)
-    <div class="mb-8">
-        <h2 class="section-title">
-            <i class="ti ti-books text-purple-400"></i> All Books
-        </h2>
-        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
-            @foreach($books as $book)
-                <a href="{{ route('institution.public.show', [$institution->id, $book->id]) }}" 
-                   class="book-shelf-card p-3 hover:shadow-lg transition group">
-                    <div class="aspect-[2/3] bg-purple-900/20 rounded-lg overflow-hidden relative">
-                        @if($book->cover_image)
-                            <img src="{{ url('media/' . $book->cover_image) }}" alt="{{ $book->title }}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
-                        @else
-                            <div class="w-full h-full flex items-center justify-center">
-                                <i class="ti ti-book text-4xl text-purple-400/40"></i>
-                            </div>
-                        @endif
-                        
-                        @if($institution->type === 'bookstore')
-                            <span class="absolute top-2 right-2 badge-paid text-xs">TSh {{ number_format($book->price) }}</span>
-                        @else
-                            @if($book->is_paid)
-                                <span class="absolute top-2 right-2 badge-paid text-xs">💰</span>
-                            @else
-                                <span class="absolute top-2 right-2 badge-free text-xs">FREE</span>
-                            @endif
-                        @endif
-                    </div>
-                    <div class="mt-2">
-                        <p class="book-title text-sm truncate group-hover:text-purple-300">{{ $book->title }}</p>
-                        <p class="book-author truncate">{{ $book->author ?? 'Unknown' }}</p>
-                        @if($institution->type === 'bookstore')
-                            <p class="text-xs text-emerald-400/60 mt-1">
-                                TSh {{ number_format($book->price, 2) }}
-                            </p>
-                        @elseif($book->shelf_number)
-                            <p class="text-xs text-purple-400/40 mt-1">
-                                <i class="ti ti-map-pin text-[10px]"></i> {{ $book->shelf_number }}
-                            </p>
-                        @endif
-                    </div>
-                </a>
-            @endforeach
-        </div>
-        
-        <!-- Pagination -->
-        <div class="mt-6">
-            {{ $books->appends(request()->query())->links() }}
-        </div>
-    </div>
-@else
-    <div class="book-shelf-card p-12 text-center text-white/40">
-        @if($institution->type === 'bookstore')
-            No books available in this bookstore yet
-        @else
-            No books available in this library yet
-        @endif
-    </div>
-@endif
-
-<!-- ========================================== -->
 <!-- LIBRARY LOCATION                           -->
 <!-- ========================================== -->
 @if($location || $institution->address)

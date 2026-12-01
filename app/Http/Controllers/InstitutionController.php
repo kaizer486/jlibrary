@@ -129,15 +129,8 @@ class InstitutionController extends Controller
         return redirect()->back()->with('error', 'This institution has reached its maximum member limit.');
     }
 
-    $user->institutions()->attach($id, [
-        'role' => 'member',
-        'status' => 'active',
-        'joined_at' => now(),
-    ]);
-
-    if (!$user->institution_id) {
-        $user->update(['institution_id' => $id]);
-    }
+    // Single call: creates pivot row + sets institution_id
+    $user->addToInstitution($id, 'member');
 
     NotificationHelper::send(
         $user->id,

@@ -602,6 +602,13 @@
     </style>
 </head>
 <body class="bg-gray-100">
+    @php
+        $user = auth()->user();
+        $institution = $user?->institution;
+        $institutionType = $institution?->type ?? 'library';
+        $isBookstore = $institutionType === 'bookstore';
+    @endphp
+
     <!-- Sidebar Overlay -->
     <div id="sidebar-overlay" onclick="closeSidebar()"></div>
     
@@ -610,19 +617,65 @@
         <!-- LIBRARIAN SIDEBAR                         -->
         <!-- ========================================== -->
        <aside id="librarian-sidebar" class="bg-gray-900 text-white flex-shrink-0 overflow-y-auto">
-    <!-- Brand -->
-    <div class="p-4 border-b border-gray-800 sticky top-0 bg-gray-900 z-10">
-        <div class="flex items-center justify-between">
-            <div class="flex items-center gap-2">
-                <i class="ti ti-library text-purple-400 text-2xl"></i>
-                <span class="text-xl font-bold">LIBRARIAN</span>
-            </div>
-            <button id="close-sidebar-mobile" class="lg:hidden text-gray-400 hover:text-white">
-                <i class="ti ti-x text-2xl"></i>
-            </button>
+ <!-- Brand — role-aware -->
+@php
+    // Choose brand icon + title + subtitle + accent color based on top role.
+    // Falls back to "Librarian" only when the user really is one.
+    if ($user->isSuperAdmin()) {
+        $brandIcon     = 'ti-crown';
+        $brandTitle    = 'SUPER ADMIN';
+        $brandSubtitle = 'System Administration';
+        $brandAccent   = 'text-red-400';
+    } elseif ($user->isMediaTeam()) {
+        $brandIcon     = 'ti-palette';
+        $brandTitle    = 'MEDIA TEAM';
+        $brandSubtitle = 'Media Management';
+        $brandAccent   = 'text-yellow-400';
+    } elseif ($user->isAdmin()) {
+        $brandIcon     = 'ti-shield';
+        $brandTitle    = 'ADMIN';
+        $brandSubtitle = 'Administration Panel';
+        $brandAccent   = 'text-purple-400';
+    } elseif ($user->isAnyInstitutionAdmin()) {
+        $brandIcon     = 'ti-building';
+        $brandTitle    = 'INSTITUTION';
+        $brandSubtitle = $institution?->name ?? 'Institution Management';
+        $brandAccent   = 'text-blue-400';
+    } elseif ($user->hasRole('librarian')) {
+        $brandIcon     = 'ti-library';
+        $brandTitle    = 'LIBRARIAN';
+        $brandSubtitle = 'Library Management Panel';
+        $brandAccent   = 'text-purple-400';
+    } elseif ($user->hasRole('instructor')) {
+        $brandIcon     = 'ti-school';
+        $brandTitle    = 'INSTRUCTOR';
+        $brandSubtitle = 'Teaching Panel';
+        $brandAccent   = 'text-cyan-400';
+    } elseif ($user->hasRole('author') || $user->hasRole('seller')) {
+        $brandIcon     = 'ti-edit';
+        $brandTitle    = 'AUTHOR STUDIO';
+        $brandSubtitle = 'Content Studio';
+        $brandAccent   = 'text-emerald-400';
+    } else {
+        $brandIcon     = 'ti-user';
+        $brandTitle    = 'PANEL';
+        $brandSubtitle = 'Management Panel';
+        $brandAccent   = 'text-gray-400';
+    }
+@endphp
+
+<div class="p-4 border-b border-gray-800 sticky top-0 bg-gray-900 z-10">
+    <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2 min-w-0">
+            <i class="ti {{ $brandIcon }} {{ $brandAccent }} text-2xl flex-shrink-0"></i>
+            <span class="text-xl font-bold truncate">{{ $brandTitle }}</span>
         </div>
-        <p class="text-xs text-purple-400 mt-1">Library Management Panel</p>
+        <button id="close-sidebar-mobile" class="lg:hidden text-gray-400 hover:text-white flex-shrink-0 ml-2">
+            <i class="ti ti-x text-2xl"></i>
+        </button>
     </div>
+    <p class="text-xs {{ $brandAccent }} mt-1 truncate">{{ $brandSubtitle }}</p>
+</div>
     
     <nav class="p-4 space-y-1">
         <!-- ========================================== -->
@@ -643,9 +696,6 @@
             <span>Subscription</span>
             
             @php
-                $user = auth()->user();
-                $institution = $user?->institution;
-                
                 if ($institution) {
                     $hasActiveSub = $institution->hasActiveSubscription();
                     $daysLeft = $institution->getSubscriptionDaysLeft();
@@ -668,11 +718,6 @@
         <!-- LIBRARY MANAGEMENT                       -->
         <!-- ========================================== -->
         <div class="nav-section-title">Library Management</div>
-
-        @php
-            $institutionType = auth()->user()->institution?->type ?? 'library';
-            $isBookstore = $institutionType === 'bookstore';
-        @endphp
 
         @if($isBookstore)
             <!-- Bookstore Menu -->
@@ -721,7 +766,7 @@
                 <i class="ti ti-user-plus text-yellow-400 text-xl"></i>
                 <span>Join Requests</span>
                 @php
-                    $pendingJoinRequests = App\Models\JoinRequest::where('institution_id', auth()->user()->institution_id ?? 0)
+                    $pendingJoinRequests = App\Models\JoinRequest::where('institution_id', $user->institution_id ?? 0)
                         ->where('status', 'pending')
                         ->count();
                 @endphp
@@ -754,18 +799,26 @@
         <!-- ========================================== -->
         <!-- NAVIGATION                              -->
         <!-- ========================================== -->
-        <hr class="my-3 border-gray-800">
+      <hr class="my-3 border-gray-800">
 
-        <a href="{{ route('institution.public.index', auth()->user()->institution_id ?? 1) }}" class="flex items-center gap-3 px-3 py-2 rounded-lg text-gray-300 hover:bg-gray-800 transition">
-            <i class="ti ti-arrow-left"></i> <span class="hidden sm:inline">Back to Library</span>
-        </a>
-        
-        <form method="POST" action="{{ route('logout') }}">
-            @csrf
-            <button type="submit" class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-red-400 hover:bg-red-900/20 transition">
-                <i class="ti ti-logout"></i> <span class="hidden sm:inline">Logout</span>
-            </button>
-        </form>
+      {{-- Back to public institution library (existing) --}}
+<a href="{{ route('institution.public.index', $user->institution_id ?? 1) }}" class="flex items-center gap-3 px-3 py-2 rounded-lg text-gray-300 hover:bg-gray-800 transition">
+    <i class="ti ti-arrow-left"></i> <span class="hidden sm:inline">Back to Library</span>
+</a>
+
+{{-- Back to global dashboard (shared landing page for all logged-in users) --}}
+<a href="{{ route('dashboard') }}" class="flex items-center gap-3 px-3 py-2 rounded-lg text-gray-300 hover:bg-gray-800 transition">
+    <i class="ti ti-home"></i> <span class="hidden sm:inline">Back to Dashboard</span>
+</a>
+
+
+
+<form method="POST" action="{{ route('logout') }}">
+    @csrf
+    <button type="submit" class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-red-400 hover:bg-red-900/20 transition">
+        <i class="ti ti-logout"></i> <span class="hidden sm:inline">Logout</span>
+    </button>
+</form>
     </nav>
 </aside>
         
@@ -785,20 +838,72 @@
                     </div>
                     
                     <div class="flex items-center gap-2 sm:gap-3">
-                        <!-- Librarian Info -->
+                        {{-- ========================================== --}}
+                        {{-- USER INFO — role-aware, NOT hard-coded     --}}
+                        {{-- Uses getRoleLabel() + priority chain       --}}
+                        {{-- ========================================== --}}
+                        @php
+                            // Pick avatar icon + color based on priority role
+                            if ($user->isSuperAdmin()) {
+                                $avatarIcon = 'ti-crown';
+                                $avatarGradient = 'from-red-500 to-orange-500';
+                            } elseif ($user->isMediaTeam()) {
+                                $avatarIcon = 'ti-palette';
+                                $avatarGradient = 'from-yellow-500 to-orange-500';
+                            } elseif ($user->isAdmin()) {
+                                $avatarIcon = 'ti-shield';
+                                $avatarGradient = 'from-purple-500 to-pink-500';
+                            } elseif ($user->isAnyInstitutionAdmin()) {
+                                $avatarIcon = 'ti-building';
+                                $avatarGradient = 'from-blue-500 to-indigo-500';
+                            } elseif ($user->hasRole('librarian')) {
+                                $avatarIcon = 'ti-library';
+                                $avatarGradient = 'from-purple-500 to-pink-500';
+                            } elseif ($user->hasRole('instructor')) {
+                                $avatarIcon = 'ti-school';
+                                $avatarGradient = 'from-cyan-500 to-blue-500';
+                            } elseif ($user->hasRole('author') || $user->hasRole('seller')) {
+                                $avatarIcon = 'ti-edit';
+                                $avatarGradient = 'from-purple-500 to-pink-500';
+                            } else {
+                                $avatarIcon = 'ti-user';
+                                $avatarGradient = 'from-gray-500 to-slate-500';
+                            }
+                            
+                            // Pick role label color
+                            if ($user->isSuperAdmin()) {
+                                $roleColor = 'text-red-500';
+                            } elseif ($user->isMediaTeam()) {
+                                $roleColor = 'text-yellow-600';
+                            } elseif ($user->isAdmin()) {
+                                $roleColor = 'text-purple-600';
+                            } elseif ($user->isAnyInstitutionAdmin()) {
+                                $roleColor = 'text-blue-600';
+                            } elseif ($user->hasRole('librarian')) {
+                                $roleColor = 'text-purple-500';
+                            } elseif ($user->hasRole('instructor')) {
+                                $roleColor = 'text-cyan-600';
+                            } else {
+                                $roleColor = 'text-gray-500';
+                            }
+                        @endphp
+
+                        <!-- Desktop user info -->
                         <div class="hidden sm:flex items-center gap-2 librarian-info-mobile">
-                            <div class="w-8 h-8 rounded-full bg-gradient-to-r from-purple-500 to-pink-500 flex items-center justify-center flex-shrink-0">
-                                <i class="ti ti-library text-white text-sm"></i>
+                            <div class="w-8 h-8 rounded-full bg-gradient-to-r {{ $avatarGradient }} flex items-center justify-center flex-shrink-0">
+                                <i class="ti {{ $avatarIcon }} text-white text-sm"></i>
                             </div>
                             <div class="hidden md:block">
-                                <p class="text-sm font-medium text-gray-700">{{ Auth::user()->full_name ?? 'Librarian' }}</p>
-                                <p class="text-xs text-purple-500 font-semibold">Librarian</p>
+                                <p class="text-sm font-medium text-gray-700">{{ $user->full_name ?? 'User' }}</p>
+                                <p class="text-xs {{ $roleColor }} font-semibold">
+                                    {{ $user->getRoleLabel() }}
+                                </p>
                             </div>
                         </div>
                         
                         <!-- Mobile avatar -->
-                        <div class="sm:hidden w-8 h-8 rounded-full bg-gradient-to-r from-purple-500 to-pink-500 flex items-center justify-center flex-shrink-0">
-                            <i class="ti ti-library text-white text-sm"></i>
+                        <div class="sm:hidden w-8 h-8 rounded-full bg-gradient-to-r {{ $avatarGradient }} flex items-center justify-center flex-shrink-0">
+                            <i class="ti {{ $avatarIcon }} text-white text-sm"></i>
                         </div>
                     </div>
                 </div>

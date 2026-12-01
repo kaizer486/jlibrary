@@ -1,4 +1,8 @@
 <nav x-data="{ open: false }" class="bg-white border-b border-gray-100">
+    @php
+        $u = auth()->user();
+    @endphp
+
     <!-- Primary Navigation Menu -->
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="flex justify-between h-16">
@@ -12,16 +16,42 @@
 
                 <!-- Navigation Links -->
                 <div class="hidden space-x-8 sm:-my-px sm:ms-10 sm:flex">
-                    <!-- Dashboard - Role aware -->
-                    @role('super_admin')
-                        <x-nav-link :href="url('/super-admin/dashboard')" :active="request()->is('super-admin/dashboard')">
-                            {{ __('Super Dashboard') }}
+                    {{-- ========================================== --}}
+                    {{-- PRIMARY DASHBOARD — highest priority role  --}}
+                    {{-- ========================================== --}}
+                    @if($u->isSuperAdmin())
+                        <x-nav-link :href="route('super-admin.dashboard')" :active="request()->routeIs('super-admin.dashboard')">
+                            👑 {{ __('Super Dashboard') }}
+                        </x-nav-link>
+                    @elseif($u->isMediaTeam())
+                        <x-nav-link :href="route('super-admin.media.dashboard')" :active="request()->routeIs('super-admin.media.*')">
+                            🎨 {{ __('Media Dashboard') }}
+                        </x-nav-link>
+                    @elseif($u->isAdmin())
+                        <x-nav-link :href="route('admin.dashboard')" :active="request()->routeIs('admin.dashboard')">
+                            🛡️ {{ __('Admin Panel') }}
+                        </x-nav-link>
+                    @elseif($u->isAnyInstitutionAdmin())
+                        <x-nav-link :href="route('institution.dashboard')" :active="request()->routeIs('institution.dashboard')">
+                            🏢 {{ __('Institution Panel') }}
+                        </x-nav-link>
+                    @elseif($u->hasRole('librarian'))
+                        <x-nav-link :href="route('librarian.dashboard')" :active="request()->routeIs('librarian.dashboard')">
+                            📚 {{ __('Librarian Dashboard') }}
+                        </x-nav-link>
+                    @elseif($u->hasRole('instructor'))
+                        <x-nav-link :href="route('instructor.dashboard')" :active="request()->routeIs('instructor.dashboard')">
+                            👨‍🏫 {{ __('Instructor Dashboard') }}
+                        </x-nav-link>
+                    @elseif($u->hasRole('author') || $u->hasRole('seller'))
+                        <x-nav-link :href="route('author.dashboard')" :active="request()->routeIs('author.dashboard')">
+                            ✍️ {{ __('Author Studio') }}
                         </x-nav-link>
                     @else
                         <x-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">
                             {{ __('Dashboard') }}
                         </x-nav-link>
-                    @endrole
+                    @endif
 
                     <!-- Library - All users see -->
                     <x-nav-link :href="route('library.index')" :active="request()->routeIs('library.*')">
@@ -37,41 +67,6 @@
                     <x-nav-link :href="route('marketplace.index')" :active="request()->routeIs('marketplace.*')">
                         {{ __('Marketplace') }}
                     </x-nav-link>
-
-                    <!-- Author Dashboard - Only authors -->
-                    @role('author')
-                        <x-nav-link :href="route('author.dashboard')" :active="request()->routeIs('author.dashboard')">
-                            {{ __('Author Dashboard') }}
-                        </x-nav-link>
-                    @endrole
-
-                    <!-- Instructor Dashboard - Only instructors -->
-                    @role('instructor')
-                        <x-nav-link :href="route('instructor.dashboard')" :active="request()->routeIs('instructor.dashboard')">
-                            {{ __('Instructor Dashboard') }}
-                        </x-nav-link>
-                    @endrole
-
-                    <!-- Librarian Dashboard - Only librarians -->
-                    @role('librarian')
-                        <x-nav-link :href="route('librarian.dashboard')" :active="request()->routeIs('librarian.dashboard')">
-                            {{ __('Librarian Dashboard') }}
-                        </x-nav-link>
-                    @endrole
-
-                    <!-- Admin Panel - Admin and Super Admin -->
-                    @hasanyrole('admin|super_admin')
-                        <x-nav-link :href="route('admin.dashboard')" :active="request()->routeIs('admin.dashboard')">
-                            {{ __('Admin Panel') }}
-                        </x-nav-link>
-                    @endhasanyrole
-
-                    <!-- Institution Panel - All Institution Admin Roles -->
-                    @hasanyrole('institution_admin|school_admin|college_admin|university_admin|library_admin|bookstore_admin|publisher_admin|researcher')
-                        <x-nav-link :href="route('institution.dashboard')" :active="request()->routeIs('institution.dashboard')">
-                            {{ __('Institution Panel') }}
-                        </x-nav-link>
-                    @endhasanyrole
                 </div>
             </div>
 
@@ -80,7 +75,7 @@
                 <x-dropdown align="right" width="48">
                     <x-slot name="trigger">
                         <button class="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md text-gray-500 bg-white hover:text-gray-700 focus:outline-none transition ease-in-out duration-150">
-                            <div>{{ Auth::user()->full_name ?? Auth::user()->name }}</div>
+                            <div>{{ $u->full_name ?? $u->name }}</div>
                             <div class="ms-1">
                                 <svg class="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
                                     <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
@@ -90,42 +85,11 @@
                     </x-slot>
 
                     <x-slot name="content">
-                        <!-- Role Badge -->
+                        {{-- ========================================== --}}
+                        {{-- ROLE BADGE — single source of truth         --}}
+                        {{-- ========================================== --}}
                         <div class="px-4 py-2 text-xs text-gray-500 border-b">
-                            @php
-                                $user = auth()->user();
-                                $role = $user->getRoleNames()->first() ?? 'user';
-                            @endphp
-                            
-                            @if($user->hasRole('super_admin'))
-                                👑 Super Administrator
-                            @elseif($user->hasRole('admin'))
-                                🛡️ Administrator
-                            @elseif($user->hasRole('institution_admin'))
-                                🏢 Institution Admin
-                            @elseif($user->hasRole('school_admin'))
-                                🏫 School Admin
-                            @elseif($user->hasRole('college_admin'))
-                                🎓 College Admin
-                            @elseif($user->hasRole('university_admin'))
-                                🏛️ University Admin
-                            @elseif($user->hasRole('library_admin'))
-                                📚 Library Admin
-                            @elseif($user->hasRole('bookstore_admin'))
-                                📖 Bookstore Admin
-                            @elseif($user->hasRole('publisher_admin'))
-                                📰 Publisher Admin
-                            @elseif($user->hasRole('researcher'))
-                                🔬 Researcher
-                            @elseif($user->hasRole('author'))
-                                 Author
-                            @elseif($user->hasRole('librarian'))
-                                📚 Librarian
-                            @elseif($user->hasRole('instructor'))
-                                👨‍🏫 Instructor
-                            @else
-                                👤 Member
-                            @endif
+                            {{ $u->getRoleLabel() }}
                         </div>
 
                         <x-dropdown-link :href="route('profile.edit')">
@@ -141,32 +105,48 @@
                         </x-dropdown-link>
 
                         <!-- My Institution -->
-                        @if(auth()->user()->institution_id)
+                        @if($u->institution_id)
                             <x-dropdown-link :href="route('my.institution')">
                                 {{ __('My Institution') }}
                             </x-dropdown-link>
                         @endif
 
-                        <!-- Admin Panel Link in Dropdown -->
-                        @hasanyrole('admin|super_admin')
-                            <x-dropdown-link :href="route('admin.dashboard')">
-                                {{ __('Admin Panel') }}
-                            </x-dropdown-link>
-                        @endhasanyrole
-
-                        <!-- Super Admin Dashboard Link -->
-                        @role('super_admin')
+                        {{-- ========================================== --}}
+                        {{-- PANEL LINKS — exactly ONE via @if/@elseif  --}}
+                        {{-- ========================================== --}}
+                        @if($u->isSuperAdmin())
                             <x-dropdown-link :href="route('super-admin.dashboard')">
                                 👑 {{ __('Super Dashboard') }}
                             </x-dropdown-link>
-                        @endrole
-
-                        <!-- Institution Panel Link in Dropdown -->
-                        @hasanyrole('institution_admin|school_admin|college_admin|university_admin|library_admin|bookstore_admin|publisher_admin|researcher')
-                            <x-dropdown-link :href="route('institution.dashboard')">
-                                🏛️ {{ __('Institution Panel') }}
+                        @elseif($u->isMediaTeam())
+                            <x-dropdown-link :href="route('super-admin.media.dashboard')">
+                                🎨 {{ __('Media Dashboard') }}
                             </x-dropdown-link>
-                        @endhasanyrole
+                        @elseif($u->isAdmin())
+                            <x-dropdown-link :href="route('admin.dashboard')">
+                                🛡️ {{ __('Admin Panel') }}
+                            </x-dropdown-link>
+                        @elseif($u->isAnyInstitutionAdmin())
+                            <x-dropdown-link :href="route('institution.dashboard')">
+                                🏢 {{ __('Institution Panel') }}
+                            </x-dropdown-link>
+                        @elseif($u->hasRole('librarian'))
+                            <x-dropdown-link :href="route('librarian.dashboard')">
+                                📚 {{ __('Librarian Panel') }}
+                            </x-dropdown-link>
+                        @elseif($u->hasRole('instructor'))
+                            <x-dropdown-link :href="route('instructor.dashboard')">
+                                👨‍🏫 {{ __('Instructor Panel') }}
+                            </x-dropdown-link>
+                        @elseif($u->hasRole('author') || $u->hasRole('seller'))
+                            <x-dropdown-link :href="route('author.dashboard')">
+                                ✍️ {{ __('Author Studio') }}
+                            </x-dropdown-link>
+                        @else
+                            <x-dropdown-link :href="route('dashboard')">
+                                {{ __('Dashboard') }}
+                            </x-dropdown-link>
+                        @endif
 
                         <!-- Authentication -->
                         <form method="POST" action="{{ route('logout') }}">
@@ -196,10 +176,41 @@
     <!-- Responsive Navigation Menu -->
     <div :class="{'block': open, 'hidden': ! open}" class="hidden sm:hidden">
         <div class="pt-2 pb-3 space-y-1">
-            <x-responsive-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">
-                {{ __('Dashboard') }}
-            </x-responsive-nav-link>
-            
+            {{-- Primary dashboard — same priority chain --}}
+            @if($u->isSuperAdmin())
+                <x-responsive-nav-link :href="route('super-admin.dashboard')" :active="request()->routeIs('super-admin.dashboard')">
+                    👑 {{ __('Super Dashboard') }}
+                </x-responsive-nav-link>
+            @elseif($u->isMediaTeam())
+                <x-responsive-nav-link :href="route('super-admin.media.dashboard')" :active="request()->routeIs('super-admin.media.*')">
+                    🎨 {{ __('Media Dashboard') }}
+                </x-responsive-nav-link>
+            @elseif($u->isAdmin())
+                <x-responsive-nav-link :href="route('admin.dashboard')" :active="request()->routeIs('admin.dashboard')">
+                    🛡️ {{ __('Admin Panel') }}
+                </x-responsive-nav-link>
+            @elseif($u->isAnyInstitutionAdmin())
+                <x-responsive-nav-link :href="route('institution.dashboard')" :active="request()->routeIs('institution.dashboard')">
+                    🏢 {{ __('Institution Panel') }}
+                </x-responsive-nav-link>
+            @elseif($u->hasRole('librarian'))
+                <x-responsive-nav-link :href="route('librarian.dashboard')" :active="request()->routeIs('librarian.dashboard')">
+                    📚 {{ __('Librarian Dashboard') }}
+                </x-responsive-nav-link>
+            @elseif($u->hasRole('instructor'))
+                <x-responsive-nav-link :href="route('instructor.dashboard')" :active="request()->routeIs('instructor.dashboard')">
+                    👨‍🏫 {{ __('Instructor Dashboard') }}
+                </x-responsive-nav-link>
+            @elseif($u->hasRole('author') || $u->hasRole('seller'))
+                <x-responsive-nav-link :href="route('author.dashboard')" :active="request()->routeIs('author.dashboard')">
+                    ✍️ {{ __('Author Studio') }}
+                </x-responsive-nav-link>
+            @else
+                <x-responsive-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">
+                    {{ __('Dashboard') }}
+                </x-responsive-nav-link>
+            @endif
+
             <x-responsive-nav-link :href="route('library.index')" :active="request()->routeIs('library.*')">
                 {{ __('Library') }}
             </x-responsive-nav-link>
@@ -211,82 +222,15 @@
             <x-responsive-nav-link :href="route('marketplace.index')" :active="request()->routeIs('marketplace.*')">
                 {{ __('Marketplace') }}
             </x-responsive-nav-link>
-
-            <!-- Author Dashboard - Only authors -->
-            @role('author')
-                <x-responsive-nav-link :href="route('author.dashboard')" :active="request()->routeIs('author.dashboard')">
-                    {{ __('Author Dashboard') }}
-                </x-responsive-nav-link>
-            @endrole
-
-            <!-- Instructor Dashboard - Only instructors -->
-            @role('instructor')
-                <x-responsive-nav-link :href="route('instructor.dashboard')" :active="request()->routeIs('instructor.dashboard')">
-                    {{ __('Instructor Dashboard') }}
-                </x-responsive-nav-link>
-            @endrole
-
-            <!-- Institution Panel - All Institution Admin Roles -->
-            @hasanyrole('institution_admin|school_admin|college_admin|university_admin|library_admin|bookstore_admin|publisher_admin|researcher')
-                <x-responsive-nav-link :href="route('institution.dashboard')" :active="request()->routeIs('institution.dashboard')">
-                    {{ __('Institution Panel') }}
-                </x-responsive-nav-link>
-            @endhasanyrole
-
-            <!-- Admin Panel - Admin and Super Admin -->
-            @hasanyrole('admin|super_admin')
-                <x-responsive-nav-link :href="route('admin.dashboard')" :active="request()->routeIs('admin.dashboard')">
-                    {{ __('Admin Panel') }}
-                </x-responsive-nav-link>
-            @endhasanyrole
-
-            <!-- Super Admin Dashboard -->
-            @role('super_admin')
-                <x-responsive-nav-link :href="route('super-admin.dashboard')" :active="request()->routeIs('super-admin.dashboard')">
-                    👑 {{ __('Super Dashboard') }}
-                </x-responsive-nav-link>
-            @endrole
         </div>
 
         <!-- Responsive Settings Options -->
         <div class="pt-4 pb-1 border-t border-gray-200">
             <div class="px-4">
-                <div class="font-medium text-base text-gray-800">{{ Auth::user()->full_name ?? Auth::user()->name }}</div>
-                <div class="font-medium text-sm text-gray-500">{{ Auth::user()->email }}</div>
+                <div class="font-medium text-base text-gray-800">{{ $u->full_name ?? $u->name }}</div>
+                <div class="font-medium text-sm text-gray-500">{{ $u->email }}</div>
                 <div class="text-xs text-gray-400 mt-1">
-                    @php
-                        $user = auth()->user();
-                    @endphp
-                    
-                    @if($user->hasRole('super_admin'))
-                        👑 Super Administrator
-                    @elseif($user->hasRole('admin'))
-                        🛡️ Administrator
-                    @elseif($user->hasRole('institution_admin'))
-                        🏢 Institution Admin
-                    @elseif($user->hasRole('school_admin'))
-                        🏫 School Admin
-                    @elseif($user->hasRole('college_admin'))
-                        🎓 College Admin
-                    @elseif($user->hasRole('university_admin'))
-                        🏛️ University Admin
-                    @elseif($user->hasRole('library_admin'))
-                        📚 Library Admin
-                    @elseif($user->hasRole('bookstore_admin'))
-                        📖 Bookstore Admin
-                    @elseif($user->hasRole('publisher_admin'))
-                        📰 Publisher Admin
-                    @elseif($user->hasRole('researcher'))
-                        🔬 Researcher
-                    @elseif($user->hasRole('author'))
-                         Author
-                    @elseif($user->hasRole('librarian'))
-                        📚 Librarian
-                    @elseif($user->hasRole('instructor'))
-                        👨‍🏫 Instructor
-                    @else
-                        👤 Member
-                    @endif
+                    {{ $u->getRoleLabel() }}
                 </div>
             </div>
 
@@ -303,29 +247,42 @@
                     {{ __('Certificates') }}
                 </x-responsive-nav-link>
 
-                @if(auth()->user()->institution_id)
+                @if($u->institution_id)
                     <x-responsive-nav-link :href="route('my.institution')">
                         {{ __('My Institution') }}
                     </x-responsive-nav-link>
                 @endif
 
-                @hasanyrole('admin|super_admin')
-                    <x-responsive-nav-link :href="route('admin.dashboard')">
-                        {{ __('Admin Panel') }}
-                    </x-responsive-nav-link>
-                @endhasanyrole
-
-                @role('super_admin')
+                {{-- Single panel link — same priority chain --}}
+                @if($u->isSuperAdmin())
                     <x-responsive-nav-link :href="route('super-admin.dashboard')">
                         👑 {{ __('Super Dashboard') }}
                     </x-responsive-nav-link>
-                @endrole
-
-                @hasanyrole('institution_admin|school_admin|college_admin|university_admin|library_admin|bookstore_admin|publisher_admin|researcher')
-                    <x-responsive-nav-link :href="route('institution.dashboard')">
-                        🏛️ {{ __('Institution Panel') }}
+                @elseif($u->isMediaTeam())
+                    <x-responsive-nav-link :href="route('super-admin.media.dashboard')">
+                        🎨 {{ __('Media Dashboard') }}
                     </x-responsive-nav-link>
-                @endhasanyrole
+                @elseif($u->isAdmin())
+                    <x-responsive-nav-link :href="route('admin.dashboard')">
+                        🛡️ {{ __('Admin Panel') }}
+                    </x-responsive-nav-link>
+                @elseif($u->isAnyInstitutionAdmin())
+                    <x-responsive-nav-link :href="route('institution.dashboard')">
+                        🏢 {{ __('Institution Panel') }}
+                    </x-responsive-nav-link>
+                @elseif($u->hasRole('librarian'))
+                    <x-responsive-nav-link :href="route('librarian.dashboard')">
+                        📚 {{ __('Librarian Panel') }}
+                    </x-responsive-nav-link>
+                @elseif($u->hasRole('instructor'))
+                    <x-responsive-nav-link :href="route('instructor.dashboard')">
+                        👨‍🏫 {{ __('Instructor Panel') }}
+                    </x-responsive-nav-link>
+                @elseif($u->hasRole('author') || $u->hasRole('seller'))
+                    <x-responsive-nav-link :href="route('author.dashboard')">
+                        ✍️ {{ __('Author Studio') }}
+                    </x-responsive-nav-link>
+                @endif
 
                 <!-- Authentication -->
                 <form method="POST" action="{{ route('logout') }}">

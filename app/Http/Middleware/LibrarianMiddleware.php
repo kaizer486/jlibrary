@@ -16,16 +16,19 @@ class LibrarianMiddleware
             return redirect()->route('login');
         }
 
-        // ✅ ALLOW: Librarian OR Institution Admin
-        if ($user->hasRole('librarian') || $user->hasRole('institution_admin')) {
-            return $next($request);
+        // Accept: librarians OR any institution admin (university_admin, school_admin, etc.)
+        $isLibrarian = $user->hasRole('librarian');
+        $isInstitutionAdmin = $user->isAnyInstitutionAdmin();
+
+        if (!$isLibrarian && !$isInstitutionAdmin) {
+            abort(403, 'You do not have permission to access the library management panel.');
         }
 
-        // ✅ ALSO CHECK: role column (legacy)
-        if ($user->role === 'librarian' || $user->role === 'institution_admin') {
-            return $next($request);
+        // Both must belong to an institution
+        if (!$user->institution_id && !$user->institution) {
+            abort(403, 'You do not belong to any institution.');
         }
 
-        abort(403, 'Access denied. Librarian or Institution Admin role required.');
+        return $next($request);
     }
 }

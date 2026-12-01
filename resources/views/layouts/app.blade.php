@@ -513,12 +513,14 @@
                             
                             <!-- ========== PROFILE DROPDOWN ========== -->
                             <div id="profile-dropdown" class="hidden">
+                                @php $u = auth()->user(); @endphp
+                                
                                 <!-- User Info -->
                                 <div class="px-4 py-3 bg-gradient-to-r from-purple-50 to-pink-50 border-b">
                                     <div class="flex items-center justify-between">
                                         <div class="min-w-0 flex-1">
-                                            <p class="font-semibold text-gray-900 truncate">{{ Auth::user()->full_name }}</p>
-                                            <p class="text-xs text-gray-500 truncate">{{ Auth::user()->email }}</p>
+                                            <p class="font-semibold text-gray-900 truncate">{{ $u->full_name }}</p>
+                                            <p class="text-xs text-gray-500 truncate">{{ $u->email }}</p>
                                         </div>
                                         <a href="{{ route('profile.edit') }}" class="w-8 h-8 bg-white rounded-lg flex items-center justify-center hover:bg-purple-100 transition shadow-sm flex-shrink-0 ml-2">
                                             <i class="ti ti-edit text-purple-600 text-sm"></i>
@@ -526,156 +528,148 @@
                                     </div>
                                     <div class="flex items-center gap-1.5 mt-2 bg-green-50 px-2 py-1 rounded-full w-fit">
                                         <i class="ti ti-wallet text-green-600 text-xs"></i>
-                                        <span class="text-xs font-semibold text-green-700">TSh {{ number_format(Auth::user()->wallet_balance ?? 0, 2) }}</span>
+                                        <span class="text-xs font-semibold text-green-700">TSh {{ number_format($u->wallet_balance ?? 0, 2) }}</span>
                                     </div>
                                     <div class="mt-2">
+                                        {{-- ========================================== --}}
+                                        {{-- ROLE BADGE — single source of truth       --}}
+                                        {{-- Uses getRoleLabel() from User model       --}}
+                                        {{-- ========================================== --}}
                                         <span class="text-xs px-2 py-0.5 rounded-full inline-block 
-                                            @if(auth()->user()->isSuperAdmin() || auth()->user()->hasRole('super_admin')) bg-red-100 text-red-700
-                                            @elseif(auth()->user()->isMediaTeam() || auth()->user()->hasRole('media_team')) bg-yellow-100 text-yellow-700
-                                            @elseif(auth()->user()->isAdmin() || auth()->user()->hasRole('admin')) bg-purple-100 text-purple-700
-                                            @elseif(auth()->user()->isAnyInstitutionAdmin() || auth()->user()->hasRole('institution_admin')) bg-blue-100 text-blue-700
-                                            @elseif(auth()->user()->hasAnyRole(['author', 'seller'])) bg-purple-100 text-purple-700
-                                            @elseif(auth()->user()->hasRole('librarian')) bg-amber-100 text-amber-700
-                                            @elseif(auth()->user()->hasRole('instructor')) bg-cyan-100 text-cyan-700
-                                            @else bg-gray-100 text-gray-700 @endif">
-                                            @if(auth()->user()->isSuperAdmin() || auth()->user()->hasRole('super_admin'))
-                                                👑 Super Admin
-                                            @elseif(auth()->user()->isMediaTeam() || auth()->user()->hasRole('media_team'))
-                                                🎨 Media Team
-                                            @elseif(auth()->user()->isAdmin() || auth()->user()->hasRole('admin'))
-                                                🛡️ Admin
-                                            @elseif(auth()->user()->isAnyInstitutionAdmin() || auth()->user()->hasRole('institution_admin'))
-                                                🏢 Institution Admin
-                                            @elseif(auth()->user()->hasAnyRole(['author', 'seller']))
-                                                ✍️ Author & Seller
-                                            @elseif(auth()->user()->hasRole('librarian'))
-                                                📚 Librarian
-                                            @elseif(auth()->user()->hasRole('instructor'))
-                                                👨‍🏫 Instructor
+                                            @if($u->isSuperAdmin())
+                                                bg-red-100 text-red-700
+                                            @elseif($u->isMediaTeam())
+                                                bg-yellow-100 text-yellow-700
+                                            @elseif($u->isAdmin())
+                                                bg-purple-100 text-purple-700
+                                            @elseif($u->isAnyInstitutionAdmin())
+                                                bg-blue-100 text-blue-700
+                                            @elseif($u->hasRole('librarian'))
+                                                bg-amber-100 text-amber-700
+                                            @elseif($u->hasRole('instructor'))
+                                                bg-cyan-100 text-cyan-700
+                                            @elseif($u->hasRole('author') || $u->hasRole('seller'))
+                                                bg-purple-100 text-purple-700
                                             @else
-                                                👤 Member
-                                            @endif
+                                                bg-gray-100 text-gray-700
+                                            @endif">
+                                            {{ $u->getRoleLabel() }}
                                         </span>
                                     </div>
                                 </div>
 
-                                <!-- ADMIN ACCESS -->
-                                @if(auth()->user()->isSuperAdmin() || auth()->user()->hasRole('super_admin'))
-                                    <a href="{{ route('super-admin.dashboard') }}" class="flex items-center gap-3 px-4 py-3 hover:bg-red-50 border-b transition">
-                                        <i class="ti ti-crown text-lg text-yellow-500"></i>
-                                        <span class="font-medium text-gray-700">Super Dashboard</span>
-                                        <span class="text-xs bg-red-500 text-white px-2 py-0.5 rounded ml-auto">Super</span>
+                                {{-- ========================================== --}}
+                                {{-- BACK TO DASHBOARD / PANEL                 --}}
+                                {{-- Strict @if/@elseif chain so exactly ONE   --}}
+                                {{-- panel link shows — highest priority wins  --}}
+                                {{-- ========================================== --}}
+                                @if($u->isSuperAdmin())
+                                    <a href="{{ route('super-admin.dashboard') }}" class="flex items-center gap-3 px-4 py-3 border-b transition hover:bg-red-50" style="border-left: 3px solid #dc2626; background: rgba(220,38,38,0.06);">
+                                        <i class="ti ti-crown text-lg" style="color: #dc2626;"></i>
+                                        <span class="font-medium text-gray-700">Back to Super Admin Panel</span>
+                                        <span class="text-[10px] bg-red-100 text-red-700 px-2 py-0.5 rounded ml-auto font-semibold">Super</span>
                                     </a>
-                                @elseif(auth()->user()->isMediaTeam() || auth()->user()->hasRole('media_team'))
-                                    <a href="{{ route('super-admin.media.dashboard') }}" class="flex items-center gap-3 px-4 py-3 hover:bg-yellow-50 border-b transition">
-                                        <i class="ti ti-palette text-lg text-yellow-500"></i>
-                                        <span class="font-medium text-gray-700">Media Dashboard</span>
-                                        <span class="text-xs bg-yellow-500 text-white px-2 py-0.5 rounded ml-auto">Media</span>
+                                @elseif($u->isMediaTeam())
+                                    <a href="{{ route('super-admin.media.dashboard') }}" class="flex items-center gap-3 px-4 py-3 border-b transition hover:bg-purple-50" style="border-left: 3px solid #7c3aed; background: rgba(124,58,237,0.06);">
+                                        <i class="ti ti-palette text-lg" style="color: #7c3aed;"></i>
+                                        <span class="font-medium text-gray-700">Media Panel</span>
+                                        <span class="text-[10px] bg-purple-100 text-purple-700 px-2 py-0.5 rounded ml-auto font-semibold">Media</span>
                                     </a>
-                                @elseif(auth()->user()->isAdmin() || auth()->user()->hasRole('admin'))
-                                    <a href="{{ route('admin.dashboard') }}" class="flex items-center gap-3 px-4 py-3 hover:bg-purple-50 border-b transition">
-                                        <i class="ti ti-shield text-lg text-purple-600"></i>
+                                @elseif($u->isAdmin())
+                                    <a href="{{ route('admin.dashboard') }}" class="flex items-center gap-3 px-4 py-3 border-b transition hover:bg-purple-50" style="border-left: 3px solid #7c3aed; background: rgba(124,58,237,0.06);">
+                                        <i class="ti ti-shield text-lg" style="color: #7c3aed;"></i>
                                         <span class="font-medium text-gray-700">Admin Panel</span>
-                                        <span class="text-xs bg-purple-100 text-purple-600 px-2 py-0.5 rounded ml-auto">Admin</span>
+                                        <span class="text-[10px] bg-purple-100 text-purple-700 px-2 py-0.5 rounded ml-auto font-semibold">Admin</span>
                                     </a>
-                                @endif
-
-                                <!-- INSTITUTION ADMIN -->
-                                @if(!auth()->user()->isAdmin() && !auth()->user()->isSuperAdmin() && (auth()->user()->isAnyInstitutionAdmin() || auth()->user()->hasRole('institution_admin')))
-                                    <a href="{{ route('institution.dashboard') }}" class="flex items-center gap-3 px-4 py-3 hover:bg-blue-50 border-b transition">
-                                        <i class="ti ti-building text-lg text-blue-500"></i>
+                                @elseif($u->isAnyInstitutionAdmin())
+                                    <a href="{{ route('institution.dashboard') }}" class="flex items-center gap-3 px-4 py-3 border-b transition hover:bg-blue-50" style="border-left: 3px solid #2563eb; background: rgba(37,99,235,0.06);">
+                                        <i class="ti ti-building text-lg" style="color: #2563eb;"></i>
                                         <span class="font-medium text-gray-700">Institution Panel</span>
-                                        <span class="text-xs bg-blue-100 text-blue-600 px-2 py-0.5 rounded ml-auto">Admin</span>
+                                        <span class="text-[10px] bg-blue-100 text-blue-700 px-2 py-0.5 rounded ml-auto font-semibold">Admin</span>
                                     </a>
-                                @endif
-
-                                <!-- AUTHOR & SELLER -->
-                                @if(auth()->user()->hasAnyRole(['author', 'seller']))
-                                    <a href="{{ route('author.dashboard') }}" class="flex items-center gap-3 px-4 py-3 hover:bg-purple-50 border-b transition">
-                                        <i class="ti ti-edit text-lg text-purple-500"></i>
-                                        <span class="font-medium text-gray-700">Author & Seller Studio</span>
-                                        <span class="text-xs bg-purple-100 text-purple-600 px-2 py-0.5 rounded ml-auto">Studio</span>
-                                    </a>
-                                @endif
-
-                                <!-- LIBRARIAN -->
-                                @if(!auth()->user()->isAdmin() && !auth()->user()->isSuperAdmin() && auth()->user()->hasRole('librarian'))
-                                    <a href="{{ route('librarian.dashboard') }}" class="flex items-center gap-3 px-4 py-3 hover:bg-amber-50 border-b transition">
-                                        <i class="ti ti-library text-lg text-amber-500"></i>
+                                @elseif($u->hasRole('librarian'))
+                                    <a href="{{ route('librarian.dashboard') }}" class="flex items-center gap-3 px-4 py-3 border-b transition hover:bg-amber-50" style="border-left: 3px solid #d97706; background: rgba(217,119,6,0.06);">
+                                        <i class="ti ti-library text-lg" style="color: #d97706;"></i>
                                         <span class="font-medium text-gray-700">Librarian Panel</span>
-                                        <span class="text-xs bg-amber-100 text-amber-600 px-2 py-0.5 rounded ml-auto">Librarian</span>
+                                        <span class="text-[10px] bg-amber-100 text-amber-700 px-2 py-0.5 rounded ml-auto font-semibold">Librarian</span>
                                     </a>
-                                @endif
-
-                                <!-- INSTRUCTOR -->
-                                @if(!auth()->user()->isAdmin() && !auth()->user()->isSuperAdmin() && auth()->user()->hasRole('instructor'))
-                                    <a href="{{ route('instructor.dashboard') }}" class="flex items-center gap-3 px-4 py-3 hover:bg-cyan-50 border-b transition">
-                                        <i class="ti ti-school text-lg text-cyan-500"></i>
+                                @elseif($u->hasRole('instructor'))
+                                    <a href="{{ route('instructor.dashboard') }}" class="flex items-center gap-3 px-4 py-3 border-b transition hover:bg-cyan-50" style="border-left: 3px solid #0891b2; background: rgba(8,145,178,0.06);">
+                                        <i class="ti ti-school text-lg" style="color: #0891b2;"></i>
                                         <span class="font-medium text-gray-700">Instructor Panel</span>
-                                        <span class="text-xs bg-cyan-100 text-cyan-600 px-2 py-0.5 rounded ml-auto">Instructor</span>
+                                        <span class="text-[10px] bg-cyan-100 text-cyan-700 px-2 py-0.5 rounded ml-auto font-semibold">Instructor</span>
+                                    </a>
+                                @elseif($u->hasRole('author') || $u->hasRole('seller'))
+                                    <a href="{{ route('author.dashboard') }}" class="flex items-center gap-3 px-4 py-3 border-b transition hover:bg-purple-50" style="border-left: 3px solid #7c3aed; background: rgba(124,58,237,0.06);">
+                                        <i class="ti ti-edit text-lg" style="color: #7c3aed;"></i>
+                                        <span class="font-medium text-gray-700">Author Studio</span>
+                                        <span class="text-[10px] bg-purple-100 text-purple-700 px-2 py-0.5 rounded ml-auto font-semibold">Studio</span>
+                                    </a>
+                                @else
+                                    <a href="{{ route('dashboard') }}" class="flex items-center gap-3 px-4 py-3 border-b transition hover:bg-purple-50" style="border-left: 3px solid #a855f7; background: rgba(168,85,247,0.06);">
+                                        <i class="ti ti-arrow-left text-lg" style="color: #a855f7;"></i>
+                                        <span class="font-medium text-gray-700">Back to Dashboard</span>
+                                        <span class="text-[10px] bg-purple-100 text-purple-700 px-2 py-0.5 rounded ml-auto font-semibold">Home</span>
                                     </a>
                                 @endif
 
                                 <hr class="my-1">
 
                                 <!-- Regular User Links -->
-                               <!-- Regular User Links -->
-<a href="{{ route('wallet.index') }}" class="flex items-center gap-3 px-4 py-3 text-gray-700 hover:bg-gray-50 transition">
-    <i class="ti ti-wallet text-lg text-amber-500"></i>
-    <span>My Wallet</span>
-    <span class="text-xs text-gray-400 ml-auto">TSh {{ number_format(Auth::user()->wallet_balance ?? 0, 2) }}</span>
-</a>
+                                <a href="{{ route('wallet.index') }}" class="flex items-center gap-3 px-4 py-3 text-gray-700 hover:bg-gray-50 transition">
+                                    <i class="ti ti-wallet text-lg text-amber-500"></i>
+                                    <span>My Wallet</span>
+                                    <span class="text-xs text-gray-400 ml-auto">TSh {{ number_format($u->wallet_balance ?? 0, 2) }}</span>
+                                </a>
 
-<a href="{{ route('certificates.index') }}" class="flex items-center gap-3 px-4 py-3 text-gray-700 hover:bg-gray-50 transition">
-    <i class="ti ti-certificate text-lg text-green-500"></i>
-    <span>My Certificates</span>
-    <span class="text-xs text-gray-400 ml-auto">{{ Auth::user()->certificates()->count() ?? 0 }}</span>
-</a>
+                                <a href="{{ route('certificates.index') }}" class="flex items-center gap-3 px-4 py-3 text-gray-700 hover:bg-gray-50 transition">
+                                    <i class="ti ti-certificate text-lg text-green-500"></i>
+                                    <span>My Certificates</span>
+                                    <span class="text-xs text-gray-400 ml-auto">{{ $u->certificates()->count() ?? 0 }}</span>
+                                </a>
 
-<a href="{{ route('documents.index') }}" class="flex items-center gap-3 px-4 py-3 text-gray-700 hover:bg-gray-50 transition">
-    <i class="ti ti-file-text text-lg text-blue-500"></i>
-    <span>My Documents</span>
-</a>
+                                <a href="{{ route('documents.index') }}" class="flex items-center gap-3 px-4 py-3 text-gray-700 hover:bg-gray-50 transition">
+                                    <i class="ti ti-file-text text-lg text-blue-500"></i>
+                                    <span>My Documents</span>
+                                </a>
 
-<a href="{{ route('bookmarks.index') }}" class="flex items-center gap-3 px-4 py-3 text-gray-700 hover:bg-gray-50 transition">
-    <i class="ti ti-bookmark text-lg text-purple-500"></i>
-    <span>My Bookmarks</span>
-    <span class="text-xs text-gray-400 ml-auto">{{ Auth::user()->bookmarks()->count() ?? 0 }}</span>
-</a>
+                                <a href="{{ route('bookmarks.index') }}" class="flex items-center gap-3 px-4 py-3 text-gray-700 hover:bg-gray-50 transition">
+                                    <i class="ti ti-bookmark text-lg text-purple-500"></i>
+                                    <span>My Bookmarks</span>
+                                    <span class="text-xs text-gray-400 ml-auto">{{ $u->bookmarks()->count() ?? 0 }}</span>
+                                </a>
 
+                                {{-- ========================================== --}}
+                                {{-- ARTICLES & RESEARCH — visible to ALL      --}}
+                                {{-- ========================================== --}}
+                                <a href="{{ route('articles.my') }}" class="flex items-center gap-3 px-4 py-3 text-gray-700 hover:bg-gray-50 transition">
+                                    <i class="ti ti-file-text text-lg text-teal-500"></i>
+                                    <span>My Articles</span>
+                                </a>
 
+                                <a href="{{ route('articles.create') }}" class="flex items-center gap-3 px-4 py-3 text-gray-700 hover:bg-gray-50 transition">
+                                    <i class="ti ti-cloud-upload text-lg text-emerald-500"></i>
+                                    <span>Publish Article</span>
+                                    <span class="text-[10px] bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded ml-auto font-semibold">New</span>
+                                </a>
 
-{{-- ========================================== --}}
-{{-- ARTICLES & RESEARCH — visible to ALL logged-in users --}}
-{{-- ========================================== --}}
-<a href="{{ route('articles.my') }}" class="flex items-center gap-3 px-4 py-3 text-gray-700 hover:bg-gray-50 transition">
-    <i class="ti ti-file-text text-lg text-teal-500"></i>
-    <span>My Articles</span>
-</a>
+                                @if($u->institution_id)
+                                    <a href="{{ route('my.institution') }}" class="flex items-center gap-3 px-4 py-3 text-gray-700 hover:bg-gray-50 transition">
+                                        <i class="ti ti-building text-lg text-indigo-500"></i>
+                                        <span>My Institution</span>
+                                    </a>
+                                @endif
 
-<a href="{{ route('articles.create') }}" class="flex items-center gap-3 px-4 py-3 text-gray-700 hover:bg-gray-50 transition">
-    <i class="ti ti-cloud-upload text-lg text-emerald-500"></i>
-    <span>Publish Article</span>
-    <span class="text-[10px] bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded ml-auto font-semibold">New</span>
-</a>
+                                <hr class="my-1">
 
-@if(auth()->user()->institution_id)
-    <a href="{{ route('my.institution') }}" class="flex items-center gap-3 px-4 py-3 text-gray-700 hover:bg-gray-50 transition">
-        <i class="ti ti-building text-lg text-indigo-500"></i>
-        <span>My Institution</span>
-    </a>
-@endif
-
-<hr class="my-1">
-
-<!-- Logout -->
-<form method="POST" action="{{ route('logout') }}">
-    @csrf
-    <button type="submit" class="w-full flex items-center gap-3 px-4 py-3 text-red-600 hover:bg-red-50 transition text-left">
-        <i class="ti ti-logout text-lg"></i>
-        <span>Logout</span>
-    </button>
-</form>                                
+                                <!-- Logout -->
+                                <form method="POST" action="{{ route('logout') }}">
+                                    @csrf
+                                    <button type="submit" class="w-full flex items-center gap-3 px-4 py-3 text-red-600 hover:bg-red-50 transition text-left">
+                                        <i class="ti ti-logout text-lg"></i>
+                                        <span>Logout</span>
+                                    </button>
+                                </form>
                             </div>
                         </div>
                     </div>
@@ -910,23 +904,23 @@
             }
 
             // ==========================================
-// UPDATE DOWNLOAD INDICATOR ON PAGE LOAD
-// ==========================================
-function fetchDownloadStatus() {
-    fetch('/api/download-status')
-        .then(response => response.json())
-        .then(data => {
-            if (data.success) {
-                updateDownloadIndicator(data.used, data.remaining, data.limit);
+            // UPDATE DOWNLOAD INDICATOR ON PAGE LOAD
+            // ==========================================
+            function fetchDownloadStatus() {
+                fetch('/api/download-status')
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success) {
+                            updateDownloadIndicator(data.used, data.remaining, data.limit);
+                        }
+                    })
+                    .catch(error => console.error('Error fetching download status:', error));
             }
-        })
-        .catch(error => console.error('Error fetching download status:', error));
-}
 
-// Call on page load
-document.addEventListener('DOMContentLoaded', function() {
-    fetchDownloadStatus();
-});
+            // Call on page load
+            document.addEventListener('DOMContentLoaded', function() {
+                fetchDownloadStatus();
+            });
 
             // ==========================================
             // GLOBAL SEARCH
