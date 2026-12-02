@@ -24,6 +24,15 @@
                     </div>
                 </div>
                 <div class="flex gap-2">
+          <form method="POST" action="{{ route('super-admin.institutions.destroy', $institution) }}"
+      onsubmit="return confirm('PERMANENTLY delete {{ addslashes($institution->name) }}?\n\n• All its books will be removed\n• Pending orders will be cancelled\n• Members will be detached & notified\n• This cannot be undone')">
+    @csrf
+    @method('DELETE')
+    <button type="submit"
+            class="bg-red-500/30 hover:bg-red-500/50 text-white px-4 py-2 rounded-xl transition text-sm flex items-center gap-2">
+        <i class="ti ti-trash"></i> Delete
+    </button>
+</form>
                     <a href="{{ route('super-admin.institutions.edit', $institution) }}" class="bg-white/20 hover:bg-white/30 text-white px-4 py-2 rounded-xl transition text-sm">
                         Edit Institution
                     </a>

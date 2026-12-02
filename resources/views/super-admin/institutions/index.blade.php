@@ -63,8 +63,7 @@
                 <option value="university" {{ request('type') == 'university' ? 'selected' : '' }}>🏛️ University</option>
                 <option value="library" {{ request('type') == 'library' ? 'selected' : '' }}>📚 Library</option>
                 <option value="bookstore" {{ request('type') == 'bookstore' ? 'selected' : '' }}>📖 Bookstore</option>
-                <option value="publisher" {{ request('type') == 'publisher' ? 'selected' : '' }}>📰 Publisher</option>
-                <option value="research_center" {{ request('type') == 'research_center' ? 'selected' : '' }}>🔬 Research Center</option>
+               
             </select>
         </div>
         <div>
@@ -160,15 +159,15 @@
                                     </button>
                                 </form>
                             @endif
-                            @if($inst->users_count == 0)
-                                <form method="POST" action="{{ route('super-admin.institutions.destroy', $inst) }}" class="inline" onsubmit="return confirm('Delete {{ $inst->name }} permanently?')">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button type="submit" class="text-red-600 hover:text-red-800" title="Delete">
-                                        <i class="ti ti-trash"></i>
-                                    </button>
-                                </form>
-                            @endif
+                         <form method="POST" action="{{ route('super-admin.institutions.destroy', $inst) }}"
+      class="inline"
+      onsubmit="return confirm('PERMANENTLY delete {{ addslashes($inst->name) }}?\n\n• All its books will be removed\n• Pending orders will be cancelled\n• Members will be detached & notified\n• This cannot be undone')">
+    @csrf
+    @method('DELETE')
+    <button type="submit" class="text-red-600 hover:text-red-800" title="Delete Institution">
+        <i class="ti ti-trash"></i>
+    </button>
+</form>  
                         </div>
                     </td>
                 </tr>

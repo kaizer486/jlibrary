@@ -42,9 +42,7 @@
                         <option value="university" {{ $institution->type == 'university' ? 'selected' : '' }}>🏛️ University</option>
                         <option value="library" {{ $institution->type == 'library' ? 'selected' : '' }}>📚 Library</option>
                         <option value="bookstore" {{ $institution->type == 'bookstore' ? 'selected' : '' }}>📖 Bookstore</option>
-                        <option value="publisher" {{ $institution->type == 'publisher' ? 'selected' : '' }}>📰 Publisher</option>
-                        <option value="research_center" {{ $institution->type == 'research_center' ? 'selected' : '' }}>🔬 Research Center</option>
-                        <option value="other" {{ $institution->type == 'other' ? 'selected' : '' }}>🏢 Other</option>
+                        
                     </select>
                 </div>
 
@@ -166,7 +164,7 @@
     </div>
 
     <!-- Danger Zone -->
-    @if($institution->users()->count() == 0)
+  
     <div class="mt-6 bg-red-50 rounded-2xl border border-red-200 overflow-hidden">
         <div class="px-6 py-3 bg-red-100 border-b border-red-200">
             <h3 class="font-semibold text-red-700 flex items-center gap-2">
@@ -187,6 +185,6 @@
             </form>
         </div>
     </div>
-    @endif
+    
 </div>
 @endsection

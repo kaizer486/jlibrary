@@ -79,12 +79,12 @@
                                                 View Results <i class="ti ti-arrow-right text-xs"></i>
                                             </a>
                                         @endif
-                                        @if(isset($notification->data['institution_id']) && isset($notification->data['institution_name']))
-                                            <a href="{{ route('institutions.show', $notification->data['institution_id']) }}" 
-                                               class="text-purple-600 text-sm hover:underline inline-flex items-center gap-1">
-                                                View Institution <i class="ti ti-arrow-right text-xs"></i>
-                                            </a>
-                                        @endif
+                                       @if(isset($notification->data['institution_id']) && isset($notification->data['institution_name']))
+    <a href="{{ route('discover.institutions') }}"
+       class="text-purple-600 text-sm hover:underline inline-flex items-center gap-1">
+        Discover Institutions <i class="ti ti-arrow-right text-xs"></i>
+    </a>
+@endif
                                       @if(isset($notification->data['join_request_id']))
     <a href="{{ route('institution.join-requests.index') }}" 
        class="text-purple-600 text-sm hover:underline inline-flex items-center gap-1">

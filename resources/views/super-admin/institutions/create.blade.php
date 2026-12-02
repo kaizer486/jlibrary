@@ -42,9 +42,7 @@
                         <option value="university" {{ old('type') == 'university' ? 'selected' : '' }}>🏛️ University</option>
                         <option value="library" {{ old('type') == 'library' ? 'selected' : '' }}>📚 Library</option>
                         <option value="bookstore" {{ old('type') == 'bookstore' ? 'selected' : '' }}>📖 Bookstore</option>
-                        <option value="publisher" {{ old('type') == 'publisher' ? 'selected' : '' }}>📰 Publisher</option>
-                        <option value="research_center" {{ old('type') == 'research_center' ? 'selected' : '' }}>🔬 Research Center</option>
-                        <option value="other" {{ old('type') == 'other' ? 'selected' : '' }}>🏢 Other</option>
+                        
                     </select>
                     @error('type') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
                 </div>

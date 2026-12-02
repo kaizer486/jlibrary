@@ -7,6 +7,9 @@ use App\Models\Institution;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use App\Models\Notification;
 
 class InstitutionController extends Controller
 {
@@ -192,17 +195,220 @@ public function activateSubscription(Request $request, Institution $institution)
         return redirect()->route('super-admin.institutions.index')->with('success', 'Institution updated successfully!');
     }
     
-    public function destroy(Institution $institution)
-    {
-        // Check if institution has users
-        if ($institution->users()->count() > 0) {
-            return redirect()->back()->with('error', 'Cannot delete institution with associated users. Transfer or delete users first.');
-        }
-        
-        $institution->delete();
-        
-        return redirect()->route('super-admin.institutions.index')->with('success', 'Institution deleted successfully!');
+ public function destroy(Institution $institution)
+{
+    $institutionId   = $institution->id;
+    $institutionName = $institution->name;
+
+    // -------------------------------------------------------------
+    // PRE-FLIGHT CHECKS  (Q1 = A: block if real money is involved)
+    // -------------------------------------------------------------
+    $pendingWithdrawals = $institution->withdrawalRequests()
+        ->where('status', 'pending')
+        ->count();
+
+    if ($pendingWithdrawals > 0) {
+        return redirect()->back()->with(
+            'error',
+            "Cannot delete \"{$institutionName}\": {$pendingWithdrawals} pending withdrawal request(s). Resolve them first."
+        );
     }
+
+    // Financial records with NOT NULL institution_id — block if any exist
+    $blockers = [
+        'payment_transactions' => DB::table('payment_transactions')->where('institution_id', $institutionId)->count(),
+        'library_payments'     => DB::table('library_payments')->where('institution_id', $institutionId)->count(),
+        'bookshop_orders'      => DB::table('bookshop_orders')->where('institution_id', $institutionId)->count(),
+    ];
+
+    $blocking = array_filter($blockers, fn($c) => $c > 0);
+
+    if (!empty($blocking)) {
+        $list = collect($blocking)
+            ->map(fn($c, $t) => "{$t}: {$c}")
+            ->implode(', ');
+
+        return redirect()->back()->with(
+            'error',
+            "Cannot delete \"{$institutionName}\": financial records exist ({$list}). Refund / archive / resolve them first."
+        );
+    }
+
+    // -------------------------------------------------------------
+    // SNAPSHOT before deleting — needed for notifications & logging
+    // -------------------------------------------------------------
+    $bookIds = $institution->books()->pluck('id')->toArray();
+
+    $affectedUserIds = collect()
+        // (a) members of the institution
+        ->merge(
+            \App\Models\User::where('institution_id', $institutionId)->pluck('id')
+        )
+        // (c) users with pending orders on these books
+        ->merge(
+            !empty($bookIds)
+                ? DB::table('orders')
+                    ->whereIn('book_id', $bookIds)
+                    ->where('status', 'pending')
+                    ->pluck('user_id')
+                : collect()
+        )
+        // (d) users with active borrowings / borrow_requests on these books
+        ->merge(
+            !empty($bookIds)
+                ? DB::table('borrowings')
+                    ->whereIn('book_id', $bookIds)
+                    ->pluck('user_id')
+                : collect()
+        )
+        ->merge(
+            !empty($bookIds)
+                ? DB::table('borrow_requests')
+                    ->whereIn('book_id', $bookIds)
+                    ->pluck('user_id')
+                : collect()
+        )
+        ->filter()
+        ->unique()
+        ->values();
+
+    // -------------------------------------------------------------
+    // TRANSACTION
+    // -------------------------------------------------------------
+    try {
+        $deletedCounts = [];
+
+        DB::transaction(function () use (
+            $institution, $institutionId, $institutionName,
+            $bookIds, $affectedUserIds, &$deletedCounts
+        ) {
+            // 1. Cancel pending orders on the institution's books
+            if (!empty($bookIds)) {
+                $deletedCounts['orders_cancelled'] = DB::table('orders')
+                    ->whereIn('book_id', $bookIds)
+                    ->whereIn('status', ['pending', 'processing'])
+                    ->update([
+                        'status'         => 'cancelled',
+                        'institution_id' => null,
+                        'notes'          => DB::raw("CONCAT(COALESCE(notes,''), ' | Institution deleted: {$institutionName}')"),
+                        'updated_at'     => now(),
+                    ]);
+
+                // Detach remaining orders (history stays, no longer tied to institution)
+                DB::table('orders')
+                    ->where('institution_id', $institutionId)
+                    ->update(['institution_id' => null, 'updated_at' => now()]);
+
+                // 2. Delete bookshop listings for these books (part of "wherever stored")
+                $deletedCounts['bookshop_books'] = DB::table('bookshop_books')
+                    ->where('institution_id', $institutionId)
+                    ->delete();
+
+                // 3. Delete borrowings & borrow_requests on these books
+                $deletedCounts['borrowings'] = DB::table('borrowings')
+                    ->whereIn('book_id', $bookIds)
+                    ->delete();
+
+                $deletedCounts['borrow_requests'] = DB::table('borrow_requests')
+                    ->whereIn('book_id', $bookIds)
+                    ->delete();
+            }
+
+            // 4. Detach nullable references (keep rows, just unlink institution)
+            DB::table('payments')->where('institution_id', $institutionId)
+                ->update(['institution_id' => null, 'updated_at' => now()]);
+            DB::table('marketplace_listings')->where('institution_id', $institutionId)
+                ->update(['institution_id' => null, 'updated_at' => now()]);
+            DB::table('quizzes')->where('institution_id', $institutionId)
+                ->update(['institution_id' => null, 'updated_at' => now()]);
+            DB::table('quotes')->where('institution_id', $institutionId)
+                ->update(['institution_id' => null, 'updated_at' => now()]);
+            DB::table('certificates')->where('institution_id', $institutionId)
+                ->update(['institution_id' => null, 'updated_at' => now()]);
+
+            // 5. Delete institution's books
+            $deletedCounts['books'] = $institution->books()->delete();
+
+            // 6. Delete other direct children
+            $deletedCounts['shelves']                 = $institution->shelves()->delete();
+            $deletedCounts['institution_members']     = DB::table('institution_members')->where('institution_id', $institutionId)->delete();
+            $deletedCounts['join_requests']           = DB::table('join_requests')->where('institution_id', $institutionId)->delete();
+            $deletedCounts['role_change_requests']    = DB::table('role_change_requests')->where('institution_id', $institutionId)->delete();
+            $deletedCounts['library_locations']       = DB::table('library_locations')->where('institution_id', $institutionId)->delete();
+            $deletedCounts['subscriptions']           = $institution->subscriptions()->delete();
+            $deletedCounts['withdrawal_requests']     = $institution->withdrawalRequests()->delete();
+
+            // 7. Wallet (delete row, and any related transaction rows via institution_id)
+            $deletedCounts['institution_wallets']     = DB::table('institution_wallets')->where('institution_id', $institutionId)->delete();
+
+            // 8. Detach users — they survive as normal platform users
+            $detachedUsers = \App\Models\User::where('institution_id', $institutionId)
+                ->update([
+                    'institution_id'        => null,
+                    'is_institution_admin'  => false,
+                    'updated_at'            => now(),
+                ]);
+            $deletedCounts['users_detached'] = $detachedUsers;
+
+            // 9. Notifications — before force-delete so we can reference name
+            if ($affectedUserIds->isNotEmpty()) {
+                $now  = now();
+                $rows = $affectedUserIds->map(fn($uid) => [
+                    'user_id'    => $uid,
+                    'type'       => 'institution_deleted',
+                    'title'      => 'Institution Removed',
+                    'message'    => "The institution \"{$institutionName}\" has been removed from the platform. Books and pending orders related to it are no longer available. Your account is unaffected — you can join another institution anytime.",
+                    'link'       => route('discover.institutions'),
+                    'data'       => json_encode([
+                        'institution_id'   => $institutionId,
+                        'institution_name' => $institutionName,
+                    ]),
+                    'is_read'    => false,
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ])->toArray();
+
+                // Chunk to avoid huge single insert
+                foreach (array_chunk($rows, 500) as $chunk) {
+                    DB::table('notifications')->insert($chunk);
+                }
+                $deletedCounts['notifications_sent'] = count($rows);
+            }
+
+            // 10. Finally — permanent delete of institution
+            $institution->forceDelete();
+        });
+
+        // Audit log
+        Log::warning('Super admin permanently deleted institution', [
+            'admin_id'         => auth()->id(),
+            'institution_id'   => $institutionId,
+            'institution_name' => $institutionName,
+            'counts'           => $deletedCounts,
+            'at'               => now()->toIso8601String(),
+        ]);
+
+        return redirect()
+            ->route('super-admin.institutions.index')
+            ->with(
+                'success',
+                "Institution \"{$institutionName}\" deleted. " .
+                "{$deletedCounts['users_detached']} user(s) detached and notified. " .
+                "{$deletedCounts['books']} book(s) removed. " .
+                "(" . ($deletedCounts['orders_cancelled'] ?? 0) . " order(s) cancelled.)"
+            );
+
+    } catch (\Throwable $e) {
+        Log::error('Failed to delete institution', [
+            'institution_id' => $institutionId,
+            'error'          => $e->getMessage(),
+            'trace'          => $e->getTraceAsString(),
+        ]);
+
+        return redirect()->back()
+            ->with('error', 'Deletion failed: ' . $e->getMessage());
+    }
+}
     
     public function approve(Institution $institution)
     {
