@@ -6,6 +6,7 @@ use App\Models\Book;
 use App\Models\Institution;
 use App\Models\BorrowRequest;
 use App\Models\Borrowing;
+use App\Models\Notification;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -21,7 +22,6 @@ class BorrowRequestController extends Controller
         $book = Book::findOrFail($book_id);
         $institution = Institution::findOrFail($institution_id);
 
-        // Must belong to this institution
         if ($book->institution_id !== $institution->id) {
             abort(404);
         }
@@ -48,7 +48,6 @@ class BorrowRequestController extends Controller
                 ->with('error', 'You already have this book borrowed.');
         }
 
-        // Book must actually be available
         if (!$book->isAvailableToBorrow()) {
             return redirect()
                 ->route('institution.public.show', [$institution->id, $book->id])
@@ -90,7 +89,8 @@ class BorrowRequestController extends Controller
                 ->with('error', 'You already have this book borrowed.');
         }
 
-        BorrowRequest::create([
+        // Create the request
+        $borrowRequest = BorrowRequest::create([
             'book_id'        => $request->book_id,
             'user_id'        => Auth::id(),
             'institution_id' => $request->institution_id,
@@ -100,18 +100,46 @@ class BorrowRequestController extends Controller
             'requested_at'   => now(),
         ]);
 
+        // ==========================================
+        // NOTIFY LIBRARIANS + INSTITUTION ADMINS
+        // ==========================================
+        $book = Book::find($request->book_id);
+        $requester = Auth::user();
+
+        $recipients = \App\Models\User::where('institution_id', $request->institution_id)
+            ->where(function ($q) {
+                $q->whereHas('roles', fn($r) => $r->where('name', 'librarian'))
+                  ->orWhere('is_institution_admin', 1);
+            })
+            ->get();
+
+        foreach ($recipients as $recipient) {
+            Notification::create([
+                'user_id' => $recipient->id,
+                'type'    => 'borrow_request',
+                'title'   => 'New Borrow Request',
+                'message' => "{$requester->full_name} requested to borrow \"{$book->title}\"",
+                'link'    => route('librarian.borrow-requests.index'),
+                'data'    => json_encode([
+                    'type'              => 'borrow_request',
+                    'borrow_request_id' => $borrowRequest->id,
+                    'book_id'           => $book->id,
+                    'institution_id'    => $request->institution_id,
+                    'link'              => route('librarian.borrow-requests.index'),
+                ]),
+                'is_read' => false,
+            ]);
+        }
+
         return redirect()
             ->route('institution.public.show', [$request->institution_id, $request->book_id])
-            ->with('success', '✅ Your borrow request has been submitted! Please wait for librarian approval.');
+            ->with('success', 'Your borrow request has been submitted. Please wait for librarian approval.');
     }
 
     /* ============================================================
-     * LIBRARIAN SIDE — the bridge
+     * LIBRARIAN SIDE
      * ============================================================ */
 
-    /**
-     * List borrow requests for the librarian's institution.
-     */
     public function index(Request $request)
     {
         $institution = auth()->user()->institution;
@@ -123,12 +151,10 @@ class BorrowRequestController extends Controller
         $query = BorrowRequest::where('institution_id', $institution->id)
             ->with(['book', 'user']);
 
-        // Status filter
         if ($request->filled('status')) {
             $query->where('status', $request->status);
         }
 
-        // Search by book title or user name
         if ($request->filled('search')) {
             $search = $request->search;
             $query->where(function ($q) use ($search) {
@@ -153,9 +179,6 @@ class BorrowRequestController extends Controller
         return view('librarian.borrow-requests.index', compact('requests', 'stats'));
     }
 
-    /**
-     * Approve a borrow request → creates the actual Borrowing.
-     */
     public function approve(Request $request, $id)
     {
         $institution = auth()->user()->institution;
@@ -168,7 +191,6 @@ class BorrowRequestController extends Controller
             ->with('book')
             ->findOrFail($id);
 
-        // Already handled?
         if (!$borrowRequest->isPending()) {
             return back()->with('error', 'This request has already been ' . $borrowRequest->status . '.');
         }
@@ -179,13 +201,11 @@ class BorrowRequestController extends Controller
             return back()->with('error', 'The book for this request no longer exists.');
         }
 
-        // Book must still be free
         if (!$book->isAvailableToBorrow()) {
             return back()->with('error', "Book '{$book->title}' is no longer available for borrowing.");
         }
 
         DB::transaction(function () use ($borrowRequest, $book, $request) {
-            // 1. Create the Borrowing
             Borrowing::create([
                 'book_id'        => $book->id,
                 'user_id'        => $borrowRequest->user_id,
@@ -197,28 +217,38 @@ class BorrowRequestController extends Controller
                 'borrowed_by'    => auth()->id(),
             ]);
 
-            // 2. Mark request approved
             $borrowRequest->update([
                 'status'      => 'approved',
                 'approved_at' => now(),
                 'admin_notes' => $request->input('admin_notes'),
             ]);
 
-            // 3. Update book availability
             $book->update(['availability' => 'borrowed']);
 
-            // 4. Decrement available copies if tracked
             if ($book->copies_available > 0) {
                 $book->decrement('copies_available');
             }
         });
 
+        // Notify the reader
+        Notification::create([
+            'user_id' => $borrowRequest->user_id,
+            'type'    => 'borrow_request_approved',
+            'title'   => 'Borrow Request Approved',
+            'message' => "Your request to borrow \"{$book->title}\" has been approved. Due: " . now()->addDays($borrowRequest->duration_days)->format('M d, Y'),
+            'link'    => route('institution.public.show', [$borrowRequest->institution_id, $book->id]),
+            'data'    => json_encode([
+                'type'              => 'borrow_request_approved',
+                'borrow_request_id' => $borrowRequest->id,
+                'book_id'           => $book->id,
+                'institution_id'    => $borrowRequest->institution_id,
+            ]),
+            'is_read' => false,
+        ]);
+
         return back()->with('success', "Request approved. '{$book->title}' is now borrowed by {$borrowRequest->user->full_name}.");
     }
 
-    /**
-     * Reject a borrow request.
-     */
     public function reject(Request $request, $id)
     {
         $institution = auth()->user()->institution;
@@ -243,6 +273,22 @@ class BorrowRequestController extends Controller
             'status'      => 'rejected',
             'rejected_at' => now(),
             'admin_notes' => $request->admin_notes,
+        ]);
+
+        // Notify the reader
+        Notification::create([
+            'user_id' => $borrowRequest->user_id,
+            'type'    => 'borrow_request_rejected',
+            'title'   => 'Borrow Request Rejected',
+            'message' => "Your request to borrow \"{$borrowRequest->book->title}\" was rejected. Reason: {$request->admin_notes}",
+            'link'    => route('institution.public.show', [$borrowRequest->institution_id, $borrowRequest->book_id]),
+            'data'    => json_encode([
+                'type'              => 'borrow_request_rejected',
+                'borrow_request_id' => $borrowRequest->id,
+                'book_id'           => $borrowRequest->book_id,
+                'institution_id'    => $borrowRequest->institution_id,
+            ]),
+            'is_read' => false,
         ]);
 
         return back()->with('success', "Request rejected. {$borrowRequest->user->full_name} will be notified.");

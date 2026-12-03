@@ -599,6 +599,48 @@
                 right: -60px;
             }
         }
+
+        /* Mobile-safe notification dropdown (ported from layouts/app) */
+        #notifications-dropdown {
+            position: absolute;
+            right: 0;
+            top: calc(100% + 8px);
+            width: 380px;
+            max-height: 70vh;
+            overflow-y: auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
+            z-index: 1001;
+            border: 1px solid rgba(0, 0, 0, 0.05);
+        }
+
+        @media (max-width: 640px) {
+            #notifications-dropdown {
+                position: fixed;
+                right: 10px;
+                left: 10px;
+                top: 70px;
+                width: auto;
+                max-height: 70vh;
+            }
+        }
+
+        #notifications-dropdown::-webkit-scrollbar { width: 4px; }
+        #notifications-dropdown::-webkit-scrollbar-track { background: transparent; }
+        #notifications-dropdown::-webkit-scrollbar-thumb {
+            background: #c4b5fd;
+            border-radius: 10px;
+        }
+
+        @keyframes ring {
+            0%   { transform: rotate(0); }
+            25%  { transform: rotate(15deg); }
+            50%  { transform: rotate(-15deg); }
+            75%  { transform: rotate(5deg); }
+            100% { transform: rotate(0); }
+        }
+        .animate-ring { animation: ring 0.5s ease-in-out; }
     </style>
 </head>
 <body class="bg-gray-100">
@@ -619,8 +661,6 @@
        <aside id="librarian-sidebar" class="bg-gray-900 text-white flex-shrink-0 overflow-y-auto">
  <!-- Brand — role-aware -->
 @php
-    // Choose brand icon + title + subtitle + accent color based on top role.
-    // Falls back to "Librarian" only when the user really is one.
     if ($user->isSuperAdmin()) {
         $brandIcon     = 'ti-crown';
         $brandTitle    = 'SUPER ADMIN';
@@ -678,17 +718,13 @@
 </div>
     
     <nav class="p-4 space-y-1">
-        <!-- ========================================== -->
-        <!-- DASHBOARD                                -->
-        <!-- ========================================== -->
+        <!-- DASHBOARD -->
         <a href="{{ route('institution.dashboard') }}" class="nav-item {{ request()->routeIs('institution.dashboard*') ? 'active' : '' }}">
             <i class="ti ti-dashboard text-blue-400 text-xl"></i>
             <span>Dashboard</span>
         </a>
 
-        <!-- ========================================== -->
-        <!-- SUBSCRIPTION - SHOW FOR ALL TYPES         -->
-        <!-- ========================================== -->
+        <!-- SUBSCRIPTION -->
         <div class="nav-section-title">Subscription</div>
         
         <a href="{{ route('institution.subscription.index') }}" class="nav-item {{ request()->routeIs('institution.subscription*') ? 'active' : '' }}">
@@ -714,9 +750,7 @@
             @endif
         </a>
 
-        <!-- ========================================== -->
-        <!-- LIBRARY MANAGEMENT                       -->
-        <!-- ========================================== -->
+        <!-- LIBRARY MANAGEMENT -->
         <div class="nav-section-title">Library Management</div>
 
         @if($isBookstore)
@@ -757,6 +791,26 @@
                 <span>Members Directory</span>
             </a>
 
+            {{-- Borrow Requests --}}
+            @if($user->hasRole('librarian') || $user->isAnyInstitutionAdmin())
+                @php
+                    $pendingBorrowRequests = \App\Models\BorrowRequest::where('institution_id', $user->institution_id ?? 0)
+                        ->where('status', 'pending')
+                        ->count();
+                @endphp
+                <a href="{{ route('librarian.borrow-requests.index') }}"
+                   class="nav-item {{ request()->routeIs('librarian.borrow-requests*') ? 'active' : '' }}"
+                   style="white-space: nowrap;">
+                    <i class="ti ti-clipboard-list text-orange-400 text-xl"></i>
+                    <span style="white-space: nowrap;">Borrow Requests</span>
+                    @if($pendingBorrowRequests > 0)
+                        <span class="ml-auto bg-orange-500 text-white text-xs px-2 py-0.5 rounded-full">
+                            {{ $pendingBorrowRequests }}
+                        </span>
+                    @endif
+                </a>
+            @endif
+
             <a href="{{ route('institution.borrowings.index') }}" class="nav-item {{ request()->routeIs('institution.borrowings*') ? 'active' : '' }}">
                 <i class="ti ti-bookmark text-pink-400 text-xl"></i>
                 <span>Borrowings</span>
@@ -776,9 +830,7 @@
             </a>
         @endif
 
-        <!-- ========================================== -->
-        <!-- ANALYTICS                               -->
-        <!-- ========================================== -->
+        <!-- ANALYTICS -->
         <div class="nav-section-title mt-4">Analytics</div>
 
         <a href="{{ route('institution.reports.index') }}" class="nav-item {{ request()->routeIs('institution.reports*') ? 'active' : '' }}">
@@ -786,9 +838,7 @@
             <span>Reports & Analytics</span>
         </a>
 
-        <!-- ========================================== -->
-        <!-- SETTINGS                                -->
-        <!-- ========================================== -->
+        <!-- SETTINGS -->
         <div class="nav-section-title mt-4">Settings</div>
 
         <a href="{{ route('institution.settings') }}" class="nav-item {{ request()->routeIs('institution.settings*') ? 'active' : '' }}">
@@ -796,22 +846,16 @@
             <span>Settings</span>
         </a>
 
-        <!-- ========================================== -->
-        <!-- NAVIGATION                              -->
-        <!-- ========================================== -->
+        <!-- NAVIGATION -->
       <hr class="my-3 border-gray-800">
 
-      {{-- Back to public institution library (existing) --}}
 <a href="{{ route('institution.public.index', $user->institution_id ?? 1) }}" class="flex items-center gap-3 px-3 py-2 rounded-lg text-gray-300 hover:bg-gray-800 transition">
     <i class="ti ti-arrow-left"></i> <span class="hidden sm:inline">Back to Library</span>
 </a>
 
-{{-- Back to global dashboard (shared landing page for all logged-in users) --}}
 <a href="{{ route('dashboard') }}" class="flex items-center gap-3 px-3 py-2 rounded-lg text-gray-300 hover:bg-gray-800 transition">
     <i class="ti ti-home"></i> <span class="hidden sm:inline">Back to Dashboard</span>
 </a>
-
-
 
 <form method="POST" action="{{ route('logout') }}">
     @csrf
@@ -822,15 +866,12 @@
     </nav>
 </aside>
         
-        <!-- ========================================== -->
-        <!-- MAIN CONTENT                              -->
-        <!-- ========================================== -->
+        <!-- MAIN CONTENT -->
         <main class="flex-1 overflow-y-auto bg-gray-50">
             <!-- Top Bar -->
             <div class="bg-white shadow-sm sticky top-0 z-20 border-b">
                 <div class="px-4 sm:px-6 py-3 flex justify-between items-center top-bar-mobile">
                     <div class="flex items-center gap-3">
-                        <!-- Mobile menu toggle -->
                         <button id="open-sidebar-mobile" class="lg:hidden text-gray-600 hover:text-purple-600">
                             <i class="ti ti-menu-2 text-2xl"></i>
                         </button>
@@ -839,11 +880,49 @@
                     
                     <div class="flex items-center gap-2 sm:gap-3">
                         {{-- ========================================== --}}
-                        {{-- USER INFO — role-aware, NOT hard-coded     --}}
-                        {{-- Uses getRoleLabel() + priority chain       --}}
+                        {{-- NOTIFICATION BELL                          --}}
                         {{-- ========================================== --}}
                         @php
-                            // Pick avatar icon + color based on priority role
+                            $unreadNotifications = Auth::check()
+                                ? App\Models\Notification::where('user_id', Auth::id())
+                                    ->where('is_read', false)
+                                    ->count()
+                                : 0;
+                        @endphp
+
+                        <div class="relative">
+                            <button id="notification-bell"
+                                    class="relative p-1.5 sm:p-2 text-gray-600 hover:text-purple-600 transition rounded-full hover:bg-gray-100">
+                                <i class="ti ti-bell text-xl sm:text-2xl"></i>
+                                @if($unreadNotifications > 0)
+                                    <span id="notification-badge"
+                                          class="absolute -top-0.5 -right-0.5 w-4 h-4 sm:w-5 sm:h-5 bg-red-500 text-white text-[10px] sm:text-xs rounded-full flex items-center justify-center font-bold">
+                                        {{ $unreadNotifications > 9 ? '9+' : $unreadNotifications }}
+                                    </span>
+                                @endif
+                            </button>
+
+                            <div id="notifications-dropdown" class="hidden">
+                                <div class="p-3 border-b bg-gradient-to-r from-purple-50 to-pink-50 sticky top-0 z-10">
+                                    <div class="flex justify-between items-center">
+                                        <h4 class="font-semibold text-gray-800 flex items-center gap-2">
+                                            <i class="ti ti-bell text-purple-600"></i>
+                                            Notifications
+                                        </h4>
+                                        <a href="{{ route('notifications.index') }}" class="text-purple-600 text-xs hover:underline">View All</a>
+                                    </div>
+                                </div>
+                                <div id="notifications-list" class="max-h-96 overflow-y-auto">
+                                    <div class="p-4 text-center text-gray-500 text-sm">
+                                        <i class="ti ti-loader-2 animate-spin text-2xl mb-2 block"></i>
+                                        Loading...
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        {{-- USER INFO --}}
+                        @php
                             if ($user->isSuperAdmin()) {
                                 $avatarIcon = 'ti-crown';
                                 $avatarGradient = 'from-red-500 to-orange-500';
@@ -870,7 +949,6 @@
                                 $avatarGradient = 'from-gray-500 to-slate-500';
                             }
                             
-                            // Pick role label color
                             if ($user->isSuperAdmin()) {
                                 $roleColor = 'text-red-500';
                             } elseif ($user->isMediaTeam()) {
@@ -888,7 +966,6 @@
                             }
                         @endphp
 
-                        <!-- Desktop user info -->
                         <div class="hidden sm:flex items-center gap-2 librarian-info-mobile">
                             <div class="w-8 h-8 rounded-full bg-gradient-to-r {{ $avatarGradient }} flex items-center justify-center flex-shrink-0">
                                 <i class="ti {{ $avatarIcon }} text-white text-sm"></i>
@@ -901,7 +978,6 @@
                             </div>
                         </div>
                         
-                        <!-- Mobile avatar -->
                         <div class="sm:hidden w-8 h-8 rounded-full bg-gradient-to-r {{ $avatarGradient }} flex items-center justify-center flex-shrink-0">
                             <i class="ti {{ $avatarIcon }} text-white text-sm"></i>
                         </div>
@@ -944,7 +1020,7 @@
         </main>
     </div>
 
-    <!-- ========== JAVASCRIPT ========== -->
+    <!-- JAVASCRIPT -->
     <script>
         document.addEventListener('DOMContentLoaded', function() {
             const sidebar = document.getElementById('librarian-sidebar');
@@ -972,7 +1048,6 @@
                 document.body.style.overflow = '';
             }
 
-            // Make closeSidebar available globally for onclick
             window.closeSidebar = closeSidebar;
 
             if (openBtn) {
@@ -983,19 +1058,118 @@
                 closeBtn.addEventListener('click', closeSidebar);
             }
 
-            // Close on Escape key
             document.addEventListener('keydown', function(e) {
                 if (e.key === 'Escape') {
                     closeSidebar();
                 }
             });
 
-            // Close on window resize to desktop
             window.addEventListener('resize', function() {
                 if (window.innerWidth >= 1024) {
                     closeSidebar();
                 }
             });
+
+            // ==========================================
+            // NOTIFICATIONS BELL
+            // ==========================================
+            const notificationBell = document.getElementById('notification-bell');
+            const notificationsDropdown = document.getElementById('notifications-dropdown');
+
+            function escapeHtml(text) {
+                if (!text) return '';
+                const div = document.createElement('div');
+                div.textContent = text;
+                return div.innerHTML;
+            }
+
+            function loadNotifications() {
+                const list = document.getElementById('notifications-list');
+                if (!list) return;
+
+                fetch('{{ route("notifications.latest") }}', {
+                    headers: { 'Accept': 'application/json' },
+                    credentials: 'same-origin',
+                })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (!data.notifications || data.notifications.length === 0) {
+                            list.innerHTML = `
+                                <div class="p-6 text-center">
+                                    <i class="ti ti-bell-off text-3xl text-gray-300 mb-2 block"></i>
+                                    <p class="text-gray-500 text-sm">No notifications</p>
+                                    <p class="text-gray-400 text-xs mt-1">When you have activities, they'll appear here</p>
+                                </div>
+                            `;
+                            return;
+                        }
+
+                        list.innerHTML = data.notifications.map(notification => `
+                            <a href="${notification.link || '{{ route('notifications.index') }}'}"
+                               class="block border-b border-gray-100 p-3 hover:bg-purple-50 transition ${notification.is_read ? '' : 'bg-purple-50'} cursor-pointer">
+                                <div class="flex items-start gap-2">
+                                    <div class="flex-1">
+                                        <p class="text-sm font-medium text-gray-800">${escapeHtml(notification.title)}</p>
+                                        <p class="text-xs text-gray-500 mt-1">${escapeHtml(notification.message)}</p>
+                                        <p class="text-xs text-gray-400 mt-1">${notification.created_at}</p>
+                                    </div>
+                                    ${!notification.is_read ? '<span class="w-2 h-2 bg-purple-600 rounded-full mt-2 flex-shrink-0"></span>' : ''}
+                                </div>
+                            </a>
+                        `).join('');
+
+                        const badge = document.getElementById('notification-badge');
+                        if (data.unread_count > 0) {
+                            if (badge) {
+                                badge.textContent = data.unread_count > 9 ? '9+' : data.unread_count;
+                                badge.classList.remove('hidden');
+                            }
+                        } else {
+                            if (badge) badge.classList.add('hidden');
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Error loading notifications:', error);
+                        list.innerHTML = `<div class="p-4 text-center text-red-500 text-sm">Error loading notifications</div>`;
+                    });
+            }
+
+            if (notificationBell && notificationsDropdown) {
+                notificationBell.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    notificationsDropdown.classList.toggle('hidden');
+                    if (!notificationsDropdown.classList.contains('hidden')) {
+                        loadNotifications();
+                        notificationBell.classList.add('animate-ring');
+                        setTimeout(() => notificationBell.classList.remove('animate-ring'), 500);
+                    }
+                });
+
+                document.addEventListener('click', function() {
+                    notificationsDropdown.classList.add('hidden');
+                });
+
+                notificationsDropdown.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                });
+            }
+
+            // Preload unread count
+            @auth
+            fetch('{{ route("notifications.unread-count") }}', {
+                headers: { 'Accept': 'application/json' },
+                credentials: 'same-origin',
+            })
+                .then(response => response.json())
+                .then(data => {
+                    const badge = document.getElementById('notification-badge');
+                    if (data.count > 0 && badge) {
+                        badge.textContent = data.count > 9 ? '9+' : data.count;
+                        badge.classList.remove('hidden');
+                    }
+                })
+                .catch(error => console.error('Error:', error));
+            @endauth
         });
     </script>
 

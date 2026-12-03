@@ -72,7 +72,20 @@ class NotificationController extends Controller
         $notifications = Notification::where('user_id', Auth::id())
             ->latest()
             ->limit(10)
-            ->get();
+            ->get()
+            ->map(function ($n) {
+                return [
+                    'id'         => $n->id,
+                    'type'       => $n->type,
+                    'title'      => $n->title,
+                    'message'    => $n->message,
+                    'link'       => $n->link
+                        ?? (is_array($n->data) && isset($n->data['link']) ? $n->data['link'] : null)
+                        ?? route('notifications.index'),
+                    'is_read'    => (bool) $n->is_read,
+                    'created_at' => $n->created_at?->diffForHumans(),
+                ];
+            });
 
         $unreadCount = Notification::where('user_id', Auth::id())
             ->where('is_read', false)
@@ -80,7 +93,7 @@ class NotificationController extends Controller
 
         return response()->json([
             'notifications' => $notifications,
-            'unread_count' => $unreadCount
+            'unread_count'  => $unreadCount,
         ]);
     }
 }

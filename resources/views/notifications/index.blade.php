@@ -26,10 +26,10 @@
                 All
             </button>
             <button onclick="filterNotifications('library')" class="filter-btn px-4 py-2 rounded-lg text-sm font-medium bg-gray-200 text-gray-600 hover:bg-gray-300 transition">
-                📚 Library
+                Library
             </button>
             <button onclick="filterNotifications('platform')" class="filter-btn px-4 py-2 rounded-lg text-sm font-medium bg-gray-200 text-gray-600 hover:bg-gray-300 transition">
-                🌐 Platform
+                Platform
             </button>
         </div>
 
@@ -47,12 +47,7 @@
                                         <span class="w-2 h-2 bg-purple-600 rounded-full"></span>
                                     @endif
                                     <span class="text-xs px-2 py-0.5 rounded-full {{ $notification->badge_class }}">
-                                        @if($notification->isLibraryNotification())
-                                            📚
-                                        @else
-                                            🌐
-                                        @endif
-                                        {{ ucfirst(str_replace('library_', '', $notification->type)) }}
+                                        {{ ucfirst(str_replace('_', ' ', str_replace('library_', '', $notification->type))) }}
                                     </span>
                                     <h3 class="font-semibold text-gray-800">{{ $notification->title }}</h3>
                                     <span class="text-xs text-gray-400">{{ $notification->created_at->diffForHumans() }}</span>
@@ -61,36 +56,61 @@
                                 
                                 @if($notification->data)
                                     <div class="mt-3 flex flex-wrap gap-2">
-                                        @if(isset($notification->data['book_id']))
+                                        {{-- Borrow request: librarian view --}}
+                                        @if(($notification->type === 'borrow_request') && isset($notification->data['borrow_request_id']))
+                                            <a href="{{ route('librarian.borrow-requests.index') }}"
+                                               class="text-purple-600 text-sm hover:underline inline-flex items-center gap-1">
+                                                View Requests <i class="ti ti-arrow-right text-xs"></i>
+                                            </a>
+                                        @endif
+
+                                        {{-- Borrow request approved/rejected: reader view --}}
+                                        @if(in_array($notification->type, ['borrow_request_approved', 'borrow_request_rejected']) && isset($notification->data['institution_id']) && isset($notification->data['book_id']))
+                                            <a href="{{ route('institution.public.show', [$notification->data['institution_id'], $notification->data['book_id']]) }}"
+                                               class="text-purple-600 text-sm hover:underline inline-flex items-center gap-1">
+                                                View Book <i class="ti ti-arrow-right text-xs"></i>
+                                            </a>
+                                        @endif
+
+                                        {{-- Library book --}}
+                                        @if(isset($notification->data['book_id']) && !in_array($notification->type, ['borrow_request_approved', 'borrow_request_rejected']))
                                             <a href="{{ route('library.show', $notification->data['book_id']) }}" 
                                                class="text-purple-600 text-sm hover:underline inline-flex items-center gap-1">
                                                 View Book <i class="ti ti-arrow-right text-xs"></i>
                                             </a>
                                         @endif
+
+                                        {{-- Certificate --}}
                                         @if(isset($notification->data['certificate_id']))
                                             <a href="{{ route('certificates.show', $notification->data['certificate_id']) }}" 
                                                class="text-purple-600 text-sm hover:underline inline-flex items-center gap-1">
                                                 View Certificate <i class="ti ti-arrow-right text-xs"></i>
                                             </a>
                                         @endif
+
+                                        {{-- Quiz --}}
                                         @if(isset($notification->data['quiz_id']))
                                             <a href="{{ route('quizzes.results', $notification->data['quiz_id']) }}" 
                                                class="text-purple-600 text-sm hover:underline inline-flex items-center gap-1">
                                                 View Results <i class="ti ti-arrow-right text-xs"></i>
                                             </a>
                                         @endif
-                                       @if(isset($notification->data['institution_id']) && isset($notification->data['institution_name']))
-    <a href="{{ route('discover.institutions') }}"
-       class="text-purple-600 text-sm hover:underline inline-flex items-center gap-1">
-        Discover Institutions <i class="ti ti-arrow-right text-xs"></i>
-    </a>
-@endif
-                                      @if(isset($notification->data['join_request_id']))
-    <a href="{{ route('institution.join-requests.index') }}" 
-       class="text-purple-600 text-sm hover:underline inline-flex items-center gap-1">
-        View Requests <i class="ti ti-arrow-right text-xs"></i>
-    </a>
-@endif
+
+                                        {{-- Institution discovered --}}
+                                        @if(isset($notification->data['institution_id']) && isset($notification->data['institution_name']))
+                                            <a href="{{ route('discover.institutions') }}"
+                                               class="text-purple-600 text-sm hover:underline inline-flex items-center gap-1">
+                                                Discover Institutions <i class="ti ti-arrow-right text-xs"></i>
+                                            </a>
+                                        @endif
+
+                                        {{-- Join request --}}
+                                        @if(isset($notification->data['join_request_id']))
+                                            <a href="{{ route('institution.join-requests.index') }}" 
+                                               class="text-purple-600 text-sm hover:underline inline-flex items-center gap-1">
+                                                View Requests <i class="ti ti-arrow-right text-xs"></i>
+                                            </a>
+                                        @endif
                                     </div>
                                 @endif
                             </div>

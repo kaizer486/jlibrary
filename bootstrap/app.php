@@ -19,20 +19,33 @@ return Application::configure(basePath: dirname(__DIR__))
         channels: __DIR__.'/../routes/channels.php',
         health: '/up',
     )
-    ->withMiddleware(function (Middleware $middleware) {
-        $middleware->alias([
-            // Your custom middleware
-            'admin'         => AdminMiddleware::class,
-            'institution'   => InstitutionMiddleware::class,
-            'superadmin'    => SuperAdminMiddleware::class,
-            'author.seller' => AuthorOrSeller::class, // ADD THIS LINE
-            
-            // Spatie middleware
-            'role'        => RoleMiddleware::class,
-            'permission'  => PermissionMiddleware::class,
-            'role_or_permission' => RoleOrPermissionMiddleware::class,
-        ]);
-    })
+   ->withMiddleware(function (Middleware $middleware) {
+    $middleware->alias([
+        // ─── Already registered ────────────────────────────────
+        'admin'         => AdminMiddleware::class,
+        'institution'   => InstitutionMiddleware::class,
+        'superadmin'    => SuperAdminMiddleware::class,
+        'author.seller' => AuthorOrSeller::class,
+
+        // ─── Fix for "Target class [librarian] does not exist" ─
+        'librarian' => \App\Http\Middleware\LibrarianMiddleware::class,
+
+        // ─── Add these only if a route uses them & class exists ─
+        // (uncomment one at a time and test)
+        // 'institution.member' => \App\Http\Middleware\InstitutionMemberMiddleware::class,
+        // 'institution.admin'  => \App\Http\Middleware\InstitutionAdminMiddleware::class,
+        // 'media_team'         => \App\Http\Middleware\MediaTeamMiddleware::class,
+        // 'can.sell'           => \App\Http\Middleware\CanSellOnMarketplace::class,
+        // 'subscription'       => \App\Http\Middleware\SubscriptionMiddleware::class,
+
+        // ❌ 'library' — class does not exist, do NOT add
+
+        // ─── Spatie ────────────────────────────────────────────
+        'role'               => RoleMiddleware::class,
+        'permission'         => PermissionMiddleware::class,
+        'role_or_permission' => RoleOrPermissionMiddleware::class,
+    ]);
+})
     ->withExceptions(function (Exceptions $exceptions) {
         //
     })->create();

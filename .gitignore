@@ -27,3 +27,13 @@ Homestead.yaml
 Thumbs.db
 error_log
 public/index.php
+
+# Database backups
+full_backup_*.sql
+prod_backup_*.sql
+
+# Junk files from accidental bash pastes
+/id
+/name
+/institution_id
+/institution*
