@@ -8,97 +8,166 @@ use App\Models\Institution;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
-use Illuminate\Support\Facades\Auth;
 use Spatie\Permission\Models\Role;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Support\Facades\DB;
+
 
 class MemberController extends Controller
 {
     /**
-     * Display a listing of members.
+     * Roles that can be assigned to institution members.
+     * Ordered lowest → highest.
      */
+    private const ASSIGNABLE_ROLES = [
+        'user',
+        'instructor',
+        'librarian',
+        'institution_admin',
+    ];
+
+    // ==========================================
+    // LISTING
+    // ==========================================
+
     public function index(Request $request)
     {
         $institution = $this->getAuthInstitution();
-        
+
+        $this->authorize('viewAny', User::class);
+
         $query = User::where('institution_id', $institution->id);
-        
-        // Search filter
+
         if ($request->filled('search')) {
             $search = $request->search;
-            $query->where(function($q) use ($search) {
+            $query->where(function ($q) use ($search) {
                 $q->where('full_name', 'LIKE', "%{$search}%")
                   ->orWhere('email', 'LIKE', "%{$search}%");
             });
         }
-        
-        // Role filter
-        if ($request->filled('role') && $request->role !== 'all') {
-            $query->whereHas('roles', function($q) use ($request) {
-                $q->where('name', $request->role);
-            });
-        }
-        
+if ($request->filled('role') && $request->role !== 'all') {
+    $query->whereHas('institutions', function ($q) use ($institution, $request) {
+        $q->where('institutions.id', $institution->id)
+          ->where('institution_members.role', $request->role);
+    });
+}
+
         $members = $query->latest()->paginate($request->per_page ?? 15)
             ->appends($request->query());
-        
-        $stats = [
-            'total' => User::where('institution_id', $institution->id)->count(),
-            'admins' => User::where('institution_id', $institution->id)
-                ->whereHas('roles', function($q) {
-                    $q->where('name', 'institution_admin');
-                })->count(),
-            'librarians' => User::where('institution_id', $institution->id)
-                ->whereHas('roles', function($q) {
-                    $q->where('name', 'librarian');
-                })->count(),
-            'instructors' => User::where('institution_id', $institution->id)
-                ->whereHas('roles', function($q) {
-                    $q->where('name', 'instructor');
-                })->count(),
-        ];
-        
+
+       $stats = [
+    'total' => DB::table('institution_members')
+        ->where('institution_id', $institution->id)
+        ->count(),
+    'admins' => DB::table('institution_members')
+        ->where('institution_id', $institution->id)
+        ->where('role', 'institution_admin')
+        ->count(),
+    'librarians' => DB::table('institution_members')
+        ->where('institution_id', $institution->id)
+        ->where('role', 'librarian')
+        ->count(),
+];
+
         return view('institution.members.index', compact('members', 'institution', 'stats'));
     }
-    
+
     /**
-     * Show the form for creating a new member.
+     * Directory view of members grouped by role.
      */
+    public function directory()
+    {
+        $institution = $this->getAuthInstitution();
+
+        $this->authorize('viewAny', User::class);
+
+        $allMembers = User::where('institution_id', $institution->id)
+            ->whereNull('deleted_at')
+            ->get();
+$groupedMembers = $allMembers->groupBy(function ($user) use ($institution) {
+    return $user->roleInInstitution($institution->id) ?? 'user';
+});
+
+        $roleLabels = [
+            'librarian' => '📚 Librarians',
+            'instructor' => '👨‍🏫 Instructors',
+            'institution_admin' => '🏢 Institution Admins',
+            'user' => '👤 Members',
+        ];
+
+        $roleColors = [
+            'librarian' => 'from-blue-500 to-cyan-400',
+            'instructor' => 'from-emerald-500 to-green-400',
+            'institution_admin' => 'from-purple-500 to-pink-500',
+            'user' => 'from-gray-500 to-gray-400',
+        ];
+
+        $roleBadgeColors = [
+            'librarian' => 'bg-blue-500/20 text-blue-300',
+            'instructor' => 'bg-emerald-500/20 text-emerald-300',
+            'institution_admin' => 'bg-purple-500/20 text-purple-300',
+            'user' => 'bg-gray-500/20 text-gray-300',
+        ];
+
+        $roleBadgeLabels = [
+            'librarian' => '📚 Librarian',
+            'instructor' => '👨‍🏫 Instructor',
+            'institution_admin' => '🏢 Admin',
+            'user' => '👤 Member',
+        ];
+
+        return view('institution.members.directory', compact(
+            'institution',
+            'allMembers',
+            'groupedMembers',
+            'roleLabels',
+            'roleColors',
+            'roleBadgeColors',
+            'roleBadgeLabels'
+        ));
+    }
+
+    // ==========================================
+    // CREATE / STORE
+    // ==========================================
+
     public function create()
     {
         $institution = $this->getAuthInstitution();
-        
-        if (!auth()->user()->isInstitutionAdmin() && !auth()->user()->isSuperAdmin()) {
-            abort(403, 'You do not have permission to add members.');
-        }
-        
-        return view('institution.members.create', compact('institution'));
+
+        $this->authorize('create', User::class);
+
+        $actor = auth()->user();
+        $assignableRoles = array_values(array_filter(
+            self::ASSIGNABLE_ROLES,
+            fn ($role) => $actor->canAssignRole(null, $role)
+        ));
+
+        return view('institution.members.create', compact('institution', 'assignableRoles'));
     }
-    
-    /**
-     * Store a newly created member.
-     */
+
     public function store(Request $request)
     {
         $institution = $this->getAuthInstitution();
-        
-        if (!auth()->user()->isInstitutionAdmin() && !auth()->user()->isSuperAdmin()) {
-            abort(403, 'You do not have permission to add members.');
-        }
-        
+
+        $this->authorize('create', User::class);
+
         $request->validate([
             'full_name' => 'required|string|max:255',
             'email' => 'required|email|unique:users,email',
-            'role' => 'required|in:librarian,instructor,institution_admin,user',
+            'role' => 'required|in:' . implode(',', self::ASSIGNABLE_ROLES),
         ]);
-        
-        if (in_array($request->role, ['admin', 'super_admin'])) {
+
+        $actor = auth()->user();
+
+        if (!$actor->canAssignRole(null, $request->role)) {
             return redirect()->back()
-                ->with('error', 'Cannot assign Admin or Super Admin role.');
+                ->withInput()
+                ->with('error', 'You do not have permission to assign the ' . $request->role . ' role.');
         }
-        
+
         $password = Str::random(10);
-        
+
         $user = User::create([
             'full_name' => $request->full_name,
             'email' => $request->email,
@@ -108,61 +177,54 @@ class MemberController extends Controller
             'wallet_balance' => 0,
             'referral_code' => User::generateReferralCode(),
         ]);
-        
-        // Add to pivot table
-        $this->addUserToInstitution($user, $institution, $request->role);
-        
+
+             // Pivot role uses the canonical vocabulary (user|instructor|librarian|institution_admin)
+        $user->institutions()->syncWithoutDetaching([
+            $institution->id => [
+                'role' => $request->role,
+                'status' => 'active',
+                'joined_at' => now(),
+            ],
+        ]);
+
+        $user->update([
+            'institution_id' => $institution->id,
+            'is_institution_admin' => $request->role === 'institution_admin',
+        ]);
+
         $user->assignRole($request->role);
-        
-        if ($request->role === 'institution_admin') {
-            $user->is_institution_admin = true;
-            $user->save();
-        }
-        
-        // Send welcome email
+
         try {
             \Mail::to($user->email)->send(new \App\Mail\WelcomeMember($user, $password));
         } catch (\Exception $e) {
             \Log::error('Failed to send welcome email to ' . $user->email . ': ' . $e->getMessage());
         }
-        
+
         return redirect()->route('institution.members.index')
             ->with('success', 'Member added successfully! A welcome email with login credentials has been sent.');
     }
-    
-    /**
-     * Display the specified member.
-     */
+
+    // ==========================================
+    // SHOW / EDIT
+    // ==========================================
+
     public function show(User $member)
     {
         $institution = $this->getAuthInstitution();
-        
-        if ($member->institution_id !== $institution->id) {
-            abort(403, 'This member does not belong to your institution.');
-        }
-        
-        if (!auth()->user()->isInstitutionAdmin() && !auth()->user()->isSuperAdmin()) {
-            abort(403, 'You do not have permission to view this member.');
-        }
-        
+
+        $this->assertMemberBelongsToInstitution($member, $institution);
+        $this->authorize('view', $member);
+
         return view('institution.members.show', compact('member', 'institution'));
     }
-    
-    /**
-     * Show the form for editing the specified member.
-     */
+
     public function edit(User $member)
     {
         $institution = $this->getAuthInstitution();
-        
-        if ($member->institution_id !== $institution->id) {
-            abort(403, 'This member does not belong to your institution.');
-        }
-        
-        if (!auth()->user()->isInstitutionAdmin() && !auth()->user()->isSuperAdmin()) {
-            abort(403, 'You do not have permission to edit this member.');
-        }
-        
+
+        $this->assertMemberBelongsToInstitution($member, $institution);
+        $this->authorize('update', $member);
+
         if (request()->ajax()) {
             return response()->json([
                 'success' => true,
@@ -170,29 +232,53 @@ class MemberController extends Controller
                     'id' => $member->id,
                     'full_name' => $member->full_name,
                     'email' => $member->email,
-                    'role' => $member->getRoleNames()->first() ?? 'user',
+                    'role' => $member->roleInInstitution($institution->id) ?? 'user',
                 ]
             ]);
         }
-        
-        return view('institution.members.edit', compact('member', 'institution'));
+
+        $actor = auth()->user();
+        $assignableRoles = array_values(array_filter(
+            self::ASSIGNABLE_ROLES,
+            fn ($role) => $actor->canAssignRole($member, $role)
+        ));
+
+        return view('institution.members.edit', compact('member', 'institution', 'assignableRoles'));
     }
-    
+
     /**
-     * Update the specified member.
+     * Get member data for AJAX edit modal.
      */
+    public function editJson($id)
+    {
+        $institution = $this->getAuthInstitution();
+
+        $this->authorize('create', User::class);
+
+        $member = User::where('institution_id', $institution->id)->findOrFail($id);
+
+        return response()->json([
+            'success' => true,
+            'member' => [
+                'id' => $member->id,
+                'full_name' => $member->full_name,
+                'email' => $member->email,
+                'role' => $member->roleInInstitution($institution->id) ?? 'user',
+            ]
+        ]);
+    }
+
+    // ==========================================
+    // UPDATE
+    // ==========================================
+
     public function update(Request $request, User $member)
     {
         $institution = $this->getAuthInstitution();
-        
-        if ($member->institution_id !== $institution->id) {
-            abort(403, 'This member does not belong to your institution.');
-        }
-        
-        if (!auth()->user()->isInstitutionAdmin() && !auth()->user()->isSuperAdmin()) {
-            abort(403, 'You do not have permission to update this member.');
-        }
-        
+
+        $this->assertMemberBelongsToInstitution($member, $institution);
+        $this->authorize('update', $member);
+
         if ($member->id === auth()->id()) {
             if ($request->ajax()) {
                 return response()->json([
@@ -202,334 +288,226 @@ class MemberController extends Controller
             }
             return redirect()->back()->with('error', 'You cannot change your own role.');
         }
-        
+
         $request->validate([
             'full_name' => 'required|string|max:255',
             'email' => 'required|email|unique:users,email,' . $member->id,
-            'role' => 'required|in:librarian,instructor,institution_admin,user',
+            'role' => 'required|in:' . implode(',', self::ASSIGNABLE_ROLES),
         ]);
-        
-        if (in_array($request->role, ['admin', 'super_admin'])) {
+
+        $actor = auth()->user();
+
+        if (!$actor->canAssignRole($member, $request->role)) {
             if ($request->ajax()) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Cannot assign Admin or Super Admin role.'
+                    'message' => 'You do not have permission to assign the ' . $request->role . ' role.'
                 ], 403);
             }
-            return redirect()->back()->with('error', 'Cannot assign Admin or Super Admin role.');
+            return redirect()->back()->withInput()
+                ->with('error', 'You do not have permission to assign the ' . $request->role . ' role.');
         }
-        
-        $oldInstitutionId = $member->institution_id;
-        
+
         $member->update([
             'full_name' => $request->full_name,
             'email' => $request->email,
             'role' => $request->role,
         ]);
-        
+
         $member->syncRoles([$request->role]);
         $member->is_institution_admin = ($request->role === 'institution_admin');
         $member->save();
-        
-        // Update pivot role
+
         $member->institutions()->syncWithoutDetaching([
-            $institution->id => [
-                'role' => $request->role,
-            ]
+            $institution->id => ['role' => $request->role],
         ]);
-        
+
         if ($request->ajax()) {
             return response()->json([
                 'success' => true,
                 'message' => 'Member updated successfully!'
             ]);
         }
-        
+
         return redirect()->route('institution.members.index')
             ->with('success', 'Member updated successfully!');
     }
 
     /**
-     * Get member data for AJAX edit modal.
-     */
-    public function editJson($id)
-    {
-        $institution = $this->getAuthInstitution();
-        
-        if (!auth()->user()->isInstitutionAdmin() && !auth()->user()->isSuperAdmin()) {
-            return response()->json([
-                'success' => false,
-                'message' => 'You do not have permission to view this member.'
-            ], 403);
-        }
-        
-        $member = User::where('institution_id', $institution->id)->findOrFail($id);
-        
-        return response()->json([
-            'success' => true,
-            'member' => [
-                'id' => $member->id,
-                'full_name' => $member->full_name,
-                'email' => $member->email,
-                'role' => $member->getRoleNames()->first() ?? 'user',
-            ]
-        ]);
-    }
-    
-   /**
- * Remove the member from THIS institution.
- * Does NOT delete the user account — that's super-admin-only.
- */
-public function destroy(User $member)
-{
-    $institution = $this->getAuthInstitution();
-
-    if ($member->institution_id !== $institution->id) {
-        abort(403, 'This member does not belong to your institution.');
-    }
-
-    if (!auth()->user()->isInstitutionAdmin() && !auth()->user()->isSuperAdmin()) {
-        abort(403, 'You do not have permission to remove this member.');
-    }
-
-    if ($member->id === auth()->id()) {
-        return redirect()->back()->with('error', 'You cannot remove yourself. Use "Leave Institution" instead.');
-    }
-
-    // Prevent removing the last institution admin
-    if ($member->hasRole('institution_admin') || $member->hasRole('university_admin') || $member->hasRole('school_admin')) {
-        $adminCount = User::where('institution_id', $institution->id)
-            ->where(function ($q) {
-                $q->where('is_institution_admin', true)
-                  ->orWhereHas('roles', fn($rq) => $rq->whereIn('name', [
-                      'institution_admin', 'university_admin', 'school_admin',
-                      'college_admin', 'library_admin', 'bookstore_admin',
-                  ]));
-            })
-            ->count();
-
-        if ($adminCount <= 1) {
-            return redirect()->back()->with('error', 'You cannot remove the only institution admin. Promote another member first.');
-        }
-    }
-
-    $name = $member->full_name;
-
-    // 1. Detach from pivot for this institution only
-    $member->institutions()->detach($institution->id);
-
-    // 2. Clear legacy institution_id if it was this one
-    if ($member->institution_id == $institution->id) {
-        $member->institution_id = null;
-        $member->save();
-    }
-
-    // 3. If user belongs to no institutions anymore, downgrade their role
-    if ($member->institutions()->count() === 0) {
-        $member->update(['is_institution_admin' => false, 'role' => 'user']);
-        $member->syncRoles(['user']);
-    } else {
-        // Remove institution-specific roles but keep the primary
-        $member->removeRole('institution_admin');
-        $member->removeRole('librarian');
-        $member->removeRole('instructor');
-    }
-
-    return redirect()->route('institution.members.index')
-        ->with('success', "{$name} has been removed from this institution. Their account remains active.");
-}
-
-/**
- * Trashed members — now only shows institution-admin-trashed
- * (deprecated — account deletion is super-admin only).
- */
-public function trashed(Request $request)
-{
-    $institution = $this->getAuthInstitution();
-
-    if (!auth()->user()->isInstitutionAdmin() && !auth()->user()->isSuperAdmin()) {
-        abort(403);
-    }
-
-    // After the destroy fix, institution admins never soft-delete users.
-    // This list should always be empty for non-super-admins.
-    $members = User::where('institution_id', $institution->id)
-        ->onlyTrashed()
-        ->latest()
-        ->paginate(15);
-
-    $stats = [
-        'total'   => User::where('institution_id', $institution->id)->count(),
-        'trashed' => $members->total(),
-    ];
-
-    return view('institution.members.trashed', compact('members', 'institution', 'stats'));
-}
-
-/**
- * Restore a trashed member (super-admin-only, but useful for recovery).
- */
-public function restore($id)
-{
-    $institution = $this->getAuthInstitution();
-
-    if (!auth()->user()->isSuperAdmin()) {
-        abort(403, 'Only super admin can restore deleted user accounts.');
-    }
-
-    $member = User::where('institution_id', $institution->id)
-        ->onlyTrashed()
-        ->findOrFail($id);
-
-    $member->restore();
-    $member->addToInstitution($institution->id, 'member');
-
-    return redirect()->route('institution.members.trashed')
-        ->with('success', "{$member->full_name} has been restored.");
-}
-
-/**
- * Permanently delete a user account — SUPER ADMIN ONLY.
- */
-public function forceDelete($id)
-{
-    if (!auth()->user()->isSuperAdmin()) {
-        abort(403, 'Only super admin can permanently delete user accounts.');
-    }
-
-    $member = User::onlyTrashed()->findOrFail($id);
-
-    $name = $member->full_name;
-    $member->syncRoles([]);
-    $member->forceDelete();
-
-    return redirect()->back()
-        ->with('success', "{$name} has been permanently deleted.");
-} 
-    /**
-     * Update member role (dedicated method).
+     * Dedicated role update endpoint (AJAX).
      */
     public function updateRole(Request $request, User $member)
     {
         $institution = $this->getAuthInstitution();
-        
-        if ($member->institution_id !== $institution->id) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Member does not belong to your institution.'
-            ], 403);
-        }
-        
-        if (!auth()->user()->isInstitutionAdmin() && !auth()->user()->isSuperAdmin()) {
-            return response()->json([
-                'success' => false,
-                'message' => 'You do not have permission to update this member.'
-            ], 403);
-        }
-        
+
+        $this->assertMemberBelongsToInstitution($member, $institution);
+        $this->authorize('updateRole', $member);
+
         if ($member->id === auth()->id()) {
             return response()->json([
                 'success' => false,
                 'message' => 'You cannot change your own role.'
             ], 403);
         }
-        
+
         $request->validate([
-            'role' => 'required|in:librarian,instructor,institution_admin,user'
+            'role' => 'required|in:' . implode(',', self::ASSIGNABLE_ROLES),
         ]);
-        
-        if (in_array($request->role, ['admin', 'super_admin'])) {
+
+        $actor = auth()->user();
+
+        if (!$actor->canAssignRole($member, $request->role)) {
             return response()->json([
                 'success' => false,
-                'message' => 'Cannot promote to Admin or Super Admin.'
+                'message' => 'You do not have permission to assign the ' . $request->role . ' role.'
             ], 403);
         }
-        
-        $member->syncRoles([$request->role]);
-        $member->role = $request->role;
-        $member->is_institution_admin = ($request->role === 'institution_admin');
-        $member->save();
-        
-        // Update pivot role
-        $member->institutions()->syncWithoutDetaching([
-            $institution->id => [
-                'role' => $request->role,
-            ]
+
+               $member->syncRoles([$request->role]);
+        $member->update([
+            'role' => $request->role,
+            'is_institution_admin' => ($request->role === 'institution_admin'),
         ]);
-        
+
+        $member->setRoleInInstitution($institution->id, $request->role);
+
         return response()->json([
             'success' => true,
-            'message' => "Role updated to " . ucfirst($request->role) . " successfully!",
+            'message' => 'Role updated to ' . ucfirst(str_replace('_', ' ', $request->role)) . ' successfully!',
             'new_role' => $request->role,
-            'new_badge' => $this->getRoleBadge($request->role)
+            'new_badge' => $this->getRoleBadge($request->role),
         ]);
     }
-    
+
+    // ==========================================
+    // DESTROY
+    // ==========================================
+
     /**
-     * Directory view of members grouped by role.
+     * Remove the member from THIS institution.
+     * Does NOT delete the user account — that's super-admin-only.
      */
-    public function directory()
+    public function destroy(User $member)
     {
         $institution = $this->getAuthInstitution();
-        
-        // Get all members of the institution
-        $allMembers = User::where('institution_id', $institution->id)
-            ->whereNull('deleted_at')
-            ->get();
-        
-        $groupedMembers = $allMembers->groupBy(function($user) {
-            return $user->getRoleNames()->first() ?? 'user';
-        });
-        
-        $roleLabels = [
-            'librarian' => '📚 Librarians',
-            'instructor' => '👨‍🏫 Instructors',
-            'institution_admin' => '🏢 Institution Admins',
-            'user' => '👤 Members'
-        ];
-        
-        $roleColors = [
-            'librarian' => 'from-blue-500 to-cyan-400',
-            'instructor' => 'from-emerald-500 to-green-400',
-            'institution_admin' => 'from-purple-500 to-pink-500',
-            'user' => 'from-gray-500 to-gray-400'
-        ];
-        
-        $roleBadgeColors = [
-            'librarian' => 'bg-blue-500/20 text-blue-300',
-            'instructor' => 'bg-emerald-500/20 text-emerald-300',
-            'institution_admin' => 'bg-purple-500/20 text-purple-300',
-            'user' => 'bg-gray-500/20 text-gray-300'
-        ];
-        
-        $roleBadgeLabels = [
-            'librarian' => '📚 Librarian',
-            'instructor' => '👨‍🏫 Instructor',
-            'institution_admin' => '🏢 Admin',
-            'user' => '👤 Member'
-        ];
-        
-        return view('institution.members.directory', compact(
-            'institution', 
-            'allMembers',
-            'groupedMembers',
-            'roleLabels',
-            'roleColors',
-            'roleBadgeColors',
-            'roleBadgeLabels'
-        ));
+
+        $this->assertMemberBelongsToInstitution($member, $institution);
+        $this->authorize('delete', $member);
+
+        if ($member->id === auth()->id()) {
+            return redirect()->back()->with('error', 'You cannot remove yourself. Use "Leave Institution" instead.');
+        }
+
+        // Cannot remove the institution owner via this path
+        if ($member->isInstitutionOwnerOf($institution->id)) {
+            return redirect()->back()->with('error', 'The institution owner cannot be removed. Transfer ownership first.');
+        }
+
+        // Prevent removing the last institution admin
+        if ($member->isInstitutionAdmin()) {
+            $adminCount = User::where('institution_id', $institution->id)
+                ->where(function ($q) {
+                    $q->where('is_institution_admin', true)
+                      ->orWhereHas('roles', fn ($rq) => $rq->whereIn('name', [
+                          'institution_admin', 'university_admin', 'school_admin',
+                          'college_admin', 'library_admin', 'bookstore_admin',
+                      ]));
+                })
+                ->count();
+
+            if ($adminCount <= 1) {
+                return redirect()->back()->with('error', 'You cannot remove the only institution admin. Promote another member first.');
+            }
+        }
+
+        $name = $member->full_name;
+
+        // Detach from pivot for this institution only
+        $member->institutions()->detach($institution->id);
+
+        // Clear legacy institution_id if it was this one
+        if ($member->institution_id == $institution->id) {
+            $member->institution_id = null;
+            $member->save();
+        }
+
+        // If user belongs to no institutions anymore, downgrade their role
+        if ($member->institutions()->count() === 0) {
+            $member->update(['is_institution_admin' => false, 'role' => 'user']);
+            $member->syncRoles(['user']);
+        } else {
+            $member->removeRole('institution_admin');
+            $member->removeRole('librarian');
+            $member->removeRole('instructor');
+        }
+
+        return redirect()->route('institution.members.index')
+            ->with('success', "{$name} has been removed from this institution. Their account remains active.");
     }
-    
-    /**
-     * Export members list.
-     */
+
+    // ==========================================
+    // TRASHED / RESTORE / FORCE DELETE (super admin only)
+    // ==========================================
+
+    public function trashed(Request $request)
+    {
+        $institution = $this->getAuthInstitution();
+
+        $this->authorize('restore', User::class);
+
+        $members = User::where('institution_id', $institution->id)
+            ->onlyTrashed()
+            ->latest()
+            ->paginate(15);
+
+        $stats = [
+            'total' => User::where('institution_id', $institution->id)->count(),
+            'trashed' => $members->total(),
+        ];
+
+        return view('institution.members.trashed', compact('members', 'institution', 'stats'));
+    }
+
+    public function restore($id)
+    {
+        $institution = $this->getAuthInstitution();
+
+        $this->authorize('restore', User::class);
+
+        $member = User::where('institution_id', $institution->id)
+            ->onlyTrashed()
+            ->findOrFail($id);
+
+        $member->restore();
+        $member->addToInstitution($institution->id, 'member');
+
+        return redirect()->route('institution.members.trashed')
+            ->with('success', "{$member->full_name} has been restored.");
+    }
+
+    public function forceDelete($id)
+    {
+        $this->authorize('forceDelete', User::class);
+
+        $member = User::onlyTrashed()->findOrFail($id);
+
+        $name = $member->full_name;
+        $member->syncRoles([]);
+        $member->forceDelete();
+
+        return redirect()->back()
+            ->with('success', "{$name} has been permanently deleted.");
+    }
+
+    // ==========================================
+    // EXPORT / BULK
+    // ==========================================
+
     public function export(Request $request)
     {
         $institution = $this->getAuthInstitution();
-        
-        if (!auth()->user()->isInstitutionAdmin() && !auth()->user()->isSuperAdmin()) {
-            abort(403, 'You do not have permission to export members.');
-        }
+
+        $this->authorize('export', User::class);
 
         $format = $request->query('format', 'csv');
         $members = User::where('institution_id', $institution->id)->get();
@@ -543,18 +521,14 @@ public function forceDelete($id)
         return redirect()->back()->with('error', 'Unsupported export format.');
     }
 
-    /**
-     * Export members as CSV.
-     */
     private function exportCsv($members, $institution)
     {
         $filename = "members_{$institution->id}_" . date('Y-m-d') . ".csv";
 
-        return response()->streamDownload(function() use ($members) {
+        return response()->streamDownload(function () use ($members) {
             $handle = fopen('php://output', 'w');
-            
             fputcsv($handle, ['ID', 'Name', 'Email', 'Role', 'Joined At']);
-            
+
             foreach ($members as $member) {
                 fputcsv($handle, [
                     $member->id,
@@ -564,16 +538,11 @@ public function forceDelete($id)
                     $member->created_at->format('Y-m-d H:i:s'),
                 ]);
             }
-            
+
             fclose($handle);
-        }, $filename, [
-            'Content-Type' => 'text/csv',
-        ]);
+        }, $filename, ['Content-Type' => 'text/csv']);
     }
 
-    /**
-     * Export members as PDF.
-     */
     private function exportPdf($members, $institution)
     {
         try {
@@ -583,7 +552,7 @@ public function forceDelete($id)
                 'date' => now()->format('Y-m-d H:i:s'),
                 'total' => $members->count(),
             ]);
-            
+
             $filename = "members_{$institution->id}_" . date('Y-m-d') . ".pdf";
             return $pdf->download($filename);
         } catch (\Exception $e) {
@@ -592,9 +561,6 @@ public function forceDelete($id)
         }
     }
 
-    /**
-     * Bulk action on members.
-     */
     public function bulkAction(Request $request)
     {
         $request->validate([
@@ -602,37 +568,43 @@ public function forceDelete($id)
             'member_ids.*' => 'exists:users,id',
             'action' => 'required|string|in:remove,activate,deactivate',
         ]);
-        
+
         $institution = $this->getAuthInstitution();
-        
-        if (!auth()->user()->isInstitutionAdmin() && !auth()->user()->isSuperAdmin()) {
-            abort(403, 'You do not have permission to perform bulk actions.');
-        }
-        
+
+        $this->authorize('bulkAction', User::class);
+
         $members = User::where('institution_id', $institution->id)
             ->whereIn('id', $request->member_ids)
             ->get();
-        
+
+        $skipped = [];
+
         foreach ($members as $member) {
-            if ($request->action === 'remove') {
+                     if ($request->action === 'remove') {
+                $actor = auth()->user();
+                if (!$actor->canDeleteUser($member, $institution->id)) {
+                    $skipped[] = $member->full_name;
+                    continue;
+                }
                 $member->institutions()->detach($institution->id);
-                $member->institution_id = null;
-                $member->save();
-            } elseif ($request->action === 'activate') {
-                $member->email_verified_at = now();
-                $member->save();
-            } elseif ($request->action === 'deactivate') {
-                $member->email_verified_at = null;
-                $member->save();
+                if ((int) $member->institution_id === (int) $institution->id) {
+                    $member->update(['institution_id' => null]);
+                }
             }
         }
-        
-        return redirect()->back()->with('success', 'Bulk action completed successfully!');
+
+        $message = 'Bulk action completed successfully!';
+        if (!empty($skipped)) {
+            $message .= ' Skipped (protected): ' . implode(', ', $skipped);
+        }
+
+        return redirect()->back()->with('success', $message);
     }
 
-    /**
-     * Get the authenticated user's institution with authorization.
-     */
+    // ==========================================
+    // HELPERS
+    // ==========================================
+
     private function getAuthInstitution(): Institution
     {
         $institution = auth()->user()->institution;
@@ -644,9 +616,13 @@ public function forceDelete($id)
         return $institution;
     }
 
-    /**
-     * Get role badge HTML.
-     */
+    private function assertMemberBelongsToInstitution(User $member, Institution $institution): void
+    {
+        if ($member->institution_id !== $institution->id) {
+            abort(403, 'This member does not belong to your institution.');
+        }
+    }
+
     private function getRoleBadge($role): string
     {
         $badges = [
@@ -659,12 +635,8 @@ public function forceDelete($id)
         return $badges[$role] ?? '<span class="px-2 py-1 rounded-full text-xs font-semibold bg-gray-100 text-gray-700">' . ucfirst($role) . '</span>';
     }
 
-    /**
-     * Helper: Add user to institution (legacy + pivot).
-     */
     private function addUserToInstitution(User $user, Institution $institution, string $role = 'user'): void
     {
-        // Add to pivot table
         $user->institutions()->syncWithoutDetaching([
             $institution->id => [
                 'role' => $role,
@@ -672,12 +644,9 @@ public function forceDelete($id)
                 'joined_at' => now(),
             ]
         ]);
-        
-        // Update legacy field if not already set
+
         if (!$user->institution_id) {
-            $user->update([
-                'institution_id' => $institution->id,
-            ]);
+            $user->update(['institution_id' => $institution->id]);
         }
     }
 }

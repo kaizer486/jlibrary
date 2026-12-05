@@ -10,8 +10,8 @@
 <!-- ========================================== -->
 <div style="position: fixed; inset: 0; background: #e9e8e6; z-index: -10;"></div>
 
-<div class="relative z-10 max-w-7xl mx-auto py-8">
-    
+<div class="relative z-10 max-w-7xl mx-auto -mt-2">
+
     <!-- ========================================== -->
     <!-- WELCOME SECTION - GLASS CARD               -->
     <!-- ========================================== -->
@@ -25,7 +25,7 @@
                         </span>
                         Welcome back, {{ auth()->user()->full_name }}
                     </h2>
-                    <p class="text-slate-600 mt-1">Manage your library collection, shelves, and members from here.</p>
+                    <p class="text-slate-600 mt-1">Manage your library collection, shelves, and borrow requests from here.</p>
                 </div>
                 <div class="flex flex-wrap gap-3">
                     <a href="{{ route('librarian.books.create') }}" class="bg-gradient-to-r from-orange-600 to-amber-600 hover:shadow-lg hover:shadow-orange-600/25 text-white px-5 py-2.5 rounded-xl transition flex items-center gap-2 text-sm font-medium">
@@ -50,7 +50,7 @@
             </div>
             <i class="ti ti-books text-orange-400/60 text-3xl"></i>
         </div>
-        
+
         <div class="bg-white rounded-2xl border-2 border-slate-200/80 shadow-md p-5 flex items-center justify-between hover:shadow-lg transition">
             <div>
                 <p class="text-2xl font-bold text-amber-600">{{ $stats['pending_books'] ?? 0 }}</p>
@@ -58,7 +58,7 @@
             </div>
             <i class="ti ti-clock text-amber-400/60 text-3xl"></i>
         </div>
-        
+
         <div class="bg-white rounded-2xl border-2 border-slate-200/80 shadow-md p-5 flex items-center justify-between hover:shadow-lg transition">
             <div>
                 <p class="text-2xl font-bold text-emerald-600">{{ $stats['approved_books'] ?? 0 }}</p>
@@ -66,7 +66,7 @@
             </div>
             <i class="ti ti-check text-emerald-400/60 text-3xl"></i>
         </div>
-        
+
         <div class="bg-white rounded-2xl border-2 border-slate-200/80 shadow-md p-5 flex items-center justify-between hover:shadow-lg transition">
             <div>
                 <p class="text-2xl font-bold text-red-600">{{ $stats['rejected_books'] ?? 0 }}</p>
@@ -81,20 +81,20 @@
     <!-- ========================================== -->
     <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
         <div class="bg-white rounded-xl border-2 border-slate-200/80 shadow-md p-4 text-center">
-            <p class="text-2xl font-bold text-orange-600">{{ $stats['total_members'] ?? 0 }}</p>
-            <p class="text-xs text-slate-600">👥 Total Members</p>
+            <p class="text-2xl font-bold text-orange-600">{{ $stats['pending_borrow_requests'] ?? 0 }}</p>
+            <p class="text-xs text-slate-600">Pending Requests</p>
         </div>
         <div class="bg-white rounded-xl border-2 border-slate-200/80 shadow-md p-4 text-center">
             <p class="text-2xl font-bold text-amber-600">{{ $stats['total_shelves'] ?? 0 }}</p>
-            <p class="text-xs text-slate-600">🗄️ Total Shelves</p>
+            <p class="text-xs text-slate-600"> Total Shelves</p>
         </div>
         <div class="bg-white rounded-xl border-2 border-slate-200/80 shadow-md p-4 text-center">
             <p class="text-2xl font-bold text-orange-600">{{ $stats['total_categories'] ?? 0 }}</p>
-            <p class="text-xs text-slate-600">📂 Categories</p>
+            <p class="text-xs text-slate-600"> Categories</p>
         </div>
         <div class="bg-white rounded-xl border-2 border-slate-200/80 shadow-md p-4 text-center">
             <p class="text-2xl font-bold text-amber-600">{{ $stats['total_downloads'] ?? 0 }}</p>
-            <p class="text-xs text-slate-600">⬇️ Total Downloads</p>
+            <p class="text-xs text-slate-600">Total Downloads</p>
         </div>
     </div>
 
@@ -102,7 +102,7 @@
     <!-- MAIN GRID                                  -->
     <!-- ========================================== -->
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        
+
         <!-- ========================================== -->
         <!-- RECENT BOOKS - LEFT COLUMN                 -->
         <!-- ========================================== -->
@@ -116,7 +116,7 @@
                         View All →
                     </a>
                 </div>
-                
+
                 @if(isset($recentBooks) && $recentBooks->count() > 0)
                     <div class="overflow-x-auto">
                         <table class="w-full text-sm">
@@ -188,7 +188,7 @@
         <!-- RIGHT COLUMN                               -->
         <!-- ========================================== -->
         <div class="space-y-6">
-            
+
             <!-- ========================================== -->
             <!-- SHELF MAP                                  -->
             <!-- ========================================== -->
@@ -196,7 +196,7 @@
                 <h3 class="font-semibold text-slate-800 text-lg flex items-center gap-2 mb-4">
                     <i class="ti ti-map-pin text-orange-500"></i> Shelf Map
                 </h3>
-                
+
                 @if(isset($shelves) && $shelves->count() > 0)
                     <div class="space-y-3">
                         @php
@@ -209,7 +209,7 @@
                                 </p>
                                 <div class="flex flex-wrap gap-1.5">
                                     @foreach($shelfItems as $shelf)
-                                        <a href="{{ route('librarian.shelves.show', $shelf) }}" 
+                                        <a href="{{ route('librarian.shelves.show', $shelf) }}"
                                            class="text-xs bg-orange-500/10 hover:bg-orange-500/20 text-orange-700 px-2.5 py-1 rounded-full border border-orange-500/20 transition">
                                             {{ $shelf->code }}
                                             <span class="text-orange-400/60 text-[10px]">({{ $shelf->current_count }}/{{ $shelf->capacity }})</span>
@@ -226,7 +226,7 @@
                         <a href="{{ route('librarian.shelves.create') }}" class="text-orange-600 hover:underline text-sm">Create a shelf →</a>
                     </div>
                 @endif
-                
+
                 <div class="mt-4 pt-4 border-t-2 border-slate-200">
                     <a href="{{ route('librarian.shelves.index') }}" class="text-sm text-orange-600 hover:text-orange-700 font-medium">
                         Manage All Shelves →
@@ -241,6 +241,7 @@
                 <h3 class="font-semibold text-slate-800 text-lg flex items-center gap-2 mb-4">
                     <i class="ti ti-zap text-orange-500"></i> Quick Actions
                 </h3>
+
                 <div class="grid grid-cols-2 gap-2">
                     <a href="{{ route('librarian.books.create') }}" class="bg-white hover:bg-orange-50 text-slate-700 hover:text-orange-700 px-3 py-2.5 rounded-lg text-sm font-medium text-center border-2 border-slate-200 hover:border-orange-300 transition">
                         <i class="ti ti-plus block text-orange-500 text-lg"></i>
@@ -250,66 +251,16 @@
                         <i class="ti ti-layout-grid block text-orange-500 text-lg"></i>
                         Add Shelf
                     </a>
-                    <a href="{{ route('librarian.members.index') }}" class="bg-white hover:bg-orange-50 text-slate-700 hover:text-orange-700 px-3 py-2.5 rounded-lg text-sm font-medium text-center border-2 border-slate-200 hover:border-orange-300 transition">
-                        <i class="ti ti-users block text-orange-500 text-lg"></i>
-                        Members
+                    <a href="{{ route('librarian.borrow-requests.index') }}" class="bg-white hover:bg-orange-50 text-slate-700 hover:text-orange-700 px-3 py-2.5 rounded-lg text-sm font-medium text-center border-2 border-slate-200 hover:border-orange-300 transition">
+                        <i class="ti ti-clipboard-list block text-orange-500 text-lg"></i>
+                        Borrow Requests
                     </a>
-                    <a href="{{ route('librarian.reports.index') }}" class="bg-white hover:bg-orange-50 text-slate-700 hover:text-orange-700 px-3 py-2.5 rounded-lg text-sm font-medium text-center border-2 border-slate-200 hover:border-orange-300 transition">
-                        <i class="ti ti-chart-bar block text-orange-500 text-lg"></i>
-                        Reports
+                    <a href="{{ route('librarian.books.index') }}" class="bg-white hover:bg-orange-50 text-slate-700 hover:text-orange-700 px-3 py-2.5 rounded-lg text-sm font-medium text-center border-2 border-slate-200 hover:border-orange-300 transition">
+                        <i class="ti ti-books block text-orange-500 text-lg"></i>
+                        All Books
                     </a>
                 </div>
             </div>
-
-            <!-- ========================================== -->
-            <!-- PENDING JOIN REQUESTS                      -->
-            <!-- ========================================== -->
-            @if(isset($pendingRequests) && $pendingRequests->count() > 0)
-                <div class="bg-white rounded-2xl border-2 border-slate-200/80 shadow-md p-6">
-                    <div class="flex items-center justify-between mb-4">
-                        <h3 class="font-semibold text-slate-800 text-lg flex items-center gap-2">
-                            <i class="ti ti-user-plus text-amber-500"></i> Pending Join Requests
-                            <span class="text-xs bg-amber-500/20 text-amber-700 px-2 py-0.5 rounded-full border border-amber-500/20">{{ $pendingRequests->count() }}</span>
-                        </h3>
-                        <a href="{{ route('librarian.join-requests') }}" class="text-sm text-orange-600 hover:text-orange-700 font-medium">
-                            View All →
-                        </a>
-                    </div>
-                    
-                    <div class="space-y-3">
-                        @foreach($pendingRequests->take(5) as $request)
-                            <div class="flex items-center justify-between p-3 bg-orange-50/60 rounded-lg border-2 border-orange-100/80">
-                                <div class="flex items-center gap-3">
-                                    <div class="w-10 h-10 rounded-full bg-gradient-to-br from-orange-500 to-amber-500 flex items-center justify-center text-white font-bold text-sm">
-                                        {{ strtoupper(substr($request->user->full_name ?? 'U', 0, 1)) }}
-                                    </div>
-                                    <div>
-                                        <p class="font-medium text-slate-800">{{ $request->user->full_name }}</p>
-                                        <p class="text-xs text-slate-600">{{ $request->user->email }}</p>
-                                        @if($request->message)
-                                            <p class="text-xs text-slate-500 mt-1">"{{ Str::limit($request->message, 50) }}"</p>
-                                        @endif
-                                    </div>
-                                </div>
-                                <div class="flex gap-2">
-                                    <form method="POST" action="{{ route('librarian.join-requests.approve', $request) }}" class="inline">
-                                        @csrf
-                                        <button type="submit" class="bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-700 px-3 py-1.5 rounded-lg text-xs font-medium transition border-2 border-emerald-500/20 hover:border-emerald-500/40">
-                                            <i class="ti ti-check"></i> Approve
-                                        </button>
-                                    </form>
-                                    <form method="POST" action="{{ route('librarian.join-requests.reject', $request) }}" class="inline">
-                                        @csrf
-                                        <button type="submit" class="bg-red-500/20 hover:bg-red-500/30 text-red-700 px-3 py-1.5 rounded-lg text-xs font-medium transition border-2 border-red-500/20 hover:border-red-500/40">
-                                            <i class="ti ti-x"></i> Reject
-                                        </button>
-                                    </form>
-                                </div>
-                            </div>
-                        @endforeach
-                    </div>
-                </div>
-            @endif
 
         </div>
     </div>

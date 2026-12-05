@@ -139,11 +139,24 @@ public function activateSubscription(Request $request, Institution $institution)
             'approved_at' => $request->status === 'approved' ? now() : null,
         ]);
         
-        // Create wallet for institution
+              // Create wallet for institution
         $institution->createWallet();
-        
-        return redirect()->route('super-admin.institutions.index')->with('success', 'Institution created successfully!');
-    }
+
+        // ⬇️ NEW BLOCK — Option A: form-supplied owner
+        if ($request->filled('owner_id')) {
+            $owner = User::find($request->owner_id);
+            if ($owner) {
+                $owner->addToInstitution($institution->id, 'admin');
+                $institution->ensureOwner($owner);
+            }
+        }
+        // ⬇️ NEW BLOCK — Option B: super admin becomes owner (uncomment if this is what you want)
+        // elseif (auth()->user()) {
+        //     auth()->user()->addToInstitution($institution->id, 'admin');
+        //     $institution->ensureOwner(auth()->user());
+        // }
+
+        return redirect()->route('super-admin.institutions.index')->with('success', 'Institution created successfully!');}
     
     public function show(Institution $institution)
     {

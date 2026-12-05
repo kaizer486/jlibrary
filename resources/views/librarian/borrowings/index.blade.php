@@ -6,6 +6,28 @@
 @section('content')
 
 <div class="max-w-7xl mx-auto">
+
+@php
+    $pendingReqCount = \App\Models\BorrowRequest::where('institution_id', auth()->user()->institution_id)
+        ->where('status', 'pending')
+        ->count();
+@endphp
+@if($pendingReqCount > 0)
+    <div class="mb-6 bg-orange-900/20 border border-orange-600/40 border-l-4 border-l-orange-500 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+            <i class="ti ti-bell-ringing text-orange-400 text-2xl"></i>
+            <div>
+                <p class="text-orange-200 font-semibold text-sm">
+                    {{ $pendingReqCount }} pending borrow request{{ $pendingReqCount > 1 ? 's' : '' }} waiting for approval
+                </p>
+                <p class="text-orange-300/70 text-xs">Readers have asked to borrow books from your library.</p>
+            </div>
+        </div>
+        <a href="{{ route('librarian.borrow-requests.index') }}" class="btn-library" style="background: linear-gradient(135deg, #ea580c, #db570a);">
+            <i class="ti ti-arrow-right"></i> Review Requests
+        </a>
+    </div>
+@endif
     
     <!-- Header -->
     <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">

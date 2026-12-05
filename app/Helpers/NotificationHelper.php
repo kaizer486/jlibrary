@@ -30,7 +30,7 @@ class NotificationHelper
     self::send(
         $adminId,
         'join_request',
-        '👋 New Join Request',
+        'New Join Request',
         "{$userName} wants to join your institution!",
         [
             'join_request_id' => $joinRequestId,
@@ -46,7 +46,7 @@ public static function joinRequestApproved($userId, $institutionName, $instituti
     self::send(
         $userId,
         'join_approved',
-        '✅ Join Request Approved',
+        'Join Request Approved',
         "Your request to join {$institutionName} has been approved!",
         [
             'institution_id' => $institutionId,
@@ -66,7 +66,7 @@ public static function joinRequestRejected($userId, $institutionName, $reason = 
     self::send(
         $userId,
         'join_rejected',
-        '❌ Join Request Rejected',
+        'Join Request Rejected',
         $message,
         ['type' => 'join_rejected']
     );
@@ -78,7 +78,7 @@ public static function joinRequestRejected($userId, $institutionName, $reason = 
         self::send(
             $sellerId,
             'purchase',
-            '🎉 Book Sold!',
+            'Book Sold!',
             "Someone purchased your book '{$bookTitle}'",
             ['book_id' => $bookId, 'type' => 'purchase']
         );
@@ -87,7 +87,7 @@ public static function joinRequestRejected($userId, $institutionName, $reason = 
         self::send(
             $buyerId,
             'purchase',
-            '📚 Purchase Confirmed',
+            'Purchase Confirmed',
             "You have successfully purchased '{$bookTitle}'",
             ['book_id' => $bookId, 'type' => 'purchase_confirmation']
         );
@@ -98,7 +98,7 @@ public static function joinRequestRejected($userId, $institutionName, $reason = 
         self::send(
             $userId,
             'certificate',
-            '🎓 Certificate Earned!',
+            'Certificate Earned!',
             "Congratulations! You earned a certificate for '{$quizTitle}'",
             ['certificate_id' => $certificateId, 'type' => 'certificate']
         );
@@ -109,7 +109,7 @@ public static function joinRequestRejected($userId, $institutionName, $reason = 
         self::send(
             $userId,
             'quiz',
-            '🧠 Quiz Mastered!',
+            'Quiz Mastered!',
             "You passed '{$quizTitle}' with {$score}%!",
             ['quiz_id' => $quizId, 'score' => $score, 'type' => 'quiz']
         );
@@ -120,7 +120,7 @@ public static function joinRequestRejected($userId, $institutionName, $reason = 
         self::send(
             $userId,
             'book_approval',
-            '✅ Book Approved',
+            'Book Approved',
             "Your book '{$bookTitle}' has been approved and is now live!",
             ['book_id' => $bookId, 'type' => 'approval']
         );
@@ -131,7 +131,7 @@ public static function joinRequestRejected($userId, $institutionName, $reason = 
         self::send(
             $userId,
             'book_approval',
-            '❌ Book Rejected',
+            'Book Rejected',
             "Your book '{$bookTitle}' was rejected. Reason: {$reason}",
             ['type' => 'rejection']
         );
@@ -142,7 +142,7 @@ public static function joinRequestRejected($userId, $institutionName, $reason = 
         self::send(
             $userId,
             'review',
-            '⭐ New Review',
+            'New Review',
             "{$reviewerName} reviewed your book '{$bookTitle}'",
             ['book_id' => $bookId, 'type' => 'review']
         );

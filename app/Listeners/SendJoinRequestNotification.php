@@ -35,7 +35,7 @@ class SendJoinRequestNotification implements ShouldQueue
     {
         $joinRequest = $event->joinRequest;
         
-        // ✅ Notify institution admins using Spatie role
+        // Notify institution admins using Spatie role
         $admins = User::where('institution_id', $joinRequest->institution_id)
             ->role('institution_admin')
             ->get();

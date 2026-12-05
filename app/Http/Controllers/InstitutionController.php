@@ -181,7 +181,9 @@ class InstitutionController extends Controller
 
         // If user is admin, check if they're the only admin
         if ($userRole === 'admin' || $userRole === 'institution_admin') {
-            $adminCount = $institution->users()->wherePivot('role', 'admin')->count();
+                       $adminCount = $institution->users()
+                ->wherePivotIn('role', ['institution_admin', 'admin'])
+                ->count();
 
             if ($adminCount <= 1) {
                 if ($wantsJson) {

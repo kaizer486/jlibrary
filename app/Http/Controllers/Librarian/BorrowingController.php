@@ -153,7 +153,7 @@ class BorrowingController extends Controller
             'borrowed_by' => auth()->id(),
         ]);
 
-        // Update book availability
+        // Update book availability (fixed column)
         $book->update(['availability' => 'borrowed']);
 
         return redirect()->route('librarian.borrowings.index')
@@ -183,7 +183,7 @@ class BorrowingController extends Controller
                 'returned_to' => auth()->id(),
             ]);
 
-            // Update book availability
+            // Update book availability (fixed column)
             $borrowing->book->update(['availability' => 'available']);
         });
 
@@ -223,7 +223,7 @@ class BorrowingController extends Controller
         }
 
         DB::transaction(function () use ($borrowing) {
-            // Update book availability
+            // Update book availability (fixed column)
             $borrowing->book->update(['availability' => 'available']);
 
             // Delete borrowing
@@ -235,26 +235,158 @@ class BorrowingController extends Controller
     }
 
     /**
+     * Reader requests to return a book.
+     */
+    public function requestReturn($borrowingId)
+    {
+        $user = auth()->user();
+        $borrowing = Borrowing::where('user_id', $user->id)->findOrFail($borrowingId);
+
+        if ($borrowing->status !== 'borrowed') {
+            return back()->with('error', 'This book is not currently on loan.');
+        }
+
+        // Notify librarians + institution admins
+        $institution = $borrowing->book?->institution;
+        if ($institution) {
+            $recipients = \App\Models\User::where('institution_id', $institution->id)
+                ->where(function ($q) {
+                    $q->whereHas('roles', fn($r) => $r->where('name', 'librarian'))
+                      ->orWhere('is_institution_admin', 1);
+                })
+                ->get();
+
+            foreach ($recipients as $recipient) {
+                \App\Models\Notification::create([
+                    'user_id' => $recipient->id,
+                    'type'    => 'borrowing_return_requested',
+                    'title'   => 'Return Request',
+                    'message' => "{$user->full_name} requested to return \"{$borrowing->book->title}\"",
+                    'link'    => route('librarian.borrowings.index'),
+                    'data'    => json_encode([
+                        'type'           => 'borrowing_return_requested',
+                        'borrowing_id'   => $borrowing->id,
+                        'book_id'        => $borrowing->book_id,
+                        'institution_id' => $institution->id,
+                        'sender_id'      => $user->id,
+                        'sender_name'    => $user->full_name,
+                    ]),
+                    'is_read' => false,
+                ]);
+            }
+        }
+
+        return back()->with('success', 'Return request sent. The librarian will confirm once received.');
+    }
+
+    public function markMessagesRead()
+{
+    \App\Models\Notification::where('user_id', auth()->id())
+        ->whereIn('type', [
+            'borrow_request_message',
+            'borrow_request_extended',
+            'borrow_request_approved',
+            'borrow_request_rejected',
+            'borrow_request_cancelled',
+            'borrowing_return_requested',
+        ])
+        ->where('is_read', false)
+        ->update([
+            'is_read' => true,
+            'read_at' => now(),
+        ]);
+
+    return back()->with('success', 'Messages marked as read.');
+}
+
+    /**
      * My Borrowings (User view).
      */
-    public function myBorrowings()
+    public function myBorrowings(Request $request)
     {
         $user = auth()->user();
 
-        $borrowings = Borrowing::where('user_id', $user->id)
-            ->with(['book', 'book.institution'])
-            ->latest()
-            ->paginate(15);
+        $query = Borrowing::where('user_id', $user->id)
+            ->with(['book', 'book.institution']);
+
+        $selectedInstitutionId = $request->get('institution');
+        if ($selectedInstitutionId && $selectedInstitutionId !== 'all') {
+            $query->whereHas('book', fn($q) => $q->where('institution_id', $selectedInstitutionId));
+        }
+
+        $borrowings = $query->latest('borrowed_at')->paginate(20)->appends($request->query());
 
         $activeCount = Borrowing::where('user_id', $user->id)
-            ->where('status', 'borrowed')
-            ->count();
+            ->where('status', 'borrowed')->count();
 
         $overdueCount = Borrowing::where('user_id', $user->id)
             ->where('status', 'borrowed')
-            ->where('due_date', '<', now())
-            ->count();
+            ->where('due_date', '<', now())->count();
 
-        return view('user.borrowings.index', compact('borrowings', 'activeCount', 'overdueCount'));
+        $dueThisWeek = Borrowing::where('user_id', $user->id)
+            ->where('status', 'borrowed')
+            ->whereBetween('due_date', [now(), now()->addDays(7)])->count();
+
+        $institutions = \App\Models\Institution::whereIn('id',
+            Borrowing::where('user_id', $user->id)
+                ->join('books', 'borrowings.book_id', '=', 'books.id')
+                ->whereNotNull('books.institution_id')
+                ->distinct()
+                ->pluck('books.institution_id')
+        )->get(['id', 'name']);
+
+        // Enriched message fetch
+        $rawMessages = \App\Models\Notification::where('user_id', $user->id)
+            ->whereIn('type', [
+                'borrow_request_message',
+                'borrow_request_extended',
+                'borrow_request_approved',
+                'borrow_request_rejected',
+                'borrow_request_cancelled',
+                'borrowing_return_requested',
+            ])
+            ->latest()
+            ->limit(30)
+            ->get();
+
+        $messages = $rawMessages->map(function ($msg) {
+            $data = $msg->data ?? [];
+            
+            $institution = null;
+            if (!empty($data['institution_id'])) {
+                $institution = \App\Models\Institution::find($data['institution_id']);
+            }
+            
+            $senderName = $data['sender_name'] ?? null;
+            if (!$senderName && !empty($data['sender_id'])) {
+                $sender = \App\Models\User::find($data['sender_id']);
+                $senderName = $sender?->full_name;
+            }
+            
+            return (object) [
+                'id'                => $msg->id,
+                'type'              => $msg->type,
+                'title'             => $msg->title,
+                'message'           => $msg->message,
+                'is_read'           => $msg->is_read,
+                'created_at'        => $msg->created_at,
+                'institution_name'  => $institution?->name ?? 'Unknown Institution',
+                'sender_name'       => $senderName ?? 'Library Staff',
+                'sender_role'       => $data['sender_role'] ?? 'Librarian',
+            ];
+        });
+
+        $unreadMessageCount = $messages->where('is_read', false)->count();
+
+        return view('user.borrowings.index', compact(
+            'borrowings',
+            'activeCount',
+            'overdueCount',
+            'dueThisWeek',
+            'institutions',
+            'selectedInstitutionId',
+            'messages',
+            'unreadMessageCount'
+        ));
     }
 }

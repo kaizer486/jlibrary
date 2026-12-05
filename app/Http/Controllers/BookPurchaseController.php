@@ -9,10 +9,12 @@ use App\Models\Transaction;
 use App\Models\User;
 use App\Services\CommissionService;
 use App\Services\PesapalService;
+use App\Services\SubscriptionPaymentService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 
 class BookPurchaseController extends Controller
 {
@@ -56,7 +58,7 @@ class BookPurchaseController extends Controller
 
         // Give it one more chance to finalize right now, in case IPN/callback landed just after last check
         if ($payment->status !== 'completed' && $payment->order_tracking_id) {
-            $this->finalize($payment, $payment->order_tracking_id);
+            $this->finalize($payment);
             $payment->refresh();
         }
 
@@ -103,6 +105,13 @@ class BookPurchaseController extends Controller
         DB::beginTransaction();
         try {
             $lockedUser = User::where('id', $user->id)->lockForUpdate()->first();
+
+            // Re-check under the lock: the balance may have changed since the check above.
+            if ($lockedUser->wallet_balance < $book->price) {
+                DB::rollBack();
+                return redirect()->back()->with('error', 'Insufficient wallet balance.');
+            }
+
             $newBalance = $lockedUser->wallet_balance - $book->price;
             $lockedUser->update(['wallet_balance' => $newBalance]);
 
@@ -114,7 +123,7 @@ class BookPurchaseController extends Controller
                 'currency' => 'TZS',
                 'status' => 'completed',
                 'method' => 'wallet',
-                'reference' => 'PUR_' . time() . '_' . $lockedUser->id . '_' . $book->id,
+                'reference' => $this->newReference($lockedUser->id, $book->id),
             ]);
 
             Transaction::create([
@@ -148,7 +157,7 @@ class BookPurchaseController extends Controller
 
     private function payWithPesapal(User $user, $book)
     {
-        $reference = 'PUR_' . time() . '_' . $user->id . '_' . $book->id;
+        $reference = $this->newReference($user->id, $book->id);
 
         $payment = Payment::create([
             'user_id' => $user->id,
@@ -181,11 +190,14 @@ class BookPurchaseController extends Controller
         return redirect()->away($result['redirect_url']);
     }
 
-    /** Browser redirect back from Pesapal. */
+    /**
+     * Browser redirect back from Pesapal.
+     * The tracking id in the URL is NOT trusted: finalize() always uses the one we stored.
+     */
     public function pesapalCallback(Request $request, $paymentId)
     {
         $payment = Payment::findOrFail($paymentId);
-        $this->finalize($payment, $request->query('OrderTrackingId'));
+        $this->finalize($payment);
 
         if ($payment->fresh()->status === 'completed') {
             return redirect()->route('book.purchase.success', $payment->id);
@@ -194,16 +206,34 @@ class BookPurchaseController extends Controller
         return view('book.purchase-confirming', ['payment' => $payment]);
     }
 
-    /** Server-to-server IPN — dedicated to book purchases, isolated from other Pesapal flows. */
+    /**
+     * Server-to-server IPN. PesapalService registers ONE ipn id (the book URL) for every
+     * order, so subscription payments also arrive here and are handed to their own service.
+     */
     public function pesapalIpn(Request $request)
     {
         $orderTrackingId = $request->query('OrderTrackingId');
         $merchantReference = $request->query('OrderMerchantReference');
 
-        $payment = Payment::where('reference', $merchantReference)->where('method', 'pesapal')->first();
+        $payment = $merchantReference
+            ? Payment::where('reference', $merchantReference)->where('method', 'pesapal')->first()
+            : null;
 
         if ($payment) {
-            $this->finalize($payment, $orderTrackingId);
+            $this->finalize($payment);
+        } else {
+            try {
+                app(SubscriptionPaymentService::class)->finalizeByReference($orderTrackingId, $merchantReference);
+            } catch (\Throwable $e) {
+                report($e);
+
+                return response()->json([
+                    'orderNotificationType' => $request->query('OrderNotificationType', 'IPNCHANGE'),
+                    'orderTrackingId' => $orderTrackingId,
+                    'orderMerchantReference' => $merchantReference,
+                    'status' => 500,
+                ]);
+            }
         }
 
         return response()->json([
@@ -214,13 +244,29 @@ class BookPurchaseController extends Controller
         ]);
     }
 
-    /** Single source of truth for completing a Pesapal purchase. Idempotent. */
-    private function finalize(Payment $payment, ?string $orderTrackingId): void
+    /**
+     * Single source of truth for completing a Pesapal purchase. Idempotent.
+     * Always verifies the tracking id WE stored for this payment, never one supplied in a request.
+     */
+    private function finalize(Payment $payment): void
     {
+        $orderTrackingId = $payment->order_tracking_id;
+
         if ($payment->status === 'completed' || !$orderTrackingId) return;
 
         $status = $this->pesapal->getOrderStatus($orderTrackingId);
         if (!$status['success'] || strtoupper($status['status']) !== 'COMPLETED') return;
+
+        // Never complete a purchase that was paid for with less than the price.
+        $paidAmount = (float) ($status['amount'] ?? 0);
+        if ($paidAmount > 0 && $paidAmount + 0.01 < (float) $payment->amount) {
+            Log::error('Pesapal paid amount is lower than expected', [
+                'payment_id' => $payment->id,
+                'expected' => (float) $payment->amount,
+                'paid' => $paidAmount,
+            ]);
+            return;
+        }
 
         DB::transaction(function () use ($payment, $status) {
             $locked = Payment::where('id', $payment->id)->lockForUpdate()->first();
@@ -313,5 +359,11 @@ class BookPurchaseController extends Controller
         $user->books()->syncWithoutDetaching([
             $book->id => ['purchased_at' => now(), 'status' => 'want_to_read']
         ]);
+    }
+
+    /** Unique even when the same user double-clicks within one second. */
+    private function newReference(int $userId, int $bookId): string
+    {
+        return 'PUR_' . time() . '_' . $userId . '_' . $bookId . '_' . Str::lower(Str::random(4));
     }
 }

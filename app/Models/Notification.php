@@ -84,6 +84,9 @@ class Notification extends Model
     const TYPE_BORROW_REQUEST           = 'borrow_request';
     const TYPE_BORROW_REQUEST_APPROVED  = 'borrow_request_approved';
     const TYPE_BORROW_REQUEST_REJECTED  = 'borrow_request_rejected';
+    const TYPE_BORROW_REQUEST_CANCELLED = 'borrow_request_cancelled';
+    const TYPE_BORROW_REQUEST_EXTENDED  = 'borrow_request_extended';
+    const TYPE_BORROW_REQUEST_MESSAGE   = 'borrow_request_message';
 
     public function user(): BelongsTo
     {
@@ -131,6 +134,9 @@ class Notification extends Model
             self::TYPE_BORROW_REQUEST           => 'ti-clipboard-list',
             self::TYPE_BORROW_REQUEST_APPROVED  => 'ti-circle-check',
             self::TYPE_BORROW_REQUEST_REJECTED  => 'ti-circle-x',
+            self::TYPE_BORROW_REQUEST_CANCELLED => 'ti-ban',
+            self::TYPE_BORROW_REQUEST_EXTENDED  => 'ti-calendar-plus',
+            self::TYPE_BORROW_REQUEST_MESSAGE   => 'ti-message-circle',
         ];
 
         return $icons[$this->type] ?? 'ti-bell';
@@ -159,6 +165,9 @@ class Notification extends Model
             self::TYPE_BORROW_REQUEST           => 'text-orange-400',
             self::TYPE_BORROW_REQUEST_APPROVED  => 'text-emerald-400',
             self::TYPE_BORROW_REQUEST_REJECTED  => 'text-red-400',
+            self::TYPE_BORROW_REQUEST_CANCELLED => 'text-gray-400',
+            self::TYPE_BORROW_REQUEST_EXTENDED  => 'text-orange-400',
+            self::TYPE_BORROW_REQUEST_MESSAGE   => 'text-blue-400',
         ];
 
         return $colors[$this->type] ?? 'text-gray-400';
@@ -187,6 +196,9 @@ class Notification extends Model
             self::TYPE_BORROW_REQUEST           => 'bg-orange-500/20 text-orange-400 border border-orange-500/20',
             self::TYPE_BORROW_REQUEST_APPROVED  => 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/20',
             self::TYPE_BORROW_REQUEST_REJECTED  => 'bg-red-500/20 text-red-400 border border-red-500/20',
+            self::TYPE_BORROW_REQUEST_CANCELLED => 'bg-gray-500/20 text-gray-400 border border-gray-500/20',
+            self::TYPE_BORROW_REQUEST_EXTENDED  => 'bg-orange-500/20 text-orange-400 border border-orange-500/20',
+            self::TYPE_BORROW_REQUEST_MESSAGE   => 'bg-blue-500/20 text-blue-400 border border-blue-500/20',
         ];
 
         return $classes[$this->type] ?? 'bg-gray-500/20 text-gray-400 border border-gray-500/20';

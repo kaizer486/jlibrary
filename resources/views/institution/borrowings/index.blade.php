@@ -6,6 +6,31 @@
 @section('content')
 
 <div class="max-w-7xl mx-auto" style="background: #fff8f0; padding: 1.5rem; border-radius: 1.5rem;">
+
+@php
+    $pendingReqCount = \App\Models\BorrowRequest::where('institution_id', auth()->user()->institution_id)
+        ->where('status', 'pending')
+        ->count();
+@endphp
+@if($pendingReqCount > 0)
+    <div style="margin-bottom: 1.5rem; padding: 1rem 1.25rem; background: #fff7ed; border: 1px solid #fdba74; border-left: 4px solid #f97316; border-radius: 0.75rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;">
+        <div style="display: flex; align-items: center; gap: 0.75rem;">
+            <i class="ti ti-bell-ringing" style="font-size: 1.5rem; color: #ea580c;"></i>
+            <div>
+                <p style="margin: 0; font-weight: 600; color: #9a3412; font-size: 0.95rem;">
+                    {{ $pendingReqCount }} pending borrow request{{ $pendingReqCount > 1 ? 's' : '' }} waiting for your approval
+                </p>
+                <p style="margin: 0; color: #c2410c; font-size: 0.8rem;">
+                    Readers have asked to borrow books from your library.
+                </p>
+            </div>
+        </div>
+        <a href="{{ route('librarian.borrow-requests.index') }}"
+           style="display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.6rem 1.25rem; background: #ea580c; color: white; border-radius: 0.5rem; font-weight: 600; font-size: 0.875rem; text-decoration: none;">
+            <i class="ti ti-arrow-right"></i> Review Requests
+        </a>
+    </div>
+@endif
     
     <!-- Header -->
     <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">

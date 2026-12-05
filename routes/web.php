@@ -105,7 +105,7 @@ use App\Http\Controllers\Institution\SubscriptionController as InstitutionSubscr
 use App\Http\Controllers\Librarian\DashboardController as LibrarianDashboardController;
 use App\Http\Controllers\Librarian\BookController as LibrarianBookController;
 use App\Http\Controllers\Librarian\ShelfController as LibrarianShelfController;
-use App\Http\Controllers\Librarian\MemberController as LibrarianMemberController;
+
 use App\Http\Controllers\Librarian\ReportController as LibrarianReportController;
 use App\Http\Controllers\Librarian\JoinRequestController as LibrarianJoinRequestController;
 use App\Http\Controllers\Librarian\SettingController as LibrarianSettingController;
@@ -566,6 +566,11 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/book-to-audio', [ConverterController::class, 'bookToAudio'])->name('book-to-audio');
     });
 
+    Route::post('/my-borrowings/{borrowing}/request-return', [LibrarianBorrowingController::class, 'requestReturn'])
+    ->name('my.borrowings.request-return');
+Route::post('/my-borrowings/mark-messages-read', [App\Http\Controllers\Librarian\BorrowingController::class, 'markMessagesRead'])
+    ->name('my.borrowings.mark-messages-read');
+
     // ---- Documents ----
     Route::prefix('documents')->name('documents.')->group(function () {
         Route::get('/', [DocumentController::class, 'index'])->name('index');
@@ -577,8 +582,6 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/{document}/chat', [DocumentController::class, 'chat'])->name('chat');
     });
 
-    // ---- Institution Members Directory ----
-    Route::get('/institution/members/directory', [InstitutionMemberController::class, 'directory'])->name('institution.members.directory');
 
     // ---- Withdrawals (General) ----
     Route::prefix('withdrawals')->name('withdrawals.')->group(function () {
@@ -610,7 +613,6 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/shelves/sync-counts', [InstitutionShelfController::class, 'syncCounts'])->name('institution.shelves.sync-counts');
 });
 
-
 // ==========================================
 // SECTION 5: BORROW REQUESTS
 // ==========================================
@@ -620,12 +622,24 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/borrow/request', [BorrowRequestController::class, 'store'])->name('borrow.request.store');
 });
 
-Route::middleware(['auth', 'librarian'])->prefix('librarian')->group(function () {
+Route::middleware(['auth', \App\Http\Middleware\LibrarianMiddleware::class])->prefix('librarian')->group(function () {
+    // ─── Borrow Requests ─────────────────────────────────────
     Route::get('/borrow-requests', [BorrowRequestController::class, 'index'])->name('librarian.borrow-requests.index');
+
+    // ⚠️ bulk and export MUST come before {id} routes
+    Route::post('/borrow-requests/bulk', [BorrowRequestController::class, 'bulkAction'])->name('librarian.borrow-requests.bulk');
+    Route::get('/borrow-requests/export', [BorrowRequestController::class, 'exportCsv'])->name('librarian.borrow-requests.export');
+
+    // Per-request actions
     Route::post('/borrow-requests/{id}/approve', [BorrowRequestController::class, 'approve'])->name('librarian.borrow-requests.approve');
     Route::post('/borrow-requests/{id}/reject', [BorrowRequestController::class, 'reject'])->name('librarian.borrow-requests.reject');
+    Route::post('/borrow-requests/{id}/extend', [BorrowRequestController::class, 'extend'])->name('librarian.borrow-requests.extend');
+    Route::post('/borrow-requests/{id}/cancel', [BorrowRequestController::class, 'cancel'])->name('librarian.borrow-requests.cancel');
+    Route::post('/borrow-requests/{id}/reopen', [BorrowRequestController::class, 'reopen'])->name('librarian.borrow-requests.reopen');
+    Route::post('/borrow-requests/{id}/fulfill', [BorrowRequestController::class, 'fulfill'])->name('librarian.borrow-requests.fulfill');
+    Route::post('/borrow-requests/{id}/message', [BorrowRequestController::class, 'message'])->name('librarian.borrow-requests.message');
+    Route::delete('/borrow-requests/{id}', [BorrowRequestController::class, 'destroy'])->name('librarian.borrow-requests.destroy');
 });
-
 // ==========================================
 // SECTION 6: BOOK PURCHASES
 // ==========================================
@@ -672,11 +686,11 @@ Route::middleware(['auth', 'institution'])->prefix('institution')->name('institu
     Route::post('/orders/{order}/status', [InstitutionOrderController::class, 'updateStatus'])->name('orders.update-status');
 });
 
-// Institution Subscription Payments
-Route::middleware(['auth', 'institution'])->prefix('institution')->name('institution.subscription.')->group(function () {
+// Institution Subscription Payments (PesaPal)
+Route::middleware(['auth', 'institution'])->prefix('institution/subscription')->name('institution.subscription.')->group(function () {
     Route::post('/initiate-payment', [InstitutionSubscriptionController::class, 'initiatePayment'])->name('initiate-payment');
-    Route::get('/payment-status/{subscriptionId}', [InstitutionSubscriptionController::class, 'paymentStatus'])->name('payment-status');
-    Route::get('/payment-instructions/{subscriptionId}', [InstitutionSubscriptionController::class, 'paymentInstructions'])->name('payment-instructions');
+    Route::get('/payment-status/{subscriptionId}', [InstitutionSubscriptionController::class, 'paymentStatus'])->whereNumber('subscriptionId')->name('payment-status');
+    Route::get('/payment-status/{subscriptionId}/check', [InstitutionSubscriptionController::class, 'paymentCheck'])->whereNumber('subscriptionId')->name('payment-check');
 });
 
 
@@ -792,14 +806,18 @@ Route::middleware(['auth', 'institution'])->prefix('institution')->name('institu
     Route::resource('shelves', InstitutionShelfController::class);
 
     // Members
-    Route::resource('members', InstitutionMemberController::class);
-    Route::post('/members/{member}/role', [InstitutionMemberController::class, 'updateRole'])->name('members.update-role');
+    // ⚠️ Static routes MUST come before Route::resource() to avoid being
+    //    shadowed by the /members/{member} wildcard.
+    Route::get('/members/directory', [InstitutionMemberController::class, 'directory'])->name('members.directory');
     Route::get('/members/export', [InstitutionMemberController::class, 'export'])->name('members.export');
+    Route::get('/members/trashed', [InstitutionMemberController::class, 'trashed'])->name('members.trashed');
     Route::post('/members/bulk-action', [InstitutionMemberController::class, 'bulkAction'])->name('members.bulk-action');
     Route::get('/members/{id}/json', [InstitutionMemberController::class, 'editJson'])->name('members.json');
-    Route::get('/members/trashed', [InstitutionMemberController::class, 'trashed'])->name('members.trashed');
     Route::post('/members/{id}/restore', [InstitutionMemberController::class, 'restore'])->name('members.restore');
     Route::delete('/members/{id}/force-delete', [InstitutionMemberController::class, 'forceDelete'])->name('members.force-delete');
+
+    Route::resource('members', InstitutionMemberController::class);
+    Route::post('/members/{member}/role', [InstitutionMemberController::class, 'updateRole'])->name('members.update-role');
 
     // Join Requests
     Route::get('/join-requests', [InstitutionJoinRequestController::class, 'index'])->name('join-requests.index');
@@ -815,10 +833,13 @@ Route::middleware(['auth', 'institution'])->prefix('institution')->name('institu
     Route::post('/borrowings/{borrowing}/return', [InstitutionBorrowingController::class, 'returnBook'])->name('borrowings.return');
     Route::delete('/borrowings/{borrowing}', [InstitutionBorrowingController::class, 'destroy'])->name('borrowings.destroy');
 
-    // Withdrawals
+    
+     // Withdrawals
+    // ⚠️ Static route BEFORE resource — otherwise /withdrawals/export hits show({withdrawal='export'})
+    Route::get('/withdrawals/export', [InstitutionWithdrawalController::class, 'export'])->name('withdrawals.export');
+
     Route::resource('withdrawals', InstitutionWithdrawalController::class);
     Route::post('/withdrawals/{withdrawal}/cancel', [InstitutionWithdrawalController::class, 'cancel'])->name('withdrawals.cancel');
-    Route::get('/withdrawals/export', [InstitutionWithdrawalController::class, 'export'])->name('withdrawals.export');
 
     // Reports
     Route::get('/reports', [InstitutionReportController::class, 'index'])->name('reports.index');
@@ -853,12 +874,7 @@ Route::middleware(['auth', LibrarianMiddleware::class])->prefix('librarian')->na
     // Shelves
     Route::resource('shelves', LibrarianShelfController::class);
 
-    // Members
-    Route::get('/members', [LibrarianMemberController::class, 'index'])->name('members.index');
-    Route::get('/members/{member}', [LibrarianMemberController::class, 'show'])->name('members.show');
-    Route::post('/members/{member}/role', [LibrarianMemberController::class, 'updateRole'])->name('members.update-role');
-    Route::delete('/members/{member}', [LibrarianMemberController::class, 'destroy'])->name('members.destroy');
-    Route::get('/members/export', [LibrarianMemberController::class, 'export'])->name('members.export');
+
 
     // Reports
     Route::get('/reports', [LibrarianReportController::class, 'index'])->name('reports.index');
@@ -962,14 +978,14 @@ Route::middleware(['auth', 'superadmin'])->prefix('super-admin')->name('super-ad
     Route::get('/analytics', [SuperAdminAnalyticsController::class, 'index'])->name('analytics.index');
     Route::get('/analytics/data', [SuperAdminAnalyticsController::class, 'getData'])->name('analytics.data');
     Route::get('/analytics/export', [SuperAdminAnalyticsController::class, 'export'])->name('analytics.export');
-
     // Books
+    // ⚠️ bulk-action BEFORE resource — same shadowing bug
+    Route::post('/books/bulk-action', [App\Http\Controllers\SuperAdmin\BookController::class, 'bulkAction'])->name('books.bulk-action');
+
     Route::resource('books', App\Http\Controllers\SuperAdmin\BookController::class);
     Route::post('/books/{book}/toggle-status', [App\Http\Controllers\SuperAdmin\BookController::class, 'toggleStatus'])->name('books.toggle-status');
     Route::post('/books/{book}/toggle-featured', [App\Http\Controllers\SuperAdmin\BookController::class, 'toggleFeatured'])->name('books.toggle-featured');
     Route::post('/books/{book}/toggle-trending', [App\Http\Controllers\SuperAdmin\BookController::class, 'toggleTrending'])->name('books.toggle-trending');
-    Route::post('/books/bulk-action', [App\Http\Controllers\SuperAdmin\BookController::class, 'bulkAction'])->name('books.bulk-action');
-
     // Articles & Research
 Route::prefix('articles')->name('articles.')->group(function () {
     Route::get('/', [App\Http\Controllers\SuperAdmin\ArticleResearchController::class, 'index'])->name('index');
@@ -1005,18 +1021,20 @@ Route::prefix('articles')->name('articles.')->group(function () {
     Route::post('/institution-requests/{id}/reject', [InstitutionRequestController::class, 'reject'])->name('institution-requests.reject');
     Route::get('/institution-requests/{id}/download', [InstitutionRequestController::class, 'download'])->name('institution-requests.download');
 
-    // Institution Subscriptions
+      // Institution Subscriptions
     Route::prefix('institution-subscriptions')->name('institutions.subscriptions.')->group(function () {
         Route::get('/', [SuperAdminInstitutionSubscriptionController::class, 'index'])->name('index');
+
+        // ⚠️ Static routes BEFORE {id} wildcards
+        Route::get('/export', [SuperAdminInstitutionSubscriptionController::class, 'export'])->name('export');
+        Route::post('/bulk', [SuperAdminInstitutionSubscriptionController::class, 'bulkAssign'])->name('bulk');
+
         Route::get('/{id}', [SuperAdminInstitutionSubscriptionController::class, 'show'])->name('show');
         Route::post('/{id}/assign', [SuperAdminInstitutionSubscriptionController::class, 'assign'])->name('assign');
-        Route::post('/bulk', [SuperAdminInstitutionSubscriptionController::class, 'bulkAssign'])->name('bulk');
         Route::post('/subscription/{id}/activate', [SuperAdminInstitutionSubscriptionController::class, 'activate'])->name('activate');
         Route::post('/subscription/{id}/cancel', [SuperAdminInstitutionSubscriptionController::class, 'cancel'])->name('cancel');
         Route::delete('/subscription/{id}', [SuperAdminInstitutionSubscriptionController::class, 'destroy'])->name('destroy');
-        Route::get('/export', [SuperAdminInstitutionSubscriptionController::class, 'export'])->name('export');
     });
-
     // Marketplace
     Route::prefix('marketplace')->name('marketplace.')->group(function () {
         Route::get('/', [App\Http\Controllers\SuperAdmin\MarketplaceController::class, 'index'])->name('index');
@@ -1099,16 +1117,19 @@ Route::prefix('articles')->name('articles.')->group(function () {
     Route::delete('/quotes/{quote}', [QuoteController::class, 'destroy'])->name('quotes.destroy');
     Route::get('/quotes/{quote}/analytics', [QuoteController::class, 'analytics'])->name('quotes.analytics');
 
-    // Subscriptions
+       // Subscriptions
     Route::prefix('subscriptions')->name('subscriptions.')->group(function () {
         Route::get('/', [SuperAdminSubscriptionController::class, 'index'])->name('index');
+
+        // ⚠️ Static routes BEFORE {id} wildcards
+        Route::get('/export', [SuperAdminSubscriptionController::class, 'export'])->name('export');
+        Route::post('/bulk', [SuperAdminSubscriptionController::class, 'bulkAction'])->name('bulk');
+
         Route::get('/{id}', [SuperAdminSubscriptionController::class, 'show'])->name('show');
         Route::post('/{id}/override', [SuperAdminSubscriptionController::class, 'override'])->name('override');
         Route::post('/{id}/activate', [SuperAdminSubscriptionController::class, 'activate'])->name('activate');
         Route::post('/{id}/cancel', [SuperAdminSubscriptionController::class, 'cancel'])->name('cancel');
         Route::post('/{id}/expire', [SuperAdminSubscriptionController::class, 'markExpired'])->name('expire');
-        Route::post('/bulk', [SuperAdminSubscriptionController::class, 'bulkAction'])->name('bulk');
-        Route::get('/export', [SuperAdminSubscriptionController::class, 'export'])->name('export');
     });
 });
 

@@ -1086,36 +1086,6 @@ function closeSuccessAndDownload() {
     else if (successRedirectUrl) window.location.href = successRedirectUrl;
 }
 
-// ==========================================
-// PESAPAL RETURN HANDLING
-// ==========================================
-document.addEventListener('DOMContentLoaded', function() {
-    const urlParams = new URLSearchParams(window.location.search);
-    const paymentSuccess = urlParams.get('payment_success');
-    const orderTrackingId = urlParams.get('OrderTrackingId');
-
-    if (paymentSuccess && orderTrackingId) {
-        const bookId = localStorage.getItem('pending_purchase_book_id');
-        if (bookId) {
-            fetch(`/payment/pesapal/verify?order_tracking_id=${orderTrackingId}&book_id=${bookId}`, {
-                method: 'POST',
-                headers: {
-                    'X-CSRF-TOKEN': getCsrfToken(),
-                    'Accept': 'application/json'
-                }
-            })
-            .then(res => res.json())
-            .then(data => {
-                if (data.success) {
-                    localStorage.removeItem('pending_purchase_book_id');
-                    localStorage.removeItem('pending_purchase_amount');
-                    showSuccessModal('Purchase Complete', 'Book added to your library.', data.redirect_url, data.download_url);
-                }
-            })
-            .catch(error => console.error('Verification error:', error));
-        }
-    }
-});
 </script>
 @endpush
 @endsection

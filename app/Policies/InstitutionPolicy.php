@@ -8,7 +8,7 @@ use App\Models\User;
 class InstitutionPolicy
 {
     /**
-     * Determine if the user can view any institutions.
+     * Can the user browse institutions in admin listings?
      */
     public function viewAny(User $user): bool
     {
@@ -16,26 +16,22 @@ class InstitutionPolicy
     }
 
     /**
-     * Determine if the user can view the institution.
+     * Can the user view the institution?
      */
     public function view(User $user, Institution $institution): bool
     {
-        // Superadmin can view all institutions
         if ($user->isSuperAdmin()) {
             return true;
         }
 
-        // Admin can view all institutions (but only counts)
         if ($user->isAdmin()) {
             return true;
         }
 
-        // Institution admin can view their own institution
         if ($user->isInstitutionAdmin() && $user->institution_id === $institution->id) {
             return true;
         }
 
-        // Members can view their own institution
         if ($user->institution_id === $institution->id) {
             return true;
         }
@@ -44,7 +40,7 @@ class InstitutionPolicy
     }
 
     /**
-     * Determine if the user can create institutions.
+     * Can the user create institutions? Super admin only.
      */
     public function create(User $user): bool
     {
@@ -52,15 +48,24 @@ class InstitutionPolicy
     }
 
     /**
-     * Determine if the user can update the institution.
+     * Can the user update the institution (settings, profile, etc.)?
+     *
+     * Super admin: yes.
+     * Institution owner: yes for their own institution.
+     * Granted institution admin: yes for their own institution.
      */
     public function update(User $user, Institution $institution): bool
     {
-        return $user->isSuperAdmin();
+        if ($user->isSuperAdmin()) {
+            return true;
+        }
+
+        return $user->isInstitutionAdmin()
+            && $user->institution_id === $institution->id;
     }
 
     /**
-     * Determine if the user can delete the institution.
+     * Can the user delete the institution? Super admin only.
      */
     public function delete(User $user, Institution $institution): bool
     {
@@ -68,7 +73,7 @@ class InstitutionPolicy
     }
 
     /**
-     * Determine if the user can approve the institution.
+     * Can the user approve the institution? Super admin only.
      */
     public function approve(User $user, Institution $institution): bool
     {
@@ -76,7 +81,7 @@ class InstitutionPolicy
     }
 
     /**
-     * Determine if the user can suspend the institution.
+     * Can the user suspend the institution? Super admin only.
      */
     public function suspend(User $user, Institution $institution): bool
     {
@@ -84,30 +89,50 @@ class InstitutionPolicy
     }
 
     /**
-     * Determine if the user can view members of the institution.
+     * Can the user view members of the institution?
+     *
+     * Super admin: NO (privacy — super admin manages institutions, not members).
+     * Platform admin: NO.
+     * Institution owner: YES for their own institution.
+     * Granted institution admin: YES for their own institution.
+     * Regular member: YES for their own institution (directory view).
      */
     public function viewMembers(User $user, Institution $institution): bool
     {
-        // Superadmin cannot view members (privacy)
         if ($user->isSuperAdmin()) {
             return false;
         }
 
-        // Admin cannot view members (privacy)
         if ($user->isAdmin()) {
             return false;
         }
 
-        // Institution admin can view members of their own institution
-        if ($user->isInstitutionAdmin() && $user->institution_id === $institution->id) {
-            return true;
+        return $user->institution_id === $institution->id;
+    }
+
+    /**
+     * Can the user transfer ownership of this institution to another member?
+     * Only the current owner, and only for their own institution.
+     */
+    public function transferOwnership(User $user, Institution $institution): bool
+    {
+        if ($user->isSuperAdmin()) {
+            return false;
         }
 
-        // Members can view members of their own institution
-        if ($user->institution_id === $institution->id) {
-            return true;
+        if ($user->institution_id !== $institution->id) {
+            return false;
         }
 
-        return false;
+        return $user->isInstitutionOwnerOf($institution->id);
+    }
+
+    /**
+     * Can the user manage the institution's subscription?
+     * Same as update — super admin OR institution admin for their own.
+     */
+    public function manageSubscription(User $user, Institution $institution): bool
+    {
+        return $this->update($user, $institution);
     }
 }

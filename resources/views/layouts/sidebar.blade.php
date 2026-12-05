@@ -68,10 +68,31 @@
             @endif
         </a>
 
-        <a href="{{ route('ai.chat') }}" class="nav-item {{ request()->routeIs('ai.*') ? 'active' : '' }}">
-            <i class="ti ti-robot text-purple-400 text-xl"></i>
-            <span>AI Assistant</span>
-        </a>
+       {{-- AI Assistant (disabled) --}}
+{{-- <a href="{{ route('ai.chat') }}" class="nav-item {{ request()->routeIs('ai.*') ? 'active' : '' }}"> --}}
+{{--     <i class="ti ti-robot text-purple-400 text-xl"></i> --}}
+{{--     <span>AI Assistant</span> --}}
+{{-- </a> --}}
+
+{{-- My Borrowings --}}
+<a href="{{ route('my.borrowings') }}" class="nav-item {{ request()->routeIs('my.borrowings') ? 'active' : '' }}">
+    <i class="ti ti-book-2 text-indigo-400 text-xl"></i>
+    <span>My Borrowings</span>
+    @php
+        try {
+            $myActiveBorrowings = \App\Models\Borrowing::where('user_id', Auth::id())
+                ->where('status', 'borrowed')
+                ->count();
+        } catch (\Exception $e) {
+            $myActiveBorrowings = 0;
+        }
+    @endphp
+    @if($myActiveBorrowings > 0)
+        <span class="ml-auto bg-indigo-500 text-white text-xs px-2 py-0.5 rounded-full flex-shrink-0">
+            {{ $myActiveBorrowings }}
+        </span>
+    @endif
+</a>
 
         <!-- ========================================== -->
         <!-- INSTITUTION SECTION - PERSISTENT STATE     -->

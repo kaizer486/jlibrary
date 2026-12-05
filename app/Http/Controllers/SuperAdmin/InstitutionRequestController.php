@@ -118,14 +118,16 @@ public function approve(Request $request, $id)
     // Assign Spatie role
     $user->syncRoles([$role]);
 
-    // Add to pivot table
-    $user->institutions()->syncWithoutDetaching([
+     $user->institutions()->syncWithoutDetaching([
         $institution->id => [
             'role' => 'admin',
             'status' => 'active',
             'joined_at' => now(),
         ]
     ]);
+
+    // ⬇️ NEW LINE
+    $institution->ensureOwner($user);
 
     // Update the request
     $creationRequest->update([

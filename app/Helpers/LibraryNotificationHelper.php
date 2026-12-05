@@ -101,7 +101,7 @@ class LibraryNotificationHelper
         self::notifyMembers(
             $institutionId,
             Notification::TYPE_LIBRARY_BOOK_ADDED,
-            '📚 New Book Added: ' . $book->title,
+            'New Book Added: ' . $book->title,
             "A new book '{$book->title}' by {$book->author} has been added to the library.",
             $data
         );
@@ -110,7 +110,7 @@ class LibraryNotificationHelper
         self::send(
             $addedBy->id,
             Notification::TYPE_LIBRARY_BOOK_ADDED,
-            '✅ Book Added Successfully',
+            'Book Added Successfully',
             "You added '{$book->title}' to the library.",
             $data
         );
@@ -133,7 +133,7 @@ class LibraryNotificationHelper
         self::notifyLibrarians(
             $institutionId,
             Notification::TYPE_LIBRARY_JOIN_REQUEST,
-            '👥 New Join Request',
+            'New Join Request',
             "{$user->full_name} has requested to join the library.",
             $data
         );
@@ -154,7 +154,7 @@ class LibraryNotificationHelper
         self::send(
             $user->id,
             Notification::TYPE_LIBRARY_JOIN_APPROVED,
-            '✅ Welcome to ' . $institution->name . '!',
+            'Welcome to ' . $institution->name . '!',
             "Your request to join {$institution->name} has been approved. You're now a member!",
             $data
         );
@@ -163,7 +163,7 @@ class LibraryNotificationHelper
         self::notifyLibrarians(
             $institution->id,
             Notification::TYPE_LIBRARY_MEMBER_JOINED,
-            '👤 New Member Joined',
+            'New Member Joined',
             "{$user->full_name} has joined the library.",
             $data
         );
@@ -183,7 +183,7 @@ class LibraryNotificationHelper
         self::send(
             $user->id,
             Notification::TYPE_LIBRARY_JOIN_REJECTED,
-            '❌ Join Request Rejected',
+            'Join Request Rejected',
             "Your request to join {$institution->name} has been rejected." . ($reason ? " Reason: {$reason}" : ''),
             $data
         );
@@ -205,7 +205,7 @@ class LibraryNotificationHelper
         self::notifyMembers(
             $institutionId,
             Notification::TYPE_LIBRARY_BOOK_APPROVED,
-            '✅ Book Approved: ' . $book->title,
+            'Book Approved: ' . $book->title,
             "The book '{$book->title}' has been approved and is now available.",
             $data
         );
@@ -229,7 +229,7 @@ class LibraryNotificationHelper
             self::send(
                 $uploader->id,
                 Notification::TYPE_LIBRARY_BOOK_REJECTED,
-                '❌ Book Rejected: ' . $book->title,
+                'Book Rejected: ' . $book->title,
                 "Your book '{$book->title}' was rejected. Reason: {$reason}",
                 $data
             );
@@ -256,7 +256,7 @@ class LibraryNotificationHelper
         self::notifyLibrarians(
             $institutionId,
             Notification::TYPE_LIBRARY_SHELF_FULL,
-            '🗄️ Shelf Almost Full: ' . $shelf->code,
+            'Shelf Almost Full: ' . $shelf->code,
             "Shelf '{$shelf->name}' is at {$percentage}% capacity ({$shelf->current_count}/{$shelf->capacity}).",
             $data
         );
@@ -275,7 +275,7 @@ class LibraryNotificationHelper
         self::notifyAll(
             $institutionId,
             Notification::TYPE_LIBRARY_ANNOUNCEMENT,
-            '📢 ' . $title,
+            $title,
             $message,
             $data
         );
@@ -294,7 +294,7 @@ class LibraryNotificationHelper
         self::notifyAll(
             $institutionId,
             Notification::TYPE_LIBRARY_NEW_FEATURE,
-            ' New Feature: ' . $featureName,
+            'New Feature: ' . $featureName,
             $description,
             $data
         );

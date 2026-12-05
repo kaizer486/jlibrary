@@ -2,59 +2,85 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Subscription;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\View;
 
+/**
+ * Shares $subscriptionBanner with every view (rendered by layouts/librarian.blade.php).
+ *
+ * By default it only warns. To lock expired institutions out of everything except
+ * the subscription pages, create config/subscription.php with:
+ *     return ['enforce' => true];
+ */
 class SubscriptionMiddleware
 {
-    /**
-     * Handle an incoming request.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @param  \Closure  $next
-     * @return mixed
-     */
     public function handle(Request $request, Closure $next)
     {
         $user = Auth::user();
-        
-        if ($user && $user->institution) {
-            $subscription = $user->institution->activeSubscription;
-            
-            if ($subscription) {
-                $daysLeft = $subscription->daysRemaining();
-                
-                // Show warning banners
-                if ($daysLeft <= 7 && $daysLeft > 0) {
-                    $level = $subscription->getExpirationWarningLevel();
-                    
-                    $message = match($level) {
-                        'critical' => '⚠️ Your subscription expires TODAY! Please renew immediately.',
-                        'urgent' => '⚠️ Your subscription expires in ' . $daysLeft . ' days! Please renew soon.',
-                        'warning' => '📢 Your subscription expires in ' . $daysLeft . ' days.',
-                        default => null,
-                    };
-                    
-                    if ($message) {
-                        session()->flash('subscription_warning', $message);
-                        session()->flash('subscription_warning_level', $level);
-                    }
-                }
-                
-                // If expired, redirect to subscription page
-                if ($subscription->isExpired()) {
-                    session()->flash('subscription_expired', 'Your subscription has expired. Please renew to continue.');
-                    
-                    // Don't redirect if already on subscription pages
-                    $allowedRoutes = ['institution.subscription.index', 'institution.subscription.history'];
-                    if (!in_array($request->route()->getName(), $allowedRoutes)) {
-                        // Still allow access but show banner
-                    }
+        $institution = $user?->institution;
+
+        if ($institution) {
+            $banner = $this->bannerFor($institution);
+
+            if ($banner) {
+                View::share('subscriptionBanner', $banner);
+
+                if (
+                    $banner['level'] === 'expired'
+                    && config('subscription.enforce', false)
+                    && !$user->isSuperAdmin()
+                    && !$request->routeIs('institution.subscription.*', 'logout')
+                ) {
+                    return redirect()->route('institution.subscription.index')
+                        ->with('warning', $banner['message']);
                 }
             }
         }
-        
+
         return $next($request);
+    }
+
+    private function bannerFor($institution): ?array
+    {
+        $active = Subscription::forInstitution($institution->id)
+            ->active()
+            ->orderByDesc('ends_at')
+            ->first();
+
+        if ($active) {
+            $days = $active->daysRemaining();
+
+            if ($days < 1 || $days > 7) {
+                return null;
+            }
+
+            $level = $active->getExpirationWarningLevel();
+
+            return [
+                'level'   => $level,
+                'message' => match ($level) {
+                    'critical' => '⚠️ Your subscription expires within 24 hours. Please renew now.',
+                    'urgent'   => "⚠️ Your subscription expires in {$days} days. Please renew soon.",
+                    default    => "📢 Your subscription expires in {$days} days.",
+                },
+            ];
+        }
+
+        // Legacy institutions activated only through the institution columns.
+        if ($institution->hasActiveSubscription()) {
+            return null;
+        }
+
+        if (Subscription::forInstitution($institution->id)->expired()->exists()) {
+            return [
+                'level'   => 'expired',
+                'message' => 'Your subscription has expired. Please renew to continue.',
+            ];
+        }
+
+        return null;
     }
 }

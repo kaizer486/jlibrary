@@ -7,152 +7,21 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\DB;
 use App\Models\Payment;
-use App\Models\Certificate;  
+use App\Models\Certificate;
 use App\Models\Transaction;
 use App\Models\BookshopBook;
 use App\Traits\HasXpRewards;
 use App\Models\QuizAttempt;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Spatie\Permission\Traits\HasRoles; 
+use Spatie\Permission\Traits\HasRoles;
 use Laravel\Sanctum\HasApiTokens;
 use App\Notifications\CustomResetPasswordNotification;
 
-/**
- * @property int $id
- * @property string $full_name
- * @property string $email
- * @property \Illuminate\Support\Carbon|null $email_verified_at
- * @property string $password
- * @property string|null $google_id
- * @property string $role
- * @property float $wallet_balance
- * @property string|null $mpesa_phone
- * @property string|null $tigopesa_phone
- * @property string|null $halopesa_phone
- * @property string|null $bank_name
- * @property string|null $bank_account_number
- * @property string|null $bank_account_name
- * @property string|null $avatar
- * @property string|null $remember_token
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
- * @property string|null $bio
- * @property string|null $cover_photo
- * @property string|null $facebook_url
- * @property string|null $twitter_url
- * @property string|null $linkedin_url
- * @property string|null $github_url
- * @property string|null $instagram_url
- * @property string|null $website_url
- * @property string|null $location
- * @property string|null $occupation
- * @property \Illuminate\Support\Carbon|null $birth_date
- * @property string|null $referral_code
- * @property int|null $referred_by
- * @property numeric $referral_earnings
- * @property int|null $institution_id 
- * @property bool $is_institution_admin
- * @property string|null $position
- * @property string|null $subscription_tier
- * @property \Illuminate\Support\Carbon|null $subscription_expires_at
- * @property \Illuminate\Support\Carbon|null $reminder_30_sent_at
- * @property \Illuminate\Support\Carbon|null $reminder_15_sent_at
- * @property \Illuminate\Support\Carbon|null $reminder_7_sent_at
- * @property \Illuminate\Support\Carbon|null $reminder_3_sent_at
- * @property \Illuminate\Support\Carbon|null $reminder_1_sent_at
- * @property \Illuminate\Support\Carbon|null $reminder_expired_sent_at
- * @property-read int $xp_points
- * @property-read int $level
- * @property-read int $streak_days
- * @property-read string|null $last_active_at
- * @property-read int $combined_score
- * @property-read int $level_progress
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\AiChat> $aiChats
- * @property-read int|null $ai_chats_count
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Bookmark> $bookmarks
- * @property-read int|null $bookmarks_count
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Book> $books
- * @property-read int|null $books_count
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Certificate> $certificates
- * @property-read int|null $certificates_count
- * @property-read mixed $avatar_url
- * @property-read mixed $average_quiz_score
- * @property-read mixed $completed_referrals
- * @property-read mixed $cover_photo_url
- * @property-read mixed $joined_date
- * @property-read mixed $pending_referrals
- * @property-read mixed $referral_link
- * @property-read array $social_links
- * @property-read mixed $total_books_read
- * @property-read mixed $total_certificates
- * @property-read mixed $total_quizzes_passed
- * @property-read mixed $total_quizzes_taken
- * @property-read mixed $total_referrals
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Group> $groups
- * @property-read int|null $groups_count
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\MarketplaceListing> $marketplaceListings
- * @property-read int|null $marketplace_listings_count
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\GroupMessage> $messages
- * @property-read int|null $messages_count
- * @property-read \Illuminate\Notifications\DatabaseNotificationCollection<int, \Illuminate\Notifications\DatabaseNotification> $notifications
- * @property-read int|null $notifications_count
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Payment> $payments
- * @property-read int|null $payments_count
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Book> $purchasedBooks
- * @property-read int|null $purchased_books_count
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\QuizAttempt> $quizAttempts
- * @property-read int|null $quiz_attempts_count
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Rating> $ratings
- * @property-read int|null $ratings_count
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Referral> $referrals
- * @property-read int|null $referrals_count
- * @property-read User|null $referredBy
- * @property-read \Illuminate\Database\Eloquent\Collection<int, User> $referredUsers
- * @property-read int|null $referred_users_count
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Review> $reviews
- * @property-read int|null $reviews_count
- * @method static \Database\Factories\UserFactory factory($count = null, $state = [])
- * @method static \Illuminate\Database\Eloquent\Builder<static>|User newModelQuery()
- * @method static \Illuminate\Database\Eloquent\Builder<static>|User newQuery()
- * @method static \Illuminate\Database\Eloquent\Builder<static>|User query()
- * @method static \Illuminate\Database\Eloquent\Builder<static>|User whereAvatar($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|User whereBankAccountName($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|User whereBankAccountNumber($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|User whereBankName($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|User whereBio($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|User whereBirthDate($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|User whereCoverPhoto($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|User whereCreatedAt($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|User whereEmail($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|User whereEmailVerifiedAt($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|User whereFacebookUrl($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|User whereFullName($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|User whereGithubUrl($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|User whereGoogleId($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|User whereHalopesaPhone($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|User whereId($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|User whereInstagramUrl($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|User whereLinkedinUrl($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|User whereLocation($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|User whereMpesaPhone($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|User whereOccupation($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|User wherePassword($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|User whereReferralCode($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|User whereReferralEarnings($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|User whereReferredBy($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|User whereRememberToken($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|User whereRole($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|User whereTigopesaPhone($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|User whereTwitterUrl($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|User whereUpdatedAt($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|User whereWalletBalance($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|User whereWebsiteUrl($value)
- * @mixin \Eloquent
- */
 class User extends Authenticatable
 {
-    use HasApiTokens, Notifiable, HasRoles, HasXpRewards,SoftDeletes;
+    use HasApiTokens, Notifiable, HasRoles, HasXpRewards, SoftDeletes;
 
     protected $table = 'users';
 
@@ -181,9 +50,6 @@ class User extends Authenticatable
         'institution_id',
         'position',
         'is_institution_admin',
-        // ==========================================
-        // SUBSCRIPTION & REMINDER FIELDS
-        // ==========================================
         'subscription_tier',
         'subscription_expires_at',
         'reminder_30_sent_at',
@@ -192,31 +58,20 @@ class User extends Authenticatable
         'reminder_3_sent_at',
         'reminder_1_sent_at',
         'reminder_expired_sent_at',
-           // ==========================================
-    // SELLER APPROVAL FIELDS 
-    // ==========================================
-    'author_approved_at',
-    'bookseller_approved_at',
-    'author_approved_by',
-    'bookseller_approved_by',
-
-    'coins',
-    'referral_earnings',
+        'author_approved_at',
+        'bookseller_approved_at',
+        'author_approved_by',
+        'bookseller_approved_by',
+        'coins',
     ];
 
-    protected $hidden = [
-        'password',
-        'remember_token',
-    ];
+    protected $hidden = ['password', 'remember_token'];
 
     protected $casts = [
         'email_verified_at' => 'datetime',
         'wallet_balance' => 'float',
         'birth_date' => 'date',
         'referral_earnings' => 'decimal:2',
-        // ==========================================
-        // SUBSCRIPTION & REMINDER CASTS
-        // ==========================================
         'subscription_expires_at' => 'datetime',
         'reminder_30_sent_at' => 'datetime',
         'reminder_15_sent_at' => 'datetime',
@@ -225,194 +80,158 @@ class User extends Authenticatable
         'reminder_1_sent_at' => 'datetime',
         'reminder_expired_sent_at' => 'datetime',
         'deleted_at' => 'datetime',
-           // ==========================================
-    // SELLER APPROVAL CAST
-    // ==========================================
-    'author_approved_at' => 'datetime',
-    'bookseller_approved_at' => 'datetime',
+        'author_approved_at' => 'datetime',
+        'bookseller_approved_at' => 'datetime',
+        'is_institution_admin' => 'boolean',
     ];
 
     // ==========================================
     // API TOKEN METHODS
     // ==========================================
 
-    /**
-     * Create a new API token for the user
-     */
     public function createApiToken(string $name = 'mobile_app', array $abilities = ['*']): array
     {
         $token = $this->createToken($name, $abilities);
-        
         return [
             'access_token' => $token->plainTextToken,
             'token_type' => 'Bearer',
             'expires_at' => null,
         ];
     }
-    
-    /**
-     * Revoke all user tokens (logout from all devices)
-     */
+
     public function revokeAllTokens(): void
     {
         $this->tokens()->delete();
     }
 
-    // ========== APPLICATION RELATIONSHIPS ==========
-    
+    // ==========================================
+    // APPLICATIONS / MARKETPLACE
+    // ==========================================
+
     public function applications()
     {
         return $this->hasMany(Application::class);
     }
 
-
-// ==========================================
-// MARKETPLACE ORDERS - ADD THIS ENTIRE BLOCK
-// ==========================================
-
-/**
- * Orders where user is the seller
- */
-public function sellerOrders()
-{
-    return $this->hasMany(MarketplaceOrder::class, 'seller_id');
-}
-
-/**
- * Orders where user is the buyer
- */
-public function buyerOrders()
-{
-    return $this->hasMany(MarketplaceOrder::class, 'buyer_id');
-}
-
-/**
- * Add user to an institution (handles both pivot and legacy field).
- */
-public function addToInstitution($institutionId, $role = 'member')
-{
-    // Add to pivot table
-    $this->institutions()->syncWithoutDetaching([
-        $institutionId => [
-            'role' => $role,
-            'status' => 'active',
-            'joined_at' => now(),
-        ]
-    ]);
-    
-    // Update legacy field
-    $this->institution_id = $institutionId;
-    if ($role === 'admin' || $role === 'institution_admin') {
-        $this->is_institution_admin = true;
+    public function sellerOrders()
+    {
+        return $this->hasMany(MarketplaceOrder::class, 'seller_id');
     }
-    $this->save();
-    
-    return $this;
-}
 
-/**
- * Remove user from an institution.
- */
-public function removeFromInstitution($institutionId)
-{
-    // Remove from pivot table
-    $this->institutions()->detach($institutionId);
-    
-    // If this was the primary institution, clear legacy field
-    if ($this->institution_id == $institutionId) {
-        $this->institution_id = null;
-        $this->is_institution_admin = false;
+    public function buyerOrders()
+    {
+        return $this->hasMany(MarketplaceOrder::class, 'buyer_id');
+    }
+
+    public function getTotalMarketplaceEarningsAttribute()
+    {
+        return $this->sellerOrders()->where('status', 'completed')->sum('seller_earnings');
+    }
+
+    public function getPendingMarketplaceOrdersAttribute()
+    {
+        return $this->sellerOrders()->where('status', 'pending')->count();
+    }
+
+    public function getTotalSalesAttribute()
+    {
+        return $this->sellerOrders()->where('status', 'completed')->count();
+    }
+
+    public function articleResearch()
+    {
+        return $this->hasMany(\App\Models\ArticleResearch::class);
+    }
+
+    // ==========================================
+    // INSTITUTION MEMBERSHIP HELPERS
+    // ==========================================
+
+    public function addToInstitution($institutionId, $role = 'member')
+    {
+        $this->institutions()->syncWithoutDetaching([
+            $institutionId => [
+                'role' => $role,
+                'status' => 'active',
+                'joined_at' => now(),
+            ]
+        ]);
+
+        $this->institution_id = $institutionId;
+
+        if ($role === 'admin' || $role === 'institution_admin') {
+            $this->is_institution_admin = true;
+        }
+
         $this->save();
+
+        // Ensure the institution has an owner: if none exists, this admin becomes the owner.
+        if (in_array($role, ['admin', 'institution_admin'], true)) {
+            $hasOwner = DB::table('institution_members')
+                ->where('institution_id', $institutionId)
+                ->where('is_owner', true)
+                ->exists();
+
+            if (!$hasOwner) {
+                DB::table('institution_members')
+                    ->where('institution_id', $institutionId)
+                    ->where('user_id', $this->id)
+                    ->update(['is_owner' => true]);
+            }
+        }
+
+        return $this;
     }
-    
-    return $this;
-}
-/**
- * Alias for sellerOrders (for consistency with other parts of the app)
- */
 
+    public function removeFromInstitution($institutionId)
+    {
+        $this->institutions()->detach($institutionId);
 
-// ==========================================
-// MARKETPLACE EARNINGS METHODS - ADD THIS
-// ==========================================
+        if ($this->institution_id == $institutionId) {
+            $this->institution_id = null;
+            $this->is_institution_admin = false;
+            $this->save();
+        }
 
-/**
- * Get total marketplace earnings (completed orders only)
- */
-public function getTotalMarketplaceEarningsAttribute()
-{
-    return $this->sellerOrders()
-        ->where('status', 'completed')
-        ->sum('seller_earnings');
-}
+        return $this;
+    }
 
-/**
- * Get pending marketplace orders count
- */
-public function getPendingMarketplaceOrdersAttribute()
-{
-    return $this->sellerOrders()
-        ->where('status', 'pending')
-        ->count();
-}
+    // ==========================================
+    // ROLE CHECKS
+    // ==========================================
 
-/**
- * Get total sales count
- */
-public function getTotalSalesAttribute()
-{
-    return $this->sellerOrders()
-        ->where('status', 'completed')
-        ->count();
-}
+    public function isSuperAdmin(): bool
+    {
+        return $this->hasRole('super_admin') || $this->role === 'super_admin';
+    }
 
-// In app/Models/User.php
-public function articleResearch()
-{
-    return $this->hasMany(\App\Models\ArticleResearch::class);
-} 
-
-    // ========== ROLE METHODS (Using Spatie) ==========
-    
-  public function isSuperAdmin(): bool
-{
-    return $this->hasRole('super_admin') || $this->role === 'super_admin';
-}
-
-  /**
-     * Check if user is Media Team
-     */
     public function isMediaTeam(): bool
     {
         return $this->hasRole('media_team');
     }
- 
 
-   public function isAdmin(): bool
-{
-    return $this->hasRole('admin') || $this->role === 'admin';
-}
+    public function isAdmin(): bool
+    {
+        return $this->hasRole('admin') || $this->role === 'admin';
+    }
 
-public function isUser(): bool
-{
-    return $this->hasRole('user') || $this->role === 'user';
-}
-    
-public function isInstitutionAdmin(): bool
-{
-    return $this->hasRole('institution_admin') 
-        || $this->role === 'institution_admin' 
-        || $this->is_institution_admin === true
-        || $this->hasAnyRole([
-            'school_admin',
-            'college_admin',
-            'university_admin',
-            'library_admin',
-            'bookstore_admin',
-            'publisher_admin',
-            'researcher',
-        ]);
-}
+    public function isUser(): bool
+    {
+        return $this->hasRole('user') || $this->role === 'user';
+    }
+
+       public function isInstitutionAdmin(): bool
+    {
+        if ($this->hasRole('institution_admin') || $this->role === 'institution_admin' || $this->is_institution_admin === true) {
+            return true;
+        }
+
+        // Pivot check for multi-institution users
+        return DB::table('institution_members')
+            ->where('user_id', $this->id)
+            ->whereIn('role', ['institution_admin', 'admin'])
+            ->exists();
+    }
 
     public function isLibrarian(): bool
     {
@@ -439,13 +258,6 @@ public function isInstitutionAdmin(): bool
         return $this->hasRole('publisher');
     }
 
-    // ==========================================
-    // ROLE METHODS (Institution Type Based)
-    // ==========================================
-
-    /**
-     * Get role name based on institution type.
-     */
     public static function getRoleForInstitutionType(string $type): string
     {
         return match($type) {
@@ -460,122 +272,71 @@ public function isInstitutionAdmin(): bool
         };
     }
 
-    /**
-     * Get the role label for display.
-     */
-   /**
- * Get the role label for display.
- */
-public function getRoleLabel(): string
-{
-    $role = $this->getRoleNames()->first() ?? 'user';
-    
-    return match($role) {
-        'super_admin' => '👑 Super Admin',
-        'media_team' => '🎨 Media Team',
-        'admin' => '🛡️ Admin',
-        'institution_admin' => '🏢 Institution Admin',
-        'school_admin' => '🏫 School Admin',
-        'college_admin' => '🎓 College Admin',
-        'university_admin' => '🏛️ University Admin',
-        'library_admin' => '📚 Library Admin',
-        'bookstore_admin' => '📖 Bookstore Admin',
-        'publisher_admin' => '📰 Publisher Admin',
-        'researcher' => '🔬 Researcher',
-        'librarian' => '📚 Librarian',
-        'instructor' => '👨‍🏫 Instructor',
-        'author' => '✍️ Author',
-        'bookseller' => '📖 Bookseller',
-        default => '👤 Member',
-    };
-}
-
-    /**
- * Get role badge class.
- */
-public function getRoleBadgeClass(): string
-{
-    $role = $this->getRoleNames()->first() ?? 'user';
-    
-    return match($role) {
-        'super_admin' => 'bg-red-100 text-red-700',
-        'media_team' => 'bg-purple-100 text-purple-700',
-        'admin' => 'bg-purple-100 text-purple-700',
-        'institution_admin' => 'bg-blue-100 text-blue-700',
-        'school_admin' => 'bg-green-100 text-green-700',
-        'college_admin' => 'bg-cyan-100 text-cyan-700',
-        'university_admin' => 'bg-indigo-100 text-indigo-700',
-        'library_admin' => 'bg-sky-100 text-sky-700',
-        'bookstore_admin' => 'bg-amber-100 text-amber-700',
-        'publisher_admin' => 'bg-fuchsia-100 text-fuchsia-700',
-        'researcher' => 'bg-teal-100 text-teal-700',
-        'librarian' => 'bg-blue-100 text-blue-700',
-        'instructor' => 'bg-green-100 text-green-700',
-        'author' => 'bg-purple-100 text-purple-700',
-        'bookseller' => 'bg-orange-100 text-orange-700',
-        default => 'bg-gray-100 text-gray-700',
-    };
-}
-    /**
-     * Check if user is a specific type of institution admin.
-     */
-    public function isSchoolAdmin(): bool
+    public function getRoleLabel(): string
     {
-        return $this->hasRole('school_admin');
+        $role = $this->getRoleNames()->first() ?? 'user';
+
+        return match($role) {
+            'super_admin' => '👑 Super Admin',
+            'media_team' => '🎨 Media Team',
+            'admin' => '🛡️ Admin',
+            'institution_admin' => '🏢 Institution Admin',
+            'school_admin' => '🏫 School Admin',
+            'college_admin' => '🎓 College Admin',
+            'university_admin' => '🏛️ University Admin',
+            'library_admin' => '📚 Library Admin',
+            'bookstore_admin' => '📖 Bookstore Admin',
+            'publisher_admin' => '📰 Publisher Admin',
+            'researcher' => '🔬 Researcher',
+            'librarian' => '📚 Librarian',
+            'instructor' => '👨‍🏫 Instructor',
+            'author' => '✍️ Author',
+            'bookseller' => '📖 Bookseller',
+            default => '👤 Member',
+        };
     }
 
-    public function isCollegeAdmin(): bool
+    public function getRoleBadgeClass(): string
     {
-        return $this->hasRole('college_admin');
+        $role = $this->getRoleNames()->first() ?? 'user';
+
+        return match($role) {
+            'super_admin' => 'bg-red-100 text-red-700',
+            'media_team' => 'bg-purple-100 text-purple-700',
+            'admin' => 'bg-purple-100 text-purple-700',
+            'institution_admin' => 'bg-blue-100 text-blue-700',
+            'school_admin' => 'bg-green-100 text-green-700',
+            'college_admin' => 'bg-cyan-100 text-cyan-700',
+            'university_admin' => 'bg-indigo-100 text-indigo-700',
+            'library_admin' => 'bg-sky-100 text-sky-700',
+            'bookstore_admin' => 'bg-amber-100 text-amber-700',
+            'publisher_admin' => 'bg-fuchsia-100 text-fuchsia-700',
+            'researcher' => 'bg-teal-100 text-teal-700',
+            'librarian' => 'bg-blue-100 text-blue-700',
+            'instructor' => 'bg-green-100 text-green-700',
+            'author' => 'bg-purple-100 text-purple-700',
+            'bookseller' => 'bg-orange-100 text-orange-700',
+            default => 'bg-gray-100 text-gray-700',
+        };
     }
 
-    public function isUniversityAdmin(): bool
-    {
-        return $this->hasRole('university_admin');
-    }
+    public function isSchoolAdmin(): bool { return $this->hasRole('school_admin'); }
+    public function isCollegeAdmin(): bool { return $this->hasRole('college_admin'); }
+    public function isUniversityAdmin(): bool { return $this->hasRole('university_admin'); }
+    public function isLibraryAdmin(): bool { return $this->hasRole('library_admin'); }
+    public function isBookstoreAdmin(): bool { return $this->hasRole('bookstore_admin'); }
+    public function isPublisherAdmin(): bool { return $this->hasRole('publisher_admin'); }
+    public function isResearcher(): bool { return $this->hasRole('researcher'); }
 
-    public function isLibraryAdmin(): bool
-    {
-        return $this->hasRole('library_admin');
-    }
-
-    public function isBookstoreAdmin(): bool
-    {
-        return $this->hasRole('bookstore_admin');
-    }
-
-    public function isPublisherAdmin(): bool
-    {
-        return $this->hasRole('publisher_admin');
-    }
-
-    public function isResearcher(): bool
-    {
-        return $this->hasRole('researcher');
-    }
-
-    /**
-     * Check if user has any institution admin role.
-     */
     public function isAnyInstitutionAdmin(): bool
     {
-        return $this->isInstitutionAdmin() || 
-               $this->isSchoolAdmin() || 
-               $this->isCollegeAdmin() || 
-               $this->isUniversityAdmin() || 
-               $this->isLibraryAdmin() || 
-               $this->isBookstoreAdmin() || 
-               $this->isPublisherAdmin() || 
-               $this->isResearcher();
+        return $this->isInstitutionAdmin();
     }
 
-    /**
-     * Get the user's institution type based on their role.
-     */
     public function getInstitutionTypeFromRole(): ?string
     {
         $role = $this->getRoleNames()->first();
-        
+
         return match($role) {
             'school_admin' => 'school',
             'college_admin' => 'college',
@@ -588,154 +349,355 @@ public function getRoleBadgeClass(): string
         };
     }
 
+    // ==========================================
+    // INSTITUTION RELATIONSHIPS
+    // ==========================================
+
     public function referrals()
-{
-    return $this->hasMany(Referral::class, 'referrer_id');
-}
-
-public function referrer()
-{
-    return $this->belongsTo(User::class, 'referred_by');
-}
-
-public function institution(): BelongsTo
-{
-    return $this->belongsTo(Institution::class);
-}
-
-// ========== MULTIPLE INSTITUTIONS (Many-to-Many) ==========
-
-/**
- * Get all institutions the user belongs to.
- */
-public function institutions()
-{
-    return $this->belongsToMany(Institution::class, 'institution_members')
-                ->withPivot('role', 'status', 'joined_at')
-                ->withTimestamps();
-}
-
-/**
- * Get the user's role in a specific institution.
- */
-public function roleInInstitution($institutionId)
-{
-    $member = $this->institutions()->where('institution_id', $institutionId)->first();
-    return $member ? $member->pivot->role : null;
-}
-
-/**
- * Check if user belongs to any institution.
- */
-public function hasInstitutions(): bool
-{
-    return $this->institutions()->count() > 0;
-}
-
-/**
- * Check if user is an admin of any institution.
- */
-public function isAdminOfAnyInstitution(): bool
-{
-    return $this->institutions()->wherePivot('role', 'admin')->exists();
-}
-
-/**
- * Check if user is a member of a specific institution.
- */
-public function isMemberOf($institutionId): bool
-{
-    return $this->institutions()->where('institution_id', $institutionId)->exists();
-}
-
-/**
- * Get all institution IDs the user belongs to.
- */
-public function getInstitutionIdsAttribute()
-{
-    return $this->institutions()->pluck('institution_id')->toArray();
-}
-
-/**
- * Get the primary/current institution (first one).
- */
-public function currentInstitution()
-{
-    return $this->institutions()->first();
-}
-
-/**
- * Get the count of institutions the user belongs to.
- */
-public function getInstitutionCountAttribute()
-{
-    return $this->institutions()->count();
-}
-
-public function hasInstitution(): bool
-{
-    return !is_null($this->institution_id);
-}
-
-
-    public function canManageInstitution($institution): bool
     {
-        if ($this->isSuperAdmin()) return true;
-        if ($this->isAdmin()) return true;
-        if ($this->isInstitutionAdmin() && $this->institution_id === $institution->id) return true;
-        return false;
+        return $this->hasMany(Referral::class, 'referrer_id');
+    }
+
+    public function referrer()
+    {
+        return $this->belongsTo(User::class, 'referred_by');
+    }
+
+    public function institution(): BelongsTo
+    {
+        return $this->belongsTo(Institution::class);
+    }
+
+    public function institutions()
+    {
+        return $this->belongsToMany(Institution::class, 'institution_members')
+            ->withPivot('role', 'status', 'joined_at', 'is_owner')
+            ->withTimestamps();
+    }
+
+    public function roleInInstitution($institutionId)
+    {
+        $member = $this->institutions()->where('institution_id', $institutionId)->first();
+        return $member ? $member->pivot->role : null;
+    }
+
+    public function hasInstitutions(): bool
+    {
+        return $this->institutions()->count() > 0;
+    }
+
+    public function isAdminOfAnyInstitution(): bool
+    {
+        return $this->institutions()->wherePivot('role', 'admin')->exists();
+    }
+
+    public function isMemberOf($institutionId): bool
+    {
+        return $this->institutions()->where('institution_id', $institutionId)->exists();
+    }
+
+    public function getInstitutionIdsAttribute()
+    {
+        return $this->institutions()->pluck('institution_id')->toArray();
+    }
+
+    public function currentInstitution()
+    {
+        return $this->institutions()->first();
+    }
+
+    public function getInstitutionCountAttribute()
+    {
+        return $this->institutions()->count();
+    }
+
+    public function hasInstitution(): bool
+    {
+        return !is_null($this->institution_id);
+    }
+
+    // ==========================================
+    // OWNER CHECKS  (NEW)
+    // ==========================================
+
+    /**
+     * Is this user the owner (founder) of the given institution?
+     */
+    public function isInstitutionOwnerOf($institutionId): bool
+    {
+        if (!$institutionId) {
+            return false;
+        }
+
+        return DB::table('institution_members')
+            ->where('institution_id', $institutionId)
+            ->where('user_id', $this->id)
+            ->where('is_owner', true)
+            ->exists();
+    }
+
+        /**
+     * Set the user's role inside a specific institution (pivot + Spatie).
+     */
+    public function setRoleInInstitution($institutionId, string $role): void
+    {
+        DB::table('institution_members')
+            ->where('institution_id', $institutionId)
+            ->where('user_id', $this->id)
+            ->update(['role' => $role, 'updated_at' => now()]);
+
+        // Only sync Spatie if this is the user's primary institution
+        if ((int) $this->institution_id === (int) $institutionId) {
+            $this->syncRoles([$role]);
+            $this->role = $role;
+            $this->is_institution_admin = in_array($role, ['institution_admin'], true);
+            $this->save();
+        }
     }
 
     /**
-     * Check if current user can manage another user
+     * Is this user the owner of ANY institution?
      */
-    public function canManageUser(User $user): bool
+    public function isAnyInstitutionOwner(): bool
+    {
+        return DB::table('institution_members')
+            ->where('user_id', $this->id)
+            ->where('is_owner', true)
+            ->exists();
+    }
+
+    /**
+     * Get the institution row where this user is the owner, if any.
+     */
+    public function ownedInstitution()
+    {
+        $pivot = DB::table('institution_members')
+            ->where('user_id', $this->id)
+            ->where('is_owner', true)
+            ->first();
+
+        return $pivot ? Institution::find($pivot->institution_id) : null;
+    }
+
+    // ==========================================
+    // INSTITUTION MANAGEMENT PERMISSIONS  (REWRITTEN)
+    // ==========================================
+
+   /**
+     * Roles the actor is allowed to assign at all.
+     * (Not target-aware — this is the "menu" of what they can choose from.)
+     */
+    public function assignableRoles(): array
     {
         if ($this->isSuperAdmin()) {
-            return true;
+            return ['admin', 'institution_admin']; // platform-level only
         }
-        
-        if ($this->isAdmin() && !$user->isSuperAdmin()) {
-            return true;
+
+        if (!$this->institution_id) {
+            return [];
         }
-        
-        return false;
+
+        if ($this->isInstitutionOwnerOf($this->institution_id)) {
+            return ['institution_admin', 'librarian', 'instructor', 'user'];
+        }
+
+        if ($this->isGrantedInstitutionAdminOf($this->institution_id)) {
+            return ['librarian', 'instructor', 'user'];
+        }
+
+        return [];
+    }
+
+  /**
+     * Is this user a granted institution admin (not the founder) of the given institution?
+     */
+    public function isGrantedInstitutionAdminOf($institutionId): bool
+    {
+        if (!$institutionId) {
+            return false;
+        }
+
+        return DB::table('institution_members')
+            ->where('institution_id', $institutionId)
+            ->where('user_id', $this->id)
+            ->where('is_owner', false)
+            ->whereIn('role', ['institution_admin', 'admin'])
+            ->exists();
+    }
+/**
+     * Is this user an institution admin of any kind for the given institution?
+     */
+    public function isInstitutionAdminOf($institutionId): bool
+    {
+        if (!$institutionId) {
+            return false;
+        }
+
+        return $this->isInstitutionOwnerOf($institutionId)
+            || $this->isGrantedInstitutionAdminOf($institutionId);
     }
 
     /**
-     * Check if current user can delete another user
+     * Can the actor manage the target user?
      */
-    public function canDeleteUser(User $user): bool
+    public function canManageUser(User $target, $institutionId = null): bool
     {
-        if ($this->isSuperAdmin()) {
+        if ($this->id === $target->id) {
+            return false;
+        }
+
+        if ($this->isSuperAdmin() || $this->isAdmin()) {
+            return false; // platform admins use their own routes
+        }
+
+        $institutionId = $institutionId ?: $this->institution_id;
+
+        if (!$institutionId) {
+            return false;
+        }
+
+        // Both must be in the institution
+        if (!$target->isMemberOf($institutionId)) {
+            return false;
+        }
+
+        // Owner can manage anyone
+        if ($this->isInstitutionOwnerOf($institutionId)) {
             return true;
         }
-        
-        if ($this->isAdmin() && $user->isUser()) {
-            return true;
+
+        // Granted admin cannot touch other admins or the owner
+        if ($this->isGrantedInstitutionAdminOf($institutionId)) {
+            return !$target->isInstitutionAdminOf($institutionId);
         }
-        
+
         return false;
     }
 
-    /**
-     * Check if current user can change role of another user
+ /**
+     * Can the actor remove the target from the institution?
      */
-    public function canChangeRole(User $user): bool
+    public function canDeleteUser(User $target, $institutionId = null): bool
     {
-        return $this->isSuperAdmin() && $this->id !== $user->id;
+        if ($this->id === $target->id) {
+            return false;
+        }
+
+        if ($this->isSuperAdmin() || $this->isAdmin()) {
+            return false;
+        }
+
+        $institutionId = $institutionId ?: $this->institution_id;
+
+        if (!$institutionId) {
+            return false;
+        }
+
+        if (!$target->isMemberOf($institutionId)) {
+            return false;
+        }
+
+        // Never remove the founder
+        if ($target->isInstitutionOwnerOf($institutionId)) {
+            return false;
+        }
+
+        if ($this->isInstitutionOwnerOf($institutionId)) {
+            return true;
+        }
+
+        if ($this->isGrantedInstitutionAdminOf($institutionId)) {
+            return !$target->isInstitutionAdminOf($institutionId);
+        }
+
+        return false;
     }
+
+
+    /**
+     * Can the current user change the target's role at all?
+     */
+    public function canChangeRole(User $target): bool
+    {
+        return $this->canManageUser($target);
+    }
+
+    /**
+     * Can the current user assign the given role to the target?
+     *
+     * @param  User|null  $target  Null for "creating a new member" context
+     * @param  string     $role    librarian|instructor|institution_admin|user
+     */
+   public function canAssignRole(?User $target, string $role): bool
+    {
+        if (!in_array($role, ['institution_admin', 'librarian', 'instructor', 'user'], true)) {
+            return false;
+        }
+
+        if (!$this->institution_id) {
+            return false;
+        }
+
+        $institutionId = $this->institution_id;
+
+        // If target exists, must be in the same institution
+        if ($target && !$target->isMemberOf($institutionId)) {
+            return false;
+        }
+
+        // Founder can assign anything (except demoting themselves — handled in controller)
+        if ($this->isInstitutionOwnerOf($institutionId)) {
+            return true;
+        }
+
+        // Granted admin can only assign librarian/instructor/user,
+        // and cannot touch other admins or the owner.
+        if ($this->isGrantedInstitutionAdminOf($institutionId)) {
+            if ($role === 'institution_admin') {
+                return false;
+            }
+
+            if ($target && $target->isInstitutionAdminOf($institutionId)) {
+                return false;
+            }
+
+            return true;
+        }
+
+        return false;
+    }
+
+     /**
+     * Can the actor remove institution_admin status from the target?
+     */
+    public function canRemoveInstitutionAdmin(User $target, $institutionId = null): bool
+    {
+        $institutionId = $institutionId ?: $this->institution_id;
+
+        if (!$institutionId) {
+            return false;
+        }
+
+        if ($this->id === $target->id) {
+            return false;
+        }
+
+        if (!$target->isGrantedInstitutionAdminOf($institutionId)) {
+            return false;
+        }
+
+        return $this->isInstitutionOwnerOf($institutionId);
+    }
+
+    // ==========================================
+    // SUBSCRIPTION, BOOKS, TRANSACTIONS, ETC.  (unchanged from original)
+    // ==========================================
 
     public function sendPasswordResetNotification($token)
-{
-    $this->notify(new CustomResetPasswordNotification($token));
-}
+    {
+        $this->notify(new CustomResetPasswordNotification($token));
+    }
 
-    
-
-    /**
-     * Get the active subscription.
-     */
     public function activeSubscription()
     {
         return $this->morphOne(Subscription::class, 'subscribable')
@@ -747,352 +709,274 @@ public function hasInstitution(): bool
             ->latest();
     }
 
-    /**
-     * Get the latest subscription.
-     */
     public function latestSubscription()
     {
         return $this->morphOne(Subscription::class, 'subscribable')->latest();
     }
 
-    /**
-     * Get subscription history.
-     */
     public function subscriptionHistory()
     {
         return $this->morphMany(Subscription::class, 'subscribable')
             ->orderBy('created_at', 'desc');
     }
 
-/**
- * Get today's download count
- */
-public function getTodayDownloadCount(): int
-{
-    return DownloadLog::where('user_id', $this->id)
-        ->whereBetween('downloaded_at', [now()->startOfDay(), now()->endOfDay()])
-        ->count();
-}
-
-/**
- * Get remaining downloads for today
- */
-public function getRemainingDownloadsToday(): int
-{
-    return max(0, 5 - $this->getTodayDownloadCount());
-}
-
-
-/**
- * Get download limit progress percentage
- */
-public function getDownloadLimitProgress(): int
-{
-    $count = $this->getTodayDownloadCount();
-    return min(100, round(($count / 5) * 100));
-}
-
-/**
- * Check if user is close to limit (4 downloads)
- */
-public function isCloseToDownloadLimit(): bool
-{
-    return $this->getTodayDownloadCount() >= 4;
-}
-
-/**
- * Get download limit status for display
- */
-public function getDownloadLimitStatus(): array
-{
-    $used = $this->getTodayDownloadCount();
-    $remaining = $this->getRemainingDownloadsToday();
-    $limit = 5;
-    $progress = $this->getDownloadLimitProgress();
-    
-    $status = 'available';
-    $message = "You have {$remaining} download(s) remaining today";
-    $color = 'green';
-    
-    if ($remaining <= 0) {
-        $status = 'exhausted';
-        $message = 'Daily download limit reached (5/5). Please try again tomorrow.';
-        $color = 'red';
-    } elseif ($remaining <= 1) {
-        $status = 'warning';
-        $message = "⚠️ You have only {$remaining} download(s) remaining today!";
-        $color = 'orange';
+    public function getTodayDownloadCount(): int
+    {
+        return DownloadLog::where('user_id', $this->id)
+            ->whereBetween('downloaded_at', [now()->startOfDay(), now()->endOfDay()])
+            ->count();
     }
-    
-    return [
-        'used' => $used,
-        'remaining' => $remaining,
-        'limit' => $limit,
-        'progress' => $progress,
-        'status' => $status,
-        'message' => $message,
-        'color' => $color,
-    ];
-}
 
-
-    // ==========================================
-    // SUBSCRIPTION METHODS
-    // ==========================================
-
- public function hasActiveSubscription(): bool
-{
-    // Check 1: User's own subscription_tier field in users table
-    if ($this->subscription_tier && $this->subscription_expires_at) {
-        return $this->subscription_expires_at > now();
+    public function getRemainingDownloadsToday(): int
+    {
+        return max(0, 5 - $this->getTodayDownloadCount());
     }
-    
-    // Check 2: User's own subscription in subscriptions table
-    if ($this->subscriptions()
-        ->where('status', 'active')
-        ->where('ends_at', '>', now())
-        ->exists()) {
-        return true;
-    }
-    
-    // Check 3: Institution subscription (if user belongs to an institution)
-    if ($this->institution && $this->institution->hasActiveSubscription()) {
-        return true;
-    }
-    
-    return false;
-}
 
+    public function getDownloadLimitProgress(): int
+    {
+        $count = $this->getTodayDownloadCount();
+        return min(100, round(($count / 5) * 100));
+    }
 
-public function getSubscriptionDaysLeft(): int
-{
-    // Check 1: User's own subscription_tier field
-    if ($this->subscription_expires_at) {
-        if ($this->subscription_expires_at->isPast()) {
-            return 0;
+    public function isCloseToDownloadLimit(): bool
+    {
+        return $this->getTodayDownloadCount() >= 4;
+    }
+
+    public function getDownloadLimitStatus(): array
+    {
+        $used = $this->getTodayDownloadCount();
+        $remaining = $this->getRemainingDownloadsToday();
+        $limit = 5;
+        $progress = $this->getDownloadLimitProgress();
+
+        $status = 'available';
+        $message = "You have {$remaining} download(s) remaining today";
+        $color = 'green';
+
+        if ($remaining <= 0) {
+            $status = 'exhausted';
+            $message = 'Daily download limit reached (5/5). Please try again tomorrow.';
+            $color = 'red';
+        } elseif ($remaining <= 1) {
+            $status = 'warning';
+            $message = "⚠️ You have only {$remaining} download(s) remaining today!";
+            $color = 'orange';
         }
-        return max(0, now()->diffInDays($this->subscription_expires_at, false));
+
+        return compact('used', 'remaining', 'limit', 'progress', 'status', 'message', 'color');
     }
-    
-    // Check 2: User's own subscription in subscriptions table
-    $subscription = $this->subscriptions()
-        ->where('status', 'active')
-        ->where('ends_at', '>', now())
-        ->latest()
-        ->first();
-    
-    if ($subscription && $subscription->ends_at) {
-        if ($subscription->ends_at->isPast()) {
-            return 0;
+
+    public function hasActiveSubscription(): bool
+    {
+        if ($this->subscription_tier && $this->subscription_expires_at) {
+            return $this->subscription_expires_at > now();
         }
-        return max(0, now()->diffInDays($subscription->ends_at, false));
+
+        if ($this->subscriptions()
+            ->where('status', 'active')
+            ->where('ends_at', '>', now())
+            ->exists()) {
+            return true;
+        }
+
+        if ($this->institution && $this->institution->hasActiveSubscription()) {
+            return true;
+        }
+
+        return false;
     }
-    
-    // Check 3: Institution subscription
-    if ($this->institution) {
-        return $this->institution->getSubscriptionDaysLeft();
+
+    public function getSubscriptionDaysLeft(): int
+    {
+        if ($this->subscription_expires_at) {
+            if ($this->subscription_expires_at->isPast()) {
+                return 0;
+            }
+            return max(0, now()->diffInDays($this->subscription_expires_at, false));
+        }
+
+        $subscription = $this->subscriptions()
+            ->where('status', 'active')
+            ->where('ends_at', '>', now())
+            ->latest()
+            ->first();
+
+        if ($subscription && $subscription->ends_at) {
+            if ($subscription->ends_at->isPast()) {
+                return 0;
+            }
+            return max(0, now()->diffInDays($subscription->ends_at, false));
+        }
+
+        if ($this->institution) {
+            return $this->institution->getSubscriptionDaysLeft();
+        }
+
+        return 0;
     }
-    
-    return 0;
-}
 
-/**
- * Get orders placed by this user
- */
-public function orders()
-{
-    return $this->hasMany(Order::class);
-}
-
-/**
- * Get order items for books uploaded by this author
- */
-public function authorOrderItems()
-{
-    return $this->hasManyThrough(
-        OrderItem::class,
-        Book::class,
-        'uploaded_by', // Foreign key on books table
-        'book_id', // Foreign key on order_items table
-        'id', // Local key on users table
-        'id' // Local key on books table
-    );
-}
-
-/**
- * Get orders for books uploaded by this author
- */
-public function authorOrders()
-{
-    $bookIds = $this->books()->pluck('id');
-    return Order::whereHas('items', function($query) use ($bookIds) {
-        $query->whereIn('book_id', $bookIds);
-    });
-}
-
-// Add this relationship
-public function royalties()
-{
-    return $this->hasMany(Royalty::class, 'author_id');
-}
-
-// Add this relationship for withdrawals
-public function withdrawalRequests()
-{
-    return $this->hasMany(WithdrawalRequest::class, 'user_id');
-}
-
-
-
-public function subscriptions()
-{
-    return $this->hasMany(Subscription::class, 'subscribable_id')
-        ->where('subscribable_type', User::class);
-}
-
- public function getSubscriptionStatusColor(): string
-{
-    $daysLeft = $this->getSubscriptionDaysLeft();
-    
-    if ($daysLeft <= 0) {
-        return 'red';
-    } elseif ($daysLeft <= 7) {
-        return 'red';
-    } elseif ($daysLeft <= 30) {
-        return 'yellow';
-    } elseif ($daysLeft <= 60) {
-        return 'orange';
+    public function orders()
+    {
+        return $this->hasMany(Order::class);
     }
-    return 'green';
-}
 
-public function getSubscriptionStatusLabel(): string
-{
-    if (!$this->hasActiveSubscription()) {
-        return ' No Active Subscription';
+    public function authorOrderItems()
+    {
+        return $this->hasManyThrough(
+            OrderItem::class,
+            Book::class,
+            'uploaded_by',
+            'book_id',
+            'id',
+            'id'
+        );
     }
-    
-    $daysLeft = $this->getSubscriptionDaysLeft();
-    
-    if ($daysLeft <= 0) {
-        return '🔴 Expired';
-    } elseif ($daysLeft <= 7) {
-        return "🔴 Expires in {$daysLeft} days";
-    } elseif ($daysLeft <= 30) {
-        return "🟡 Expires in {$daysLeft} days";
-    } elseif ($daysLeft <= 60) {
-        return "🟠 Expires in {$daysLeft} days";
-    }
-    return "✅ Active ({$daysLeft} days left)";
-}
-   public function getPlanLabel(): string
-{
-    // Check 1: User's own subscription_tier
-    if ($this->subscription_tier) {
-        return match($this->subscription_tier) {
-            'basic' => '📘 Basic',
-            'premium' => '📚 Premium',
-            'enterprise' => '🏢 Enterprise',
-            'free' => '🆓 Free',
-            default => '📘 ' . ucfirst($this->subscription_tier),
-        };
-    }
-    
-    // Check 2: User's own subscription in subscriptions table
-    $subscription = $this->subscriptions()
-        ->where('status', 'active')
-        ->where('ends_at', '>', now())
-        ->latest()
-        ->first();
-    
-    if ($subscription) {
-        return $subscription->getPlanLabel();
-    }
-    
-    // Check 3: Institution subscription
-    if ($this->institution && $this->institution->hasActiveSubscription()) {
-        return $this->institution->getPlanLabel();
-    }
-    
-    return '🆓 Free';
-}
 
+    public function authorOrders()
+    {
+        $bookIds = $this->books()->pluck('id');
+        return Order::whereHas('items', function($query) use ($bookIds) {
+            $query->whereIn('book_id', $bookIds);
+        });
+    }
 
-    /**
-     * Check if user can access premium feature.
-     */
+    public function royalties()
+    {
+        return $this->hasMany(Royalty::class, 'author_id');
+    }
+
+    public function withdrawalRequests()
+    {
+        return $this->hasMany(WithdrawalRequest::class, 'user_id');
+    }
+
+    public function subscriptions()
+    {
+        return $this->hasMany(Subscription::class, 'subscribable_id')
+            ->where('subscribable_type', User::class);
+    }
+
+    public function getSubscriptionStatusColor(): string
+    {
+        $daysLeft = $this->getSubscriptionDaysLeft();
+
+        if ($daysLeft <= 0) return 'red';
+        if ($daysLeft <= 7) return 'red';
+        if ($daysLeft <= 30) return 'yellow';
+        if ($daysLeft <= 60) return 'orange';
+        return 'green';
+    }
+
+    public function getSubscriptionStatusLabel(): string
+    {
+        if (!$this->hasActiveSubscription()) {
+            return ' No Active Subscription';
+        }
+
+        $daysLeft = $this->getSubscriptionDaysLeft();
+
+        if ($daysLeft <= 0) return '🔴 Expired';
+        if ($daysLeft <= 7) return "🔴 Expires in {$daysLeft} days";
+        if ($daysLeft <= 30) return "🟡 Expires in {$daysLeft} days";
+        if ($daysLeft <= 60) return "🟠 Expires in {$daysLeft} days";
+        return "✅ Active ({$daysLeft} days left)";
+    }
+
+    public function getPlanLabel(): string
+    {
+        if ($this->subscription_tier) {
+            return match($this->subscription_tier) {
+                'basic' => '📘 Basic',
+                'premium' => '📚 Premium',
+                'enterprise' => '🏢 Enterprise',
+                'free' => '🆓 Free',
+                default => '📘 ' . ucfirst($this->subscription_tier),
+            };
+        }
+
+        $subscription = $this->subscriptions()
+            ->where('status', 'active')
+            ->where('ends_at', '>', now())
+            ->latest()
+            ->first();
+
+        if ($subscription) {
+            return $subscription->getPlanLabel();
+        }
+
+        if ($this->institution && $this->institution->hasActiveSubscription()) {
+            return $this->institution->getPlanLabel();
+        }
+
+        return '🆓 Free';
+    }
+
     public function canAccessPremium(): bool
     {
-        return $this->hasActiveSubscription() && 
+        return $this->hasActiveSubscription() &&
                in_array($this->activeSubscription?->plan, ['premium', 'pro']);
     }
 
-    /**
-     * Check if user can access pro feature.
-     */
     public function canAccessPro(): bool
     {
-        return $this->hasActiveSubscription() && 
+        return $this->hasActiveSubscription() &&
                $this->activeSubscription?->plan === 'pro';
     }
 
-    // ==========================================
-    // BOOK RELATIONSHIPS
-    // ==========================================
-    
- public function books()
-{
-    return $this->belongsToMany(Book::class, 'user_books')
-                ->withPivot('progress_percent', 'current_page', 'status', 'purchased_at')
-                ->withTimestamps();
-}
-    
+    public function books()
+    {
+        return $this->belongsToMany(Book::class, 'user_books')
+            ->withPivot('progress_percent', 'current_page', 'status', 'purchased_at')
+            ->withTimestamps();
+    }
+
     public function purchasedBooks()
     {
         return $this->belongsToMany(Book::class, 'payments', 'user_id', 'payable_id')
-                    ->where('payable_type', Book::class)
-                    ->where('status', 'completed');
+            ->where('payable_type', Book::class)
+            ->where('status', 'completed');
     }
 
-   public function hasPurchasedBook($bookId, $payableType = null): bool
-{
-    $query = $this->payments()
-        ->where('payable_id', $bookId)
-        ->where('status', 'completed');
+    public function hasPurchasedBook($bookId, $payableType = null): bool
+    {
+        $query = $this->payments()
+            ->where('payable_id', $bookId)
+            ->where('status', 'completed');
 
-    if ($payableType) {
-        $query->where('payable_type', $payableType);
-    } else {
-        $query->whereIn('payable_type', [Book::class, BookshopBook::class]);
+        if ($payableType) {
+            $query->where('payable_type', $payableType);
+        } else {
+            $query->whereIn('payable_type', [Book::class, BookshopBook::class]);
+        }
+
+        return $query->exists();
     }
 
-    return $query->exists();
-}
-    
     public function purchaseBookWithWallet($book, $paymentMethod = 'wallet')
     {
         if ($this->hasPurchasedBook($book->id)) {
             return ['success' => false, 'message' => 'You already own this book.'];
         }
-        
+
         if (!$book->is_paid) {
             $this->books()->syncWithoutDetaching([$book->id => ['purchased_at' => now()]]);
             return ['success' => true, 'message' => 'Free book added to your library!'];
         }
-        
+
         if ($this->wallet_balance < $book->price) {
             return [
-                'success' => false, 
+                'success' => false,
                 'message' => 'Insufficient wallet balance',
                 'shortfall' => $book->price - $this->wallet_balance
             ];
         }
-        
+
         $oldBalance = $this->wallet_balance;
         $newBalance = $oldBalance - $book->price;
         $this->wallet_balance = $newBalance;
         $this->save();
-        
+
         $payment = Payment::create([
             'user_id' => $this->id,
             'payable_type' => Book::class,
@@ -1102,14 +986,14 @@ public function getSubscriptionStatusLabel(): string
             'payment_method' => $paymentMethod,
             'transaction_id' => 'PUR_' . time() . '_' . $this->id . '_' . $book->id,
         ]);
-        
+
         $this->books()->syncWithoutDetaching([
             $book->id => [
                 'purchased_at' => now(),
                 'status' => 'want_to_read'
             ]
         ]);
-        
+
         Transaction::create([
             'user_id' => $this->id,
             'type' => 'debit',
@@ -1122,50 +1006,38 @@ public function getSubscriptionStatusLabel(): string
             'payable_type' => Book::class,
             'payable_id' => $book->id,
         ]);
-        
+
         return [
-            'success' => true, 
+            'success' => true,
             'message' => 'Book purchased successfully!',
             'new_balance' => $newBalance
         ];
     }
-    
+
     public function getPurchasedBooks()
     {
         return $this->belongsToMany(Book::class, 'user_books')
-                    ->wherePivotNotNull('purchased_at')
-                    ->withPivot('progress_percent', 'current_page', 'status', 'purchased_at');
+            ->wherePivotNotNull('purchased_at')
+            ->withPivot('progress_percent', 'current_page', 'status', 'purchased_at');
     }
 
+    public function helpfulReviews()
+    {
+        return $this->belongsToMany(Review::class, 'review_helpful', 'user_id', 'review_id')
+            ->withTimestamps();
+    }
 
-    /**
- * Reviews this user found helpful
- */
-public function helpfulReviews()
-{
-    return $this->belongsToMany(Review::class, 'review_helpful', 'user_id', 'review_id')
-                ->withTimestamps();
-}
-
-    // ==========================================
-    // COMMUNITY RELATIONSHIPS
-    // ==========================================
-    
     public function groups()
     {
         return $this->belongsToMany(Group::class, 'group_members')
-                    ->withPivot('role')
-                    ->withTimestamps();
+            ->withPivot('role')
+            ->withTimestamps();
     }
-    
+
     public function messages()
     {
         return $this->hasMany(GroupMessage::class);
     }
-
-    // ==========================================
-    // PAYMENT & CERTIFICATE RELATIONSHIPS
-    // ==========================================
 
     public function payments()
     {
@@ -1179,16 +1051,12 @@ public function helpfulReviews()
 
     public function deposits()
     {
-        return $this->transactions()
-            ->where('type', 'credit')
-            ->where('status', 'completed');
+        return $this->transactions()->where('type', 'credit')->where('status', 'completed');
     }
 
     public function purchases()
     {
-        return $this->transactions()
-            ->where('type', 'debit')
-            ->where('status', 'completed');
+        return $this->transactions()->where('type', 'debit')->where('status', 'completed');
     }
 
     public function pendingWithdrawals()
@@ -1204,175 +1072,100 @@ public function helpfulReviews()
         return $this->hasMany(Certificate::class);
     }
 
-  // ==========================================
-// MARKETPLACE RELATIONSHIPS
-// ==========================================
-    
-public function marketplaceListings()
-{
-    return $this->hasMany(MarketplaceListing::class, 'seller_id');
-}
-// ==========================================
-// MARKETPLACE SELLER METHODS
-// ==========================================
-
-/**
- * Check if user can sell on marketplace
- * User must have author OR bookseller role
- */
-public function canSellOnMarketplace(): bool
-{
-    return $this->hasRole('author') || $this->hasRole('bookseller');
-}
-
-/**
- * Check if user is an approved author
- */
-public function isApprovedAuthor(): bool
-{
-    return $this->hasRole('author') && $this->author_approved_at !== null;
-}
-
-/**
- * Check if user is an approved bookseller
- */
-public function isApprovedBookseller(): bool
-{
-    return $this->hasRole('bookseller') && $this->bookseller_approved_at !== null;
-}
-
-/**
- * Get the user's seller type for display
- */
-public function getSellerType(): ?string
-{
-    $isAuthor = $this->isApprovedAuthor();
-    $isBookseller = $this->isApprovedBookseller();
-    
-    if ($isAuthor && $isBookseller) {
-        return 'Author & Bookseller';
+    public function marketplaceListings()
+    {
+        return $this->hasMany(MarketplaceListing::class, 'seller_id');
     }
-    if ($isAuthor) {
-        return 'Author';
+
+    public function canSellOnMarketplace(): bool
+    {
+        return $this->hasRole('author') || $this->hasRole('bookseller');
     }
-    if ($isBookseller) {
-        return 'Bookseller';
+
+    public function isApprovedAuthor(): bool
+    {
+        return $this->hasRole('author') && $this->author_approved_at !== null;
     }
-    return null;
-}
-/**
- * Check if user has pending application to become author/bookseller
- */
-public function hasPendingApplication($type = null): bool
-{
-    $query = $this->applications()->where('status', 'pending');
-    if ($type) {
-        $query->where('type', $type);
+
+    public function isApprovedBookseller(): bool
+    {
+        return $this->hasRole('bookseller') && $this->bookseller_approved_at !== null;
     }
-    return $query->exists();
-}
 
-/**
- * Get user's active seller role (for permissions)
- */
-public function getSellerRoles(): array
-{
-    $roles = [];
-    if ($this->isApprovedAuthor()) {
-        $roles[] = 'author';
+    public function getSellerType(): ?string
+    {
+        $isAuthor = $this->isApprovedAuthor();
+        $isBookseller = $this->isApprovedBookseller();
+
+        if ($isAuthor && $isBookseller) return 'Author & Bookseller';
+        if ($isAuthor) return 'Author';
+        if ($isBookseller) return 'Bookseller';
+        return null;
     }
-    if ($this->isApprovedBookseller()) {
-        $roles[] = 'bookseller';
+
+    public function hasPendingApplication($type = null): bool
+    {
+        $query = $this->applications()->where('status', 'pending');
+        if ($type) $query->where('type', $type);
+        return $query->exists();
     }
-    return $roles;
-}
 
-/**
- * Get seller dashboard stats
- */
-public function getSellerStats(): array
-{
-    $listings = $this->marketplaceListings();
-    
-    return [
-        'total_listings' => $listings->count(),
-        'pending_listings' => $listings->where('status', 'pending')->count(),
-        'approved_listings' => $listings->where('status', 'approved')->count(),
-        'total_sales' => $this->marketplaceOrders()->count(),
-        'total_earnings' => $this->marketplaceOrders()->sum('seller_earnings'),
-        'pending_orders' => $this->marketplaceOrders()->where('status', 'pending')->count(),
-    ];
-}
+    public function getSellerRoles(): array
+    {
+        $roles = [];
+        if ($this->isApprovedAuthor()) $roles[] = 'author';
+        if ($this->isApprovedBookseller()) $roles[] = 'bookseller';
+        return $roles;
+    }
 
-// ==========================================
-// MARKETPLACE ORDER RELATIONSHIPS - ADD THIS
-// ==========================================
+    public function getSellerStats(): array
+    {
+        $listings = $this->marketplaceListings();
 
-/**
- * Orders where user is the seller
- */
-public function marketplaceOrders()
-{
-    return $this->hasMany(MarketplaceOrder::class, 'seller_id');
-}
+        return [
+            'total_listings' => $listings->count(),
+            'pending_listings' => $listings->where('status', 'pending')->count(),
+            'approved_listings' => $listings->where('status', 'approved')->count(),
+            'total_sales' => $this->marketplaceOrders()->count(),
+            'total_earnings' => $this->marketplaceOrders()->sum('seller_earnings'),
+            'pending_orders' => $this->marketplaceOrders()->where('status', 'pending')->count(),
+        ];
+    }
 
-/**
- * Orders where user is the buyer
- */
-public function marketplacePurchases()
-{
-    return $this->hasMany(MarketplaceOrder::class, 'buyer_id');
-}
+    public function marketplaceOrders()
+    {
+        return $this->hasMany(MarketplaceOrder::class, 'seller_id');
+    }
 
-/**
- * Get seller earnings total
- */
-public function getTotalSellerEarningsAttribute(): float
-{
-    return $this->marketplaceOrders()
-        ->where('status', 'completed')
-        ->sum('seller_earnings');
-}
+    public function marketplacePurchases()
+    {
+        return $this->hasMany(MarketplaceOrder::class, 'buyer_id');
+    }
 
-/**
- * Get pending seller orders count
- */
-public function getPendingSellerOrdersAttribute(): int
-{
-    return $this->marketplaceOrders()
-        ->where('status', 'pending')
-        ->count();
-}
-    // ==========================================
-    // AI CHAT RELATIONSHIPS
-    // ==========================================
-    
+    public function getTotalSellerEarningsAttribute(): float
+    {
+        return $this->marketplaceOrders()->where('status', 'completed')->sum('seller_earnings');
+    }
+
+    public function getPendingSellerOrdersAttribute(): int
+    {
+        return $this->marketplaceOrders()->where('status', 'pending')->count();
+    }
+
     public function aiChats()
     {
         return $this->hasMany(AiChat::class);
     }
 
-    // ==========================================
-    // QUIZ RELATIONSHIPS
-    // ==========================================
-    
     public function quizAttempts()
     {
         return $this->hasMany(QuizAttempt::class);
     }
 
-    // ==========================================
-    // BOOKMARK RELATIONSHIPS
-    // ==========================================
-    
     public function bookmarks()
     {
         return $this->hasMany(Bookmark::class);
     }
-
-    // ==========================================
-    // XP, LEVEL & STREAK METHODS
-    // ==========================================
 
     public function getCombinedScoreAttribute()
     {
@@ -1380,26 +1173,26 @@ public function getPendingSellerOrdersAttribute(): int
         $quizAvg = $this->quizAttempts()->avg('percentage') ?? 0;
         $streakScore = $this->streak_days;
         $booksRead = $this->books()->wherePivot('status', 'completed')->count() * 5;
-        
+
         return round($certificateScore + $quizAvg + $streakScore + $booksRead);
     }
 
     public function updateStreak()
     {
         $lastActive = $this->last_active_at;
-        
+
         if (!$lastActive) {
             $this->streak_days = 1;
         } else {
             $daysDiff = now()->diffInDays($lastActive);
-            
+
             if ($daysDiff == 1) {
                 $this->streak_days++;
             } elseif ($daysDiff > 1) {
                 $this->streak_days = 1;
             }
         }
-        
+
         $this->last_active_at = now();
         $this->save();
         $this->updateLevel();
@@ -1408,17 +1201,12 @@ public function getPendingSellerOrdersAttribute(): int
     public function updateLevel()
     {
         $newLevel = 1;
-        
-        if ($this->xp_points >= 1000) {
-            $newLevel = 5;
-        } elseif ($this->xp_points >= 600) {
-            $newLevel = 4;
-        } elseif ($this->xp_points >= 300) {
-            $newLevel = 3;
-        } elseif ($this->xp_points >= 100) {
-            $newLevel = 2;
-        }
-        
+
+        if ($this->xp_points >= 1000) $newLevel = 5;
+        elseif ($this->xp_points >= 600) $newLevel = 4;
+        elseif ($this->xp_points >= 300) $newLevel = 3;
+        elseif ($this->xp_points >= 100) $newLevel = 2;
+
         if ($this->level != $newLevel) {
             $this->level = $newLevel;
             $this->save();
@@ -1430,7 +1218,7 @@ public function getPendingSellerOrdersAttribute(): int
         $this->xp_points += $points;
         $this->save();
         $this->updateLevel();
-        
+
         return $this->xp_points;
     }
 
@@ -1438,34 +1226,30 @@ public function getPendingSellerOrdersAttribute(): int
     {
         $levelThresholds = [0, 100, 300, 600, 1000];
         $currentLevel = $this->level;
-        
+
         $currentMin = $levelThresholds[$currentLevel - 1] ?? 0;
         $currentMax = $levelThresholds[$currentLevel] ?? 1000;
-        
+
         $xpInLevel = $this->xp_points - $currentMin;
         $xpNeeded = $currentMax - $currentMin;
-        
+
         if ($xpNeeded <= 0) return 100;
-        
+
         return min(100, round(($xpInLevel / $xpNeeded) * 100));
     }
 
     public function getNextLevelXpNeededAttribute()
     {
         $levelThresholds = [0, 100, 300, 600, 1000];
-        
+
         if ($this->level >= 5) {
             $nextLevelXp = 1000 + (($this->level - 4) * 500);
             return $nextLevelXp - $this->xp_points;
         }
-        
+
         return $levelThresholds[$this->level] - $this->xp_points;
     }
 
-    // ==========================================
-    // RATINGS & REVIEWS RELATIONSHIPS
-    // ==========================================
-    
     public function ratings()
     {
         return $this->hasMany(Rating::class);
@@ -1476,84 +1260,69 @@ public function getPendingSellerOrdersAttribute(): int
         return $this->hasMany(Review::class);
     }
 
-    // ==========================================
-    // RATINGS & REVIEWS METHODS
-    // ==========================================
-    
     public function ratingForBook($bookId)
     {
         return $this->ratings()->where('book_id', $bookId)->value('rating');
     }
-    
+
     public function hasRatedBook($bookId)
     {
         return $this->ratings()->where('book_id', $bookId)->exists();
     }
-    
+
     public function hasReviewedBook($bookId)
     {
         return $this->reviews()->where('book_id', $bookId)->exists();
     }
-    
+
     public function getReviewForBook($bookId)
     {
         return $this->reviews()->where('book_id', $bookId)->first();
     }
 
-    // ==========================================
-    // WALLET METHODS
-    // ==========================================
-    
     public function getWalletBalanceAttribute($value)
     {
         return floatval($value ?? 0);
     }
-    
+
     public function incrementWallet($amount)
     {
         $current = floatval($this->getAttribute('wallet_balance') ?? 0);
         $newBalance = $current + floatval($amount);
-        
+
         $this->update(['wallet_balance' => $newBalance]);
-        
+
         return $this->fresh()->wallet_balance;
     }
-    
+
     public function decrementWallet($amount)
     {
         $current = floatval($this->getAttribute('wallet_balance') ?? 0);
-        
+
         if ($current >= floatval($amount)) {
             $newBalance = $current - floatval($amount);
             $this->update(['wallet_balance' => $newBalance]);
             return true;
         }
-        
+
         return false;
     }
 
-    // ==========================================
-    // PROFILE HELPER METHODS
-    // ==========================================
-    
     public function getAvatarUrlAttribute()
     {
         if ($this->avatar) {
             return Storage::url($this->avatar);
         }
-        
+
         $name = urlencode($this->full_name);
         return "https://ui-avatars.com/api/?background=6366f1&color=fff&name={$name}";
     }
-    
+
     public function getCoverPhotoUrlAttribute()
     {
-        if ($this->cover_photo) {
-            return Storage::url($this->cover_photo);
-        }
-        return null;
+        return $this->cover_photo ? Storage::url($this->cover_photo) : null;
     }
-    
+
     public function getSocialLinksAttribute(): array
     {
         return [
@@ -1565,27 +1334,25 @@ public function getPendingSellerOrdersAttribute(): int
             'website' => $this->website_url,
         ];
     }
-    
+
     public function getJoinedDateAttribute()
     {
         return $this->created_at->format('F Y');
     }
-    
+
     public function getTotalBooksReadAttribute()
     {
         return $this->books()->wherePivot('status', 'completed')->count();
     }
 
- public function hasReachedDailyDownloadLimit(): bool
-{
-    $todayCount = DownloadLog::where('user_id', $this->id)
-        ->whereDate('downloaded_at', today())
-        ->count();
-    return $todayCount >= 5;
-}
-    /**
-     * Get remaining downloads for today
-     */
+    public function hasReachedDailyDownloadLimit(): bool
+    {
+        $todayCount = DownloadLog::where('user_id', $this->id)
+            ->whereDate('downloaded_at', today())
+            ->count();
+        return $todayCount >= 5;
+    }
+
     public function remainingDownloadsToday(): int
     {
         $todayCount = DownloadLog::where('user_id', $this->id)
@@ -1595,91 +1362,79 @@ public function getPendingSellerOrdersAttribute(): int
         return max(0, 5 - $todayCount);
     }
 
-    /**
-     * Log a download
-     */
- public function logDownload($book): void
-{
-    DownloadLog::create([
-        'user_id' => $this->id,
-        'book_id' => $book->id,
-        'downloaded_at' => now(),
-    ]);
-}
+    public function logDownload($book): void
+    {
+        DownloadLog::create([
+            'user_id' => $this->id,
+            'book_id' => $book->id,
+            'downloaded_at' => now(),
+        ]);
+    }
 
-    // ==========================================
-    // STATISTICS METHODS
-    // ==========================================
-    
     public function getTotalQuizzesTakenAttribute()
     {
         return $this->quizAttempts()->count();
     }
-    
+
     public function getTotalQuizzesPassedAttribute()
     {
         return $this->quizAttempts()->where('passed', true)->count();
     }
-    
+
     public function getAverageQuizScoreAttribute()
     {
         return round($this->quizAttempts()->avg('percentage') ?? 0, 1);
     }
-    
+
     public function getTotalCertificatesAttribute()
     {
         return $this->certificates()->count();
     }
-    
+
     public function getFullNameAttribute($value)
     {
         return ucwords($value);
     }
 
-    // ==========================================
-    // REFERRAL METHODS
-    // ==========================================
-    
-    
     public function referredBy()
     {
         return $this->belongsTo(User::class, 'referred_by');
     }
-    
+
     public function referredUsers()
     {
         return $this->hasMany(User::class, 'referred_by');
     }
-    
+
     public static function generateReferralCode()
     {
         do {
             $code = strtoupper(substr(md5(uniqid()), 0, 8));
         } while (User::where('referral_code', $code)->exists());
-        
+
         return $code;
     }
-    
+
     public function getReferralLinkAttribute()
     {
         return url('/register?ref=' . $this->referral_code);
     }
-    
+
     public function getTotalReferralsAttribute()
     {
         return $this->referrals()->count();
     }
-    
+
     public function getCompletedReferralsAttribute()
     {
         return $this->referrals()->where('status', 'completed')->count();
     }
-    
+
     public function getPendingReferralsAttribute()
     {
         return $this->referrals()->where('status', 'pending')->count();
     }
-    
+
     public function getReferralEarningsAttribute($value)
     {
         return floatval($value ?? 0);

@@ -32,7 +32,7 @@ class SendInstitutionCreationNotification implements ShouldQueue
     {
         $creationRequest = $event->creationRequest;
         
-        // ✅ Notify superadmins using Spatie role
+        // Notify superadmins using Spatie role
         $superadmins = User::role('super_admin')->get();
         
         foreach ($superadmins as $superadmin) {
@@ -62,7 +62,7 @@ class SendInstitutionCreationNotification implements ShouldQueue
             'institution_name' => $institution->name,
         ]));
         
-        // ✅ Notify superadmins using Spatie role
+        // Notify superadmins using Spatie role
         $superadmins = User::role('super_admin')->get();
         
         foreach ($superadmins as $superadmin) {

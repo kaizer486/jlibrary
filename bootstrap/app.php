@@ -34,7 +34,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // (uncomment one at a time and test)
         // 'institution.member' => \App\Http\Middleware\InstitutionMemberMiddleware::class,
         // 'institution.admin'  => \App\Http\Middleware\InstitutionAdminMiddleware::class,
-        // 'media_team'         => \App\Http\Middleware\MediaTeamMiddleware::class,
+        // 'media_team'         => \App\Http\Middleware\MediaTaeamMiddleware::class,
         // 'can.sell'           => \App\Http\Middleware\CanSellOnMarketplace::class,
         // 'subscription'       => \App\Http\Middleware\SubscriptionMiddleware::class,
 
