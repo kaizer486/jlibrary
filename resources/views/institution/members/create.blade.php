@@ -21,12 +21,14 @@
 
     <div style="background: rgba(255,255,255,0.85); backdrop-filter: blur(16px); border: 1px solid rgba(91, 33, 182, 0.12); border-radius: 1rem; box-shadow: 0 8px 32px rgba(0,0,0,0.06); overflow: hidden;">
 
-        <!-- Header -->
         <div style="padding: 1rem 1.5rem; border-bottom: 1px solid rgba(91, 33, 182, 0.08); background: rgba(91, 33, 182, 0.04);">
             <h3 style="font-size: 1.125rem; font-weight: 700; color: #1a1a2e; display: flex; align-items: center; gap: 0.5rem; margin: 0;">
                 <i class="ti ti-user-plus" style="color: #5b21b6;"></i>
                 Add New Member to {{ $institution->name }}
             </h3>
+            <p style="color: #6b7280; font-size: 0.8rem; margin: 0.35rem 0 0 0;">
+                Institution code: <strong style="font-family: monospace; color: #5b21b6;">{{ $institution->institution_code }}</strong>
+            </p>
         </div>
 
         <form method="POST" action="{{ route('institution.members.store') }}" style="padding: 1.5rem;">
@@ -34,63 +36,28 @@
 
             <div style="display: flex; flex-direction: column; gap: 1.25rem;">
 
-                <!-- FULL NAME -->
-                <div style="background: white; border: 1px solid rgba(91, 33, 182, 0.12); border-radius: 0.75rem; overflow: hidden;">
-                    <div style="padding: 0.6rem 1.25rem; background: rgba(91, 33, 182, 0.04); border-bottom: 1px solid rgba(91, 33, 182, 0.08);">
-                        <span style="color: #1a1a2e; font-weight: 600; font-size: 0.9rem; display: flex; align-items: center; gap: 0.4rem;">
-                            <i class="ti ti-user" style="color: #5b21b6;"></i> Personal Information
-                        </span>
-                    </div>
-
-                    <div style="padding: 1.25rem;">
-                        <label style="display: block; font-size: 0.85rem; font-weight: 600; color: #1a1a2e; margin-bottom: 0.4rem;">Full Name</label>
-                        <input type="text" name="full_name" value="{{ old('full_name') }}" required
-                               style="width: 100%; padding: 0.7rem 1rem; background: #faf8f5; border: 1px solid #e2e0db; border-radius: 0.5rem; color: #1a1a2e; transition: all 0.2s; outline: none; font-size: 0.875rem;" placeholder="Enter full name">
-                        @error('full_name')
-                            <p style="color: #dc2626; font-size: 0.75rem; margin-top: 0.25rem;">{{ $message }}</p>
-                        @enderror
-                    </div>
-                </div>
-
-                <!-- EMAIL -->
-                <div style="background: white; border: 1px solid rgba(219, 87, 10, 0.12); border-radius: 0.75rem; overflow: hidden;">
-                    <div style="padding: 0.6rem 1.25rem; background: rgba(219, 87, 10, 0.04); border-bottom: 1px solid rgba(219, 87, 10, 0.08);">
-                        <span style="color: #1a1a2e; font-weight: 600; font-size: 0.9rem; display: flex; align-items: center; gap: 0.4rem;">
-                            <i class="ti ti-mail" style="color: #db570a;"></i> Contact Details
-                        </span>
-                    </div>
-
-                    <div style="padding: 1.25rem;">
-                        <label style="display: block; font-size: 0.85rem; font-weight: 600; color: #1a1a2e; margin-bottom: 0.4rem;">Email Address</label>
-                        <input type="email" name="email" value="{{ old('email') }}" required
-                               style="width: 100%; padding: 0.7rem 1rem; background: #faf8f5; border: 1px solid #e2e0db; border-radius: 0.5rem; color: #1a1a2e; transition: all 0.2s; outline: none; font-size: 0.875rem;" placeholder="Enter email address">
-                        @error('email')
-                            <p style="color: #dc2626; font-size: 0.75rem; margin-top: 0.25rem;">{{ $message }}</p>
-                        @enderror
-                    </div>
-                </div>
-
-                <!-- ROLE -->
-                <div style="background: white; border: 1px solid rgba(6, 95, 70, 0.12); border-radius: 0.75rem; overflow: hidden;">
-                    <div style="padding: 0.6rem 1.25rem; background: rgba(6, 95, 70, 0.04); border-bottom: 1px solid rgba(6, 95, 70, 0.08);">
-                        <span style="color: #1a1a2e; font-weight: 600; font-size: 0.9rem; display: flex; align-items: center; gap: 0.4rem;">
-                            <i class="ti ti-shield" style="color: #065f46;"></i> Access Level
+                {{-- STEP 1: ROLE (first — determines what fields appear below) --}}
+                <div style="background: white; border: 2px solid rgba(6, 95, 70, 0.2); border-radius: 0.75rem; overflow: hidden;">
+                    <div style="padding: 0.6rem 1.25rem; background: rgba(6, 95, 70, 0.06); border-bottom: 1px solid rgba(6, 95, 70, 0.1);">
+                        <span style="color: #1a1a2e; font-weight: 700; font-size: 0.9rem; display: flex; align-items: center; gap: 0.4rem;">
+                            <i class="ti ti-shield" style="color: #065f46;"></i> Choose the Role
                         </span>
                     </div>
 
                     <div style="padding: 1.25rem;">
                         <label style="display: block; font-size: 0.85rem; font-weight: 600; color: #1a1a2e; margin-bottom: 0.4rem;">Role</label>
-                        <select name="role" style="width: 100%; padding: 0.7rem 2.5rem 0.7rem 1rem; background: #faf8f5; border: 1px solid #e2e0db; border-radius: 0.5rem; color: #1a1a2e; transition: all 0.2s; outline: none; font-size: 0.875rem; appearance: none; background-image: url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%236b7280' d='M6 8L1 3h10z'/%3E%3C/svg%3E\"); background-repeat: no-repeat; background-position: right 1rem center; cursor: pointer;">
+                        <select name="role" id="create_role" style="width: 100%; padding: 0.7rem 2.5rem 0.7rem 1rem; background: #faf8f5; border: 1px solid #e2e0db; border-radius: 0.5rem; color: #1a1a2e; transition: all 0.2s; outline: none; font-size: 0.875rem; appearance: none; background-image: url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%236b7280' d='M6 8L1 3h10z'/%3E%3C/svg%3E\"); background-repeat: no-repeat; background-position: right 1rem center; cursor: pointer;">
                             @forelse($assignableRoles as $role)
                                 @php
                                     $roleLabel = match($role) {
                                         'institution_admin' => 'Institution Admin',
                                         'librarian' => 'Librarian',
-                                        'user' => 'Member',
+                                        'instructor' => 'Instructor',
+                                        'user' => 'Member (Student)',
                                         default => ucfirst($role),
                                     };
                                 @endphp
-                                <option value="{{ $role }}" {{ old('role') == $role ? 'selected' : '' }}>{{ $roleLabel }}</option>
+                                <option value="{{ $role }}" {{ old('role', 'user') == $role ? 'selected' : '' }}>{{ $roleLabel }}</option>
                             @empty
                                 <option value="" disabled>No assignable roles — contact your institution owner.</option>
                             @endforelse
@@ -107,15 +74,98 @@
                     </div>
                 </div>
 
-                <!-- INFO CARD -->
+                {{-- STEP 2: BASIC INFO --}}
+                <div style="background: white; border: 1px solid rgba(91, 33, 182, 0.12); border-radius: 0.75rem; overflow: hidden;">
+                    <div style="padding: 0.6rem 1.25rem; background: rgba(91, 33, 182, 0.04); border-bottom: 1px solid rgba(91, 33, 182, 0.08);">
+                        <span style="color: #1a1a2e; font-weight: 600; font-size: 0.9rem; display: flex; align-items: center; gap: 0.4rem;">
+                            <i class="ti ti-user" style="color: #5b21b6;"></i>Personal Information
+                        </span>
+                    </div>
+
+                    <div style="padding: 1.25rem; display: flex; flex-direction: column; gap: 1rem;">
+                        <div>
+                            <label style="display: block; font-size: 0.85rem; font-weight: 600; color: #1a1a2e; margin-bottom: 0.4rem;">Full Name</label>
+                            <input type="text" name="full_name" value="{{ old('full_name') }}" required
+                                   style="width: 100%; padding: 0.7rem 1rem; background: #faf8f5; border: 1px solid #e2e0db; border-radius: 0.5rem; color: #1a1a2e; transition: all 0.2s; outline: none; font-size: 0.875rem;" placeholder="e.g. Baraka Samwel">
+                            <p style="color: #9ca3af; font-size: 0.7rem; margin-top: 0.35rem;">
+                                Login will be <code style="background: #f3f4f6; padding: 0.1rem 0.3rem; border-radius: 0.25rem;">{{ $institution->institution_code }}/firstname/lastname</code>
+                            </p>
+                            @error('full_name')
+                                <p style="color: #dc2626; font-size: 0.75rem; margin-top: 0.25rem;">{{ $message }}</p>
+                            @enderror
+                        </div>
+
+                        <div>
+                            <label style="display: block; font-size: 0.85rem; font-weight: 600; color: #1a1a2e; margin-bottom: 0.4rem;">
+                                Email Address <span style="color: #9ca3af; font-weight: 400;">(optional)</span>
+                            </label>
+                            <input type="email" name="email" value="{{ old('email') }}"
+                                   style="width: 100%; padding: 0.7rem 1rem; background: #faf8f5; border: 1px solid #e2e0db; border-radius: 0.5rem; color: #1a1a2e; outline: none; font-size: 0.875rem;"
+                                   placeholder="Leave blank if no email">
+                            <p style="color: #9ca3af; font-size: 0.7rem; margin-top: 0.35rem;">
+                                If blank, a placeholder is generated. Student logs in with institution code instead.
+                            </p>
+                            @error('email')
+                                <p style="color: #dc2626; font-size: 0.75rem; margin-top: 0.25rem;">{{ $message }}</p>
+                            @enderror
+                        </div>
+                    </div>
+                </div>
+
+                {{-- STEP 3a: CLASS/LEVEL (students only) --}}
+                <div id="create_class_level_wrap" style="display: none; background: white; border: 1px solid rgba(219, 87, 10, 0.15); border-radius: 0.75rem; overflow: hidden;">
+                    <div style="padding: 0.6rem 1.25rem; background: rgba(219, 87, 10, 0.04); border-bottom: 1px solid rgba(219, 87, 10, 0.08);">
+                        <span style="color: #1a1a2e; font-weight: 600; font-size: 0.9rem; display: flex; align-items: center; gap: 0.4rem;">
+                            <i class="ti ti-school" style="color: #db570a;"></i> Student Details
+                        </span>
+                    </div>
+
+                    <div style="padding: 1.25rem;">
+                        <label style="display: block; font-size: 0.85rem; font-weight: 600; color: #1a1a2e; margin-bottom: 0.4rem;">
+                            Class / Level <span style="color: #dc2626;">*</span>
+                        </label>
+                        <input type="text" name="class_level" id="create_class_level" value="{{ old('class_level') }}"
+                               style="width: 100%; padding: 0.7rem 1rem; background: #faf8f5; border: 1px solid #e2e0db; border-radius: 0.5rem; color: #1a1a2e; outline: none; font-size: 0.875rem;"
+                               placeholder="e.g. Form 1, Year 2, Grade 5">
+                        @error('class_level')
+                            <p style="color: #dc2626; font-size: 0.75rem; margin-top: 0.25rem;">{{ $message }}</p>
+                        @enderror
+                    </div>
+                </div>
+
+                {{-- STEP 3b: POSITION (instructors only) --}}
+                <div id="create_position_wrap" style="display: none; background: white; border: 1px solid rgba(6, 95, 70, 0.15); border-radius: 0.75rem; overflow: hidden;">
+                    <div style="padding: 0.6rem 1.25rem; background: rgba(6, 95, 70, 0.04); border-bottom: 1px solid rgba(6, 95, 70, 0.08);">
+                        <span style="color: #1a1a2e; font-weight: 600; font-size: 0.9rem; display: flex; align-items: center; gap: 0.4rem;">
+                            <i class="ti ti-briefcase" style="color: #065f46;"></i> Instructor Details
+                        </span>
+                    </div>
+
+                    <div style="padding: 1.25rem;">
+                        <label style="display: block; font-size: 0.85rem; font-weight: 600; color: #1a1a2e; margin-bottom: 0.4rem;">Position</label>
+                        <select name="position" id="create_position" style="width: 100%; padding: 0.7rem 1rem; background: #faf8f5; border: 1px solid #e2e0db; border-radius: 0.5rem; color: #1a1a2e; transition: all 0.2s; outline: none; font-size: 0.875rem;">
+                            <option value="">—</option>
+                            <option value="teacher" {{ old('position') == 'teacher' ? 'selected' : '' }}>Teacher</option>
+                            <option value="lecturer" {{ old('position') == 'lecturer' ? 'selected' : '' }}>Lecturer</option>
+                            <option value="professor" {{ old('position') == 'professor' ? 'selected' : '' }}>Professor</option>
+                        </select>
+                        @error('position')
+                            <p style="color: #dc2626; font-size: 0.75rem; margin-top: 0.25rem;">{{ $message }}</p>
+                        @enderror
+                    </div>
+                </div>
+
+                {{-- INFO --}}
                 <div style="background: rgba(91, 33, 182, 0.04); border: 1px solid rgba(91, 33, 182, 0.08); border-radius: 0.75rem; padding: 1rem;">
-                    <p style="color: #6b7280; font-size: 0.875rem; margin: 0; display: flex; align-items: center; gap: 0.5rem;">
-                        <i class="ti ti-info-circle" style="color: #5b21b6;"></i>
-                        A temporary password will be generated and sent to the member's email address.
+                    <p style="color: #6b7280; font-size: 0.875rem; margin: 0; display: flex; align-items: flex-start; gap: 0.5rem;">
+                        <i class="ti ti-info-circle" style="color: #5b21b6; flex-shrink: 0; margin-top: 0.1rem;"></i>
+                        <span>
+                            A temporary password will be generated. If an email is provided, it will be emailed to them. Otherwise, you'll see the credentials on the next page — print or save them.
+                        </span>
                     </p>
                 </div>
 
-                <!-- FORM ACTIONS -->
+                {{-- ACTIONS --}}
                 <div style="display: flex; gap: 1rem; padding-top: 0.5rem; border-top: 1px solid #e2e0db;">
                     <button type="submit" style="flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; padding: 0.8rem 2rem; background: #db570a; color: white; border: none; border-radius: 0.5rem; font-weight: 600; font-size: 0.95rem; transition: all 0.2s; cursor: pointer;">
                         <i class="ti ti-device-floppy"></i> Add Member
@@ -152,8 +202,8 @@
         background: white !important;
         color: #1a1a2e !important;
     }
-    div[style*="background: white; border: 1px solid"] { transition: all 0.2s ease; }
-    div[style*="background: white; border: 1px solid"]:hover {
+    div[style*="background: white; border"] { transition: all 0.2s ease; }
+    div[style*="background: white; border"]:hover {
         box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
     }
     @media (max-width: 768px) {
@@ -165,5 +215,36 @@
         }
     }
 </style>
+
+<script>
+    const roleSelect = document.getElementById('create_role');
+    const classWrap = document.getElementById('create_class_level_wrap');
+    const classInput = document.getElementById('create_class_level');
+    const posWrap = document.getElementById('create_position_wrap');
+
+    function toggleByRole() {
+        if (!roleSelect) return;
+        const role = roleSelect.value;
+
+        const isStudent = role === 'user';
+        const isInstructor = role === 'instructor';
+
+        // Class/Level: only for students
+        if (classWrap) {
+            classWrap.style.display = isStudent ? 'block' : 'none';
+            if (classInput) classInput.required = isStudent;
+        }
+
+        // Position: only for instructors
+        if (posWrap) {
+            posWrap.style.display = isInstructor ? 'block' : 'none';
+        }
+    }
+
+    if (roleSelect) {
+        roleSelect.addEventListener('change', toggleByRole);
+        toggleByRole(); // run once on page load
+    }
+</script>
 
 @endsection

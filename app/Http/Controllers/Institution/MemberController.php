@@ -45,29 +45,34 @@ class MemberController extends Controller
                   ->orWhere('email', 'LIKE', "%{$search}%");
             });
         }
-if ($request->filled('role') && $request->role !== 'all') {
-    $query->whereHas('institutions', function ($q) use ($institution, $request) {
-        $q->where('institutions.id', $institution->id)
-          ->where('institution_members.role', $request->role);
-    });
-}
+
+        if ($request->filled('role') && $request->role !== 'all') {
+            $query->whereHas('institutions', function ($q) use ($institution, $request) {
+                $q->where('institutions.id', $institution->id)
+                  ->where('institution_members.role', $request->role);
+            });
+        }
 
         $members = $query->latest()->paginate($request->per_page ?? 15)
             ->appends($request->query());
 
-       $stats = [
-    'total' => DB::table('institution_members')
-        ->where('institution_id', $institution->id)
-        ->count(),
-    'admins' => DB::table('institution_members')
-        ->where('institution_id', $institution->id)
-        ->where('role', 'institution_admin')
-        ->count(),
-    'librarians' => DB::table('institution_members')
-        ->where('institution_id', $institution->id)
-        ->where('role', 'librarian')
-        ->count(),
-];
+        $stats = [
+            'total' => DB::table('institution_members')
+                ->where('institution_id', $institution->id)
+                ->count(),
+            'admins' => DB::table('institution_members')
+                ->where('institution_id', $institution->id)
+                ->where('role', 'institution_admin')
+                ->count(),
+            'librarians' => DB::table('institution_members')
+                ->where('institution_id', $institution->id)
+                ->where('role', 'librarian')
+                ->count(),
+            'instructors' => DB::table('institution_members')
+                ->where('institution_id', $institution->id)
+                ->where('role', 'instructor')
+                ->count(),
+        ];
 
         return view('institution.members.index', compact('members', 'institution', 'stats'));
     }
@@ -84,9 +89,10 @@ if ($request->filled('role') && $request->role !== 'all') {
         $allMembers = User::where('institution_id', $institution->id)
             ->whereNull('deleted_at')
             ->get();
-$groupedMembers = $allMembers->groupBy(function ($user) use ($institution) {
-    return $user->roleInInstitution($institution->id) ?? 'user';
-});
+
+        $groupedMembers = $allMembers->groupBy(function ($user) use ($institution) {
+            return $user->roleInInstitution($institution->id) ?? 'user';
+        });
 
         $roleLabels = [
             'librarian' => '📚 Librarians',
@@ -146,62 +152,56 @@ $groupedMembers = $allMembers->groupBy(function ($user) use ($institution) {
         return view('institution.members.create', compact('institution', 'assignableRoles'));
     }
 
-    public function store(Request $request)
+        public function store(Request $request, \App\Services\InstitutionEnrollmentService $enrollment)
     {
         $institution = $this->getAuthInstitution();
-
         $this->authorize('create', User::class);
 
         $request->validate([
             'full_name' => 'required|string|max:255',
-            'email' => 'required|email|unique:users,email',
+            'email' => 'nullable|email|unique:users,email',
             'role' => 'required|in:' . implode(',', self::ASSIGNABLE_ROLES),
+            'position' => 'nullable|in:teacher,lecturer,professor',
+            'class_level' => 'required_unless:role,institution_admin,librarian|string|max:50',
         ]);
 
         $actor = auth()->user();
 
         if (!$actor->canAssignRole(null, $request->role)) {
-            return redirect()->back()
-                ->withInput()
+            return back()->withInput()
                 ->with('error', 'You do not have permission to assign the ' . $request->role . ' role.');
         }
 
-        $password = Str::random(10);
+        [$status, $reason, $user, $tempPassword] = $enrollment->enrollOne(
+            $institution,
+            $request->full_name,
+            $request->email ?: null,
+            $request->role,
+            $request->position,
+            $request->class_level
+        );
 
-        $user = User::create([
-            'full_name' => $request->full_name,
-            'email' => $request->email,
-            'password' => Hash::make($password),
-            'role' => $request->role,
-            'institution_id' => $institution->id,
-            'wallet_balance' => 0,
-            'referral_code' => User::generateReferralCode(),
-        ]);
-
-             // Pivot role uses the canonical vocabulary (user|instructor|librarian|institution_admin)
-        $user->institutions()->syncWithoutDetaching([
-            $institution->id => [
-                'role' => $request->role,
-                'status' => 'active',
-                'joined_at' => now(),
-            ],
-        ]);
-
-        $user->update([
-            'institution_id' => $institution->id,
-            'is_institution_admin' => $request->role === 'institution_admin',
-        ]);
-
-        $user->assignRole($request->role);
-
-        try {
-            \Mail::to($user->email)->send(new \App\Mail\WelcomeMember($user, $password));
-        } catch (\Exception $e) {
-            \Log::error('Failed to send welcome email to ' . $user->email . ': ' . $e->getMessage());
+        if ($status !== 'created') {
+            return back()->withInput()->with('error', $reason);
         }
 
+        // Build flash data so admin can see/copy credentials
+              $creds = [
+            'name' => $user->full_name,
+            'login' => $user->loginIdentity(),
+            'password' => $tempPassword,
+            'email' => $user->email_is_placeholder ? null : $user->email,
+        ];
+
         return redirect()->route('institution.members.index')
-            ->with('success', 'Member added successfully! A welcome email with login credentials has been sent.');
+            ->with('success', $user->email_is_placeholder
+                ? 'Member created. Copy the login credentials below and share with them.'
+                : 'Member added successfully! A welcome email has been sent.')
+            ->with('new_member_credentials', $creds)
+            ->with('new_member_print_url', route('institution.enrollment.print-single', [
+                'user' => $user->id,
+                'password' => $tempPassword,
+            ]));
     }
 
     // ==========================================
@@ -233,6 +233,7 @@ $groupedMembers = $allMembers->groupBy(function ($user) use ($institution) {
                     'full_name' => $member->full_name,
                     'email' => $member->email,
                     'role' => $member->roleInInstitution($institution->id) ?? 'user',
+                    'position' => $member->position,
                 ]
             ]);
         }
@@ -259,11 +260,13 @@ $groupedMembers = $allMembers->groupBy(function ($user) use ($institution) {
 
         return response()->json([
             'success' => true,
-            'member' => [
+                    'member' => [
                 'id' => $member->id,
                 'full_name' => $member->full_name,
-                'email' => $member->email,
+                'email' => $member->email_is_placeholder ? null : $member->email,
                 'role' => $member->roleInInstitution($institution->id) ?? 'user',
+                'position' => $member->position,
+                'class_level' => $member->class_level,
             ]
         ]);
     }
@@ -293,6 +296,8 @@ $groupedMembers = $allMembers->groupBy(function ($user) use ($institution) {
             'full_name' => 'required|string|max:255',
             'email' => 'required|email|unique:users,email,' . $member->id,
             'role' => 'required|in:' . implode(',', self::ASSIGNABLE_ROLES),
+            'position' => 'nullable|in:teacher,lecturer,professor',
+            'class_level' => 'nullable|string|max:50',
         ]);
 
         $actor = auth()->user();
@@ -312,15 +317,14 @@ $groupedMembers = $allMembers->groupBy(function ($user) use ($institution) {
             'full_name' => $request->full_name,
             'email' => $request->email,
             'role' => $request->role,
+            'class_level' => $request->class_level,
+            'position' => $request->role === 'instructor' ? $request->position : null,
+            'is_institution_admin' => ($request->role === 'institution_admin'),
         ]);
 
         $member->syncRoles([$request->role]);
-        $member->is_institution_admin = ($request->role === 'institution_admin');
-        $member->save();
 
-        $member->institutions()->syncWithoutDetaching([
-            $institution->id => ['role' => $request->role],
-        ]);
+        $member->setRoleInInstitution($institution->id, $request->role);
 
         if ($request->ajax()) {
             return response()->json([
@@ -352,6 +356,7 @@ $groupedMembers = $allMembers->groupBy(function ($user) use ($institution) {
 
         $request->validate([
             'role' => 'required|in:' . implode(',', self::ASSIGNABLE_ROLES),
+            'position' => 'nullable|in:teacher,lecturer,professor',
         ]);
 
         $actor = auth()->user();
@@ -363,9 +368,10 @@ $groupedMembers = $allMembers->groupBy(function ($user) use ($institution) {
             ], 403);
         }
 
-               $member->syncRoles([$request->role]);
+        $member->syncRoles([$request->role]);
         $member->update([
             'role' => $request->role,
+            'position' => $request->role === 'instructor' ? $request->position : null,
             'is_institution_admin' => ($request->role === 'institution_admin'),
         ]);
 
@@ -433,7 +439,7 @@ $groupedMembers = $allMembers->groupBy(function ($user) use ($institution) {
 
         // If user belongs to no institutions anymore, downgrade their role
         if ($member->institutions()->count() === 0) {
-            $member->update(['is_institution_admin' => false, 'role' => 'user']);
+            $member->update(['is_institution_admin' => false, 'role' => 'user', 'position' => null]);
             $member->syncRoles(['user']);
         } else {
             $member->removeRole('institution_admin');
@@ -479,7 +485,7 @@ $groupedMembers = $allMembers->groupBy(function ($user) use ($institution) {
             ->findOrFail($id);
 
         $member->restore();
-        $member->addToInstitution($institution->id, 'member');
+        $member->addToInstitution($institution->id, 'user');
 
         return redirect()->route('institution.members.trashed')
             ->with('success', "{$member->full_name} has been restored.");
@@ -525,16 +531,17 @@ $groupedMembers = $allMembers->groupBy(function ($user) use ($institution) {
     {
         $filename = "members_{$institution->id}_" . date('Y-m-d') . ".csv";
 
-        return response()->streamDownload(function () use ($members) {
+               return response()->streamDownload(function () use ($members, $institution) {
             $handle = fopen('php://output', 'w');
-            fputcsv($handle, ['ID', 'Name', 'Email', 'Role', 'Joined At']);
+            fputcsv($handle, ['ID', 'Name', 'Email', 'Role', 'Position', 'Joined At']);
 
             foreach ($members as $member) {
                 fputcsv($handle, [
                     $member->id,
                     $member->full_name,
                     $member->email,
-                    $member->getRoleNames()->first() ?? 'user',
+                    $member->roleInInstitution($institution->id) ?? 'user',
+                    $member->position ?? '',
                     $member->created_at->format('Y-m-d H:i:s'),
                 ]);
             }
@@ -580,7 +587,7 @@ $groupedMembers = $allMembers->groupBy(function ($user) use ($institution) {
         $skipped = [];
 
         foreach ($members as $member) {
-                     if ($request->action === 'remove') {
+            if ($request->action === 'remove') {
                 $actor = auth()->user();
                 if (!$actor->canDeleteUser($member, $institution->id)) {
                     $skipped[] = $member->full_name;

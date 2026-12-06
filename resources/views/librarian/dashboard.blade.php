@@ -10,7 +10,7 @@
 <!-- ========================================== -->
 <div style="position: fixed; inset: 0; background: #e9e8e6; z-index: -10;"></div>
 
-<div class="relative z-10 max-w-7xl mx-auto -mt-2">
+<div class="relative z-10 max-w-7xl mx-auto">
 
     <!-- ========================================== -->
     <!-- WELCOME SECTION - GLASS CARD               -->
@@ -28,10 +28,10 @@
                     <p class="text-slate-600 mt-1">Manage your library collection, shelves, and borrow requests from here.</p>
                 </div>
                 <div class="flex flex-wrap gap-3">
-                    <a href="{{ route('librarian.books.create') }}" class="bg-gradient-to-r from-orange-600 to-amber-600 hover:shadow-lg hover:shadow-orange-600/25 text-white px-5 py-2.5 rounded-xl transition flex items-center gap-2 text-sm font-medium">
+                    <a href="{{ route('institution.books.create') }}" class="bg-gradient-to-r from-orange-600 to-amber-600 hover:shadow-lg hover:shadow-orange-600/25 text-white px-5 py-2.5 rounded-xl transition flex items-center gap-2 text-sm font-medium">
                         <i class="ti ti-plus"></i> Add Book
                     </a>
-                    <a href="{{ route('librarian.shelves.create') }}" class="bg-white hover:bg-slate-50 text-slate-700 px-5 py-2.5 rounded-xl transition flex items-center gap-2 text-sm font-medium border-2 border-slate-300">
+                    <a href="{{ route('institution.shelves.create') }}" class="bg-white hover:bg-slate-50 text-slate-700 px-5 py-2.5 rounded-xl transition flex items-center gap-2 text-sm font-medium border-2 border-slate-300">
                         <i class="ti ti-plus"></i> Add Shelf
                     </a>
                 </div>
@@ -82,19 +82,19 @@
     <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
         <div class="bg-white rounded-xl border-2 border-slate-200/80 shadow-md p-4 text-center">
             <p class="text-2xl font-bold text-orange-600">{{ $stats['pending_borrow_requests'] ?? 0 }}</p>
-            <p class="text-xs text-slate-600">Pending Requests</p>
+            <p class="text-xs text-slate-600">📋 Pending Requests</p>
         </div>
         <div class="bg-white rounded-xl border-2 border-slate-200/80 shadow-md p-4 text-center">
             <p class="text-2xl font-bold text-amber-600">{{ $stats['total_shelves'] ?? 0 }}</p>
-            <p class="text-xs text-slate-600"> Total Shelves</p>
+            <p class="text-xs text-slate-600">🗄️ Total Shelves</p>
         </div>
         <div class="bg-white rounded-xl border-2 border-slate-200/80 shadow-md p-4 text-center">
             <p class="text-2xl font-bold text-orange-600">{{ $stats['total_categories'] ?? 0 }}</p>
-            <p class="text-xs text-slate-600"> Categories</p>
+            <p class="text-xs text-slate-600">📂 Categories</p>
         </div>
         <div class="bg-white rounded-xl border-2 border-slate-200/80 shadow-md p-4 text-center">
             <p class="text-2xl font-bold text-amber-600">{{ $stats['total_downloads'] ?? 0 }}</p>
-            <p class="text-xs text-slate-600">Total Downloads</p>
+            <p class="text-xs text-slate-600">⬇️ Total Downloads</p>
         </div>
     </div>
 
@@ -112,7 +112,7 @@
                     <h3 class="font-semibold text-slate-800 text-lg flex items-center gap-2">
                         <i class="ti ti-books text-orange-500"></i> Recent Books
                     </h3>
-                    <a href="{{ route('librarian.books.index') }}" class="text-sm text-orange-600 hover:text-orange-700 font-medium">
+                    <a href="{{ route('institution.books.index') }}" class="text-sm text-orange-600 hover:text-orange-700 font-medium">
                         View All →
                     </a>
                 </div>
@@ -162,10 +162,10 @@
                                             @endif
                                         </td>
                                         <td class="py-3 text-right">
-                                            <a href="{{ route('librarian.books.edit', $book) }}" class="text-orange-600 hover:text-orange-700 text-sm">
+                                            <a href="{{ route('institution.books.edit', $book) }}" class="text-orange-600 hover:text-orange-700 text-sm">
                                                 <i class="ti ti-edit"></i>
                                             </a>
-                                            <a href="{{ route('librarian.books.show', $book) }}" class="text-orange-600 hover:text-orange-700 text-sm ml-2">
+                                            <a href="{{ route('institution.books.show', $book) }}" class="text-orange-600 hover:text-orange-700 text-sm ml-2">
                                                 <i class="ti ti-eye"></i>
                                             </a>
                                         </td>
@@ -178,7 +178,7 @@
                     <div class="text-center py-8 text-slate-500">
                         <i class="ti ti-books text-4xl mb-2 block text-orange-400/30"></i>
                         <p>No books added yet.</p>
-                        <a href="{{ route('librarian.books.create') }}" class="text-orange-600 hover:underline text-sm">Add your first book →</a>
+                        <a href="{{ route('institution.books.create') }}" class="text-orange-600 hover:underline text-sm">Add your first book →</a>
                     </div>
                 @endif
             </div>
@@ -209,7 +209,7 @@
                                 </p>
                                 <div class="flex flex-wrap gap-1.5">
                                     @foreach($shelfItems as $shelf)
-                                        <a href="{{ route('librarian.shelves.show', $shelf) }}"
+                                        <a href="{{ route('institution.shelves.show', $shelf) }}"
                                            class="text-xs bg-orange-500/10 hover:bg-orange-500/20 text-orange-700 px-2.5 py-1 rounded-full border border-orange-500/20 transition">
                                             {{ $shelf->code }}
                                             <span class="text-orange-400/60 text-[10px]">({{ $shelf->current_count }}/{{ $shelf->capacity }})</span>
@@ -223,12 +223,12 @@
                     <div class="text-center py-6 text-slate-500">
                         <i class="ti ti-layout-grid text-3xl mb-2 block text-orange-400/30"></i>
                         <p class="text-sm">No shelves created yet.</p>
-                        <a href="{{ route('librarian.shelves.create') }}" class="text-orange-600 hover:underline text-sm">Create a shelf →</a>
+                        <a href="{{ route('institution.shelves.create') }}" class="text-orange-600 hover:underline text-sm">Create a shelf →</a>
                     </div>
                 @endif
 
                 <div class="mt-4 pt-4 border-t-2 border-slate-200">
-                    <a href="{{ route('librarian.shelves.index') }}" class="text-sm text-orange-600 hover:text-orange-700 font-medium">
+                    <a href="{{ route('institution.shelves.index') }}" class="text-sm text-orange-600 hover:text-orange-700 font-medium">
                         Manage All Shelves →
                     </a>
                 </div>
@@ -243,11 +243,11 @@
                 </h3>
 
                 <div class="grid grid-cols-2 gap-2">
-                    <a href="{{ route('librarian.books.create') }}" class="bg-white hover:bg-orange-50 text-slate-700 hover:text-orange-700 px-3 py-2.5 rounded-lg text-sm font-medium text-center border-2 border-slate-200 hover:border-orange-300 transition">
+                    <a href="{{ route('institution.books.create') }}" class="bg-white hover:bg-orange-50 text-slate-700 hover:text-orange-700 px-3 py-2.5 rounded-lg text-sm font-medium text-center border-2 border-slate-200 hover:border-orange-300 transition">
                         <i class="ti ti-plus block text-orange-500 text-lg"></i>
                         Add Book
                     </a>
-                    <a href="{{ route('librarian.shelves.create') }}" class="bg-white hover:bg-orange-50 text-slate-700 hover:text-orange-700 px-3 py-2.5 rounded-lg text-sm font-medium text-center border-2 border-slate-200 hover:border-orange-300 transition">
+                    <a href="{{ route('institution.shelves.create') }}" class="bg-white hover:bg-orange-50 text-slate-700 hover:text-orange-700 px-3 py-2.5 rounded-lg text-sm font-medium text-center border-2 border-slate-200 hover:border-orange-300 transition">
                         <i class="ti ti-layout-grid block text-orange-500 text-lg"></i>
                         Add Shelf
                     </a>
@@ -255,7 +255,7 @@
                         <i class="ti ti-clipboard-list block text-orange-500 text-lg"></i>
                         Borrow Requests
                     </a>
-                    <a href="{{ route('librarian.books.index') }}" class="bg-white hover:bg-orange-50 text-slate-700 hover:text-orange-700 px-3 py-2.5 rounded-lg text-sm font-medium text-center border-2 border-slate-200 hover:border-orange-300 transition">
+                    <a href="{{ route('institution.books.index') }}" class="bg-white hover:bg-orange-50 text-slate-700 hover:text-orange-700 px-3 py-2.5 rounded-lg text-sm font-medium text-center border-2 border-slate-200 hover:border-orange-300 transition">
                         <i class="ti ti-books block text-orange-500 text-lg"></i>
                         All Books
                     </a>

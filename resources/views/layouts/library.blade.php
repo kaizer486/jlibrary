@@ -1573,59 +1573,92 @@
 </span>    
         </div>
         
-       {{-- ========================================== --}}
-{{-- BACK TO DASHBOARD / ADMIN PANEL           --}}
-{{-- ========================================== --}}
-@auth
-    @php $u = auth()->user(); @endphp
+ @auth
+    @php
+        $u = auth()->user();
 
-    @if($u->isSuperAdmin())
-        {{-- Super admin → back to super panel --}}
+        // Role checks in priority order
+        $isSuperAdmin        = $u->isSuperAdmin();
+        $isAdmin             = $u->isAdmin();
+        $isMediaTeam         = $u->isMediaTeam();
+        $isAuthorOrSeller    = $u->hasRole('author') || $u->hasRole('bookseller') || $u->hasRole('seller');
+        $isInstitutionAdmin  = $u->isInstitutionAdmin();
+        $isLibrarian         = $u->hasRole('librarian');
+        $isInstructor        = $u->hasRole('instructor');
+        $hasInstitution      = (bool) $u->institution_id;
+
+        // "Has a working panel to return to" — true for platform + institution staff
+        $hasReturnPanel = $isSuperAdmin
+            || $isAdmin
+            || $isMediaTeam
+            || $isAuthorOrSeller
+            || $isInstitutionAdmin
+            || $isLibrarian
+            || $isInstructor;
+
+        // Plain user with no institution gets "Back to Dashboard"
+        $showBackToDashboard = !$hasReturnPanel && !$hasInstitution;
+    @endphp
+
+    {{-- ────────────────────────────────────── --}}
+    {{-- PLATFORM ROLES                        --}}
+    {{-- ────────────────────────────────────── --}}
+    @if($isSuperAdmin)
         <a href="{{ route('super-admin.dashboard') }}" class="dropdown-item" style="border-left: 3px solid #dc2626; background: rgba(220,38,38,0.06);">
             <i class="ti ti-crown" style="color: #dc2626;"></i> Back to Super Admin Panel
             <span class="ml-auto text-[10px] bg-red-500/20 text-red-300 px-2 py-0.5 rounded-full">Super</span>
         </a>
-    @elseif($u->isMediaTeam())
-        {{-- Media team → back to media panel --}}
+    @elseif($isMediaTeam)
         <a href="{{ route('super-admin.media.dashboard') }}" class="dropdown-item" style="border-left: 3px solid #7c3aed; background: rgba(124,58,237,0.06);">
-            <i class="ti ti-palette" style="color: #7c3aed;"></i> Media Panel
+            <i class="ti ti-palette" style="color: #7c3aed;"></i> Back to Media Panel
             <span class="ml-auto text-[10px] bg-purple-500/20 text-purple-300 px-2 py-0.5 rounded-full">Media</span>
         </a>
-    @elseif($u->isAdmin())
-        {{-- Admin → back to admin panel --}}
+    @elseif($isAdmin)
         <a href="{{ route('admin.dashboard') }}" class="dropdown-item" style="border-left: 3px solid #7c3aed; background: rgba(124,58,237,0.06);">
-            <i class="ti ti-shield" style="color: #7c3aed;"></i>  Admin Panel
+            <i class="ti ti-shield" style="color: #7c3aed;"></i> Back to Admin Panel
             <span class="ml-auto text-[10px] bg-purple-500/20 text-purple-300 px-2 py-0.5 rounded-full">Admin</span>
         </a>
-    @elseif($u->isAnyInstitutionAdmin())
-        {{-- Institution admin → back to institution panel --}}
+    @elseif($isAuthorOrSeller)
+        <a href="{{ route('author.dashboard') }}" class="dropdown-item" style="border-left: 3px solid #7c3aed; background: rgba(124,58,237,0.06);">
+            <i class="ti ti-edit" style="color: #7c3aed;"></i> Back to Author Studio
+            <span class="ml-auto text-[10px] bg-purple-500/20 text-purple-300 px-2 py-0.5 rounded-full">Studio</span>
+        </a>
+
+    {{-- ────────────────────────────────────── --}}
+    {{-- INSTITUTION STAFF ROLES               --}}
+    {{-- They live inside the institution but  --}}
+    {{-- have their own working panel          --}}
+    {{-- ────────────────────────────────────── --}}
+    @elseif($isInstitutionAdmin)
         <a href="{{ route('institution.dashboard') }}" class="dropdown-item" style="border-left: 3px solid #2563eb; background: rgba(37,99,235,0.06);">
-            <i class="ti ti-building" style="color: #2563eb;"></i> Institution Panel
+            <i class="ti ti-building" style="color: #2563eb;"></i> Back to Institution Panel
             <span class="ml-auto text-[10px] bg-blue-500/20 text-blue-300 px-2 py-0.5 rounded-full">Admin</span>
         </a>
-    @elseif($u->hasRole('librarian'))
-        {{-- Librarian → back to librarian panel --}}
+    @elseif($isLibrarian)
         <a href="{{ route('librarian.dashboard') }}" class="dropdown-item" style="border-left: 3px solid #d97706; background: rgba(217,119,6,0.06);">
-            <i class="ti ti-library" style="color: #d97706;"></i> Librarian Panel
+            <i class="ti ti-library" style="color: #d97706;"></i> Back to Librarian Panel
             <span class="ml-auto text-[10px] bg-amber-500/20 text-amber-300 px-2 py-0.5 rounded-full">Librarian</span>
         </a>
-    @elseif($u->hasRole('instructor'))
-        {{-- Instructor → back to instructor panel --}}
+    @elseif($isInstructor)
         <a href="{{ route('instructor.dashboard') }}" class="dropdown-item" style="border-left: 3px solid #0891b2; background: rgba(8,145,178,0.06);">
             <i class="ti ti-school" style="color: #0891b2;"></i> Back to Instructor Panel
             <span class="ml-auto text-[10px] bg-cyan-500/20 text-cyan-300 px-2 py-0.5 rounded-full">Instructor</span>
         </a>
-    @elseif($u->hasRole('author') || $u->hasRole('seller'))
-        {{-- Author/seller → back to studio --}}
-        <a href="{{ route('author.dashboard') }}" class="dropdown-item" style="border-left: 3px solid #7c3aed; background: rgba(124,58,237,0.06);">
-            <i class="ti ti-edit" style="color: #7c3aed;"></i>  Author Studio
-            <span class="ml-auto text-[10px] bg-purple-500/20 text-purple-300 px-2 py-0.5 rounded-full">Studio</span>
-        </a>
-    @else
-        {{-- Normal user → back to dashboard --}}
+
+    {{-- ────────────────────────────────────── --}}
+    {{-- PLAIN USER WITH NO INSTITUTION        --}}
+    {{-- ────────────────────────────────────── --}}
+    @elseif($showBackToDashboard)
         <a href="{{ route('dashboard') }}" class="dropdown-item" style="border-left: 3px solid #a855f7; background: rgba(168,85,247,0.06);">
             <i class="ti ti-arrow-left" style="color: #a855f7;"></i> Back to Dashboard
-            <span class="ml-auto text-[10px] bg-purple-500/20 text-purple-300 px-2 py-0.5 rounded-full">Home</span>
+        </a>
+    @endif
+    
+    {{-- Notes link — always visible for institution members --}}
+    @if($u->institution_id)
+        <a href="{{ route('institution.notes.index') }}" class="dropdown-item" style="border-left: 3px solid #10b981; background: rgba(16,185,129,0.06);">
+            <i class="ti ti-file-text" style="color: #10b981;"></i> Browse Notes
+            <span class="ml-auto text-[10px] bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded-full">Notes</span>
         </a>
     @endif
 

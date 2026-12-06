@@ -32,6 +32,34 @@
                     @error('name') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
                 </div>
 
+                                <div class="md:col-span-2">
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">
+                        Institution Code
+                        @if($institution->isCodeLocked())
+                            <span class="text-xs text-amber-600 font-normal">(locked — a student has logged in)</span>
+                        @else
+                            <span class="text-red-500">*</span>
+                        @endif
+                    </label>
+                    <input type="text" name="institution_code"
+                           value="{{ old('institution_code', $institution->institution_code) }}"
+                           {{ $institution->isCodeLocked() ? 'readonly' : 'required' }}
+                           maxlength="10" pattern="[A-Za-z0-9]{3,10}"
+                           placeholder="e.g. SJUT or S0979"
+                           style="text-transform: uppercase;"
+                           class="w-full px-4 py-2.5 border border-gray-300 rounded-xl {{ $institution->isCodeLocked() ? 'bg-gray-100 cursor-not-allowed' : 'focus:ring-2 focus:ring-amber-500' }}">
+                    @if($institution->isCodeLocked())
+                        <p class="text-xs text-amber-600 mt-1">
+                            <i class="ti ti-lock"></i> Permanent. Contact system support if it must be changed.
+                        </p>
+                    @else
+                        <p class="text-xs text-gray-500 mt-1">
+                            3–10 letters/numbers. Locks after the first student login.
+                        </p>
+                    @endif
+                    @error('institution_code') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
+                </div>
+
                 <div>
                     <label class="block text-sm font-semibold text-gray-700 mb-2">
                         Institution Type <span class="text-red-500">*</span>

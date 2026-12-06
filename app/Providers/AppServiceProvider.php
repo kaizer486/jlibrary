@@ -5,7 +5,9 @@ namespace App\Providers;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Facades\Schema;
 use App\Services\WebSearchService;     
-use App\Ai\Tools\WebSearchTool;   
+use App\Ai\Tools\WebSearchTool; 
+use Illuminate\Support\Facades\Gate;
+
 class AppServiceProvider extends ServiceProvider
 {
     /**
@@ -27,5 +29,8 @@ class AppServiceProvider extends ServiceProvider
         if (config('app.env') === 'production') {
         \URL::forceScheme('https');
     }
+
+    Gate::policy(\App\Models\Note::class, \App\Policies\NotePolicy::class);
+    
     }
 }

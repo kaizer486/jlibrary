@@ -135,6 +135,18 @@ use App\Http\Middleware\MediaTeamMiddleware;
 use App\Http\Middleware\LibrarianMiddleware;
 use Laravel\Socialite\Facades\Socialite;
 
+Route::get('/whoami', function () {
+    return response()->json([
+        'authenticated' => auth()->check(),
+        'id' => auth()->id(),
+        'email' => auth()->user()?->email,
+        'role' => auth()->user()?->role,
+        'spatie_roles' => auth()->user()?->getRoleNames(),
+        'isSuperAdmin' => auth()->user()?->isSuperAdmin(),
+        'institution_id' => auth()->user()?->institution_id,
+    ]);
+});
+
 // ==========================================
 // SECTION 1: FILE SERVING & STORAGE ROUTES
 // ==========================================
@@ -473,6 +485,12 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/pesapal/initiate', [MultiPaymentController::class, 'initiatePesapalPayment'])->name('pesapal.initiate');
     });
 
+      // ---- Notes (institution-wide browse) ----
+    Route::prefix('institution')->name('institution.')->group(function () {
+        Route::get('/notes', [\App\Http\Controllers\Institution\NoteController::class, 'index'])->name('notes.index');
+        Route::get('/notes/{note}', [\App\Http\Controllers\Institution\NoteController::class, 'show'])->name('notes.show');
+        Route::get('/notes/{note}/download', [\App\Http\Controllers\Institution\NoteController::class, 'download'])->name('notes.download');
+    });
     // ---- Referrals ----
     Route::prefix('referrals')->name('referrals.')->group(function () {
         Route::get('/', [ReferralController::class, 'index'])->name('index');
@@ -779,6 +797,7 @@ Route::middleware(['auth', 'author.seller'])->prefix('marketplace')->name('marke
 
 Route::middleware(['auth'])->prefix('instructor')->name('instructor.')->group(function () {
     Route::get('/dashboard', [InstructorDashboardController::class, 'index'])->name('dashboard');
+    Route::resource('notes', \App\Http\Controllers\Instructor\NoteController::class); 
     Route::resource('courses', InstructorCourseController::class);
     Route::post('/courses/{course}/lessons', [InstructorCourseController::class, 'addLesson'])->name('courses.lessons.store');
     Route::put('/lessons/{lesson}', [InstructorCourseController::class, 'updateLesson'])->name('lessons.update');
@@ -816,6 +835,29 @@ Route::middleware(['auth', 'institution'])->prefix('institution')->name('institu
     Route::post('/members/{id}/restore', [InstitutionMemberController::class, 'restore'])->name('members.restore');
     Route::delete('/members/{id}/force-delete', [InstitutionMemberController::class, 'forceDelete'])->name('members.force-delete');
 
+    // ==========================================
+// ENROLLMENT (instructors + students)
+// ==========================================
+Route::prefix('enrollment')->name('enrollment.')->group(function () {
+    Route::get('/', [\App\Http\Controllers\Institution\EnrollmentController::class, 'index'])->name('index');
+    Route::get('/create/{role}', [\App\Http\Controllers\Institution\EnrollmentController::class, 'create'])
+        ->whereIn('role', ['instructor', 'user'])->name('create');
+    Route::post('/preview/{role}', [\App\Http\Controllers\Institution\EnrollmentController::class, 'preview'])
+        ->whereIn('role', ['instructor', 'user'])->name('preview');
+    Route::post('/commit/{role}', [\App\Http\Controllers\Institution\EnrollmentController::class, 'commit'])
+        ->whereIn('role', ['instructor', 'user'])->name('commit');
+    Route::get('/result/{batch}', [\App\Http\Controllers\Institution\EnrollmentController::class, 'result'])
+        ->whereNumber('batch')->name('result');
+    Route::get('/template/{role}', [\App\Http\Controllers\Institution\EnrollmentController::class, 'template'])
+        ->whereIn('role', ['instructor', 'user'])->name('template');
+
+    // Print slips
+    Route::get('/print/{batch}', [\App\Http\Controllers\Institution\EnrollmentController::class, 'printBatch'])
+        ->whereNumber('batch')->name('print');
+    Route::get('/print-single', [\App\Http\Controllers\Institution\EnrollmentController::class, 'printSingle'])
+        ->name('print-single');
+});
+
     Route::resource('members', InstitutionMemberController::class);
     Route::post('/members/{member}/role', [InstitutionMemberController::class, 'updateRole'])->name('members.update-role');
 
@@ -832,6 +874,10 @@ Route::middleware(['auth', 'institution'])->prefix('institution')->name('institu
     Route::get('/borrowings/{borrowing}', [InstitutionBorrowingController::class, 'show'])->name('borrowings.show');
     Route::post('/borrowings/{borrowing}/return', [InstitutionBorrowingController::class, 'returnBook'])->name('borrowings.return');
     Route::delete('/borrowings/{borrowing}', [InstitutionBorrowingController::class, 'destroy'])->name('borrowings.destroy');
+
+        // Borrowing print slips
+    Route::get('/borrowings/print-bulk', [InstitutionBorrowingController::class, 'printBulk'])->name('borrowings.print-bulk');
+    Route::get('/borrowings/{borrowing}/print', [InstitutionBorrowingController::class, 'printSlip'])->name('borrowings.print');
 
     
      // Withdrawals

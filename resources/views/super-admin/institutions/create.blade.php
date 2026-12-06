@@ -31,6 +31,39 @@
                     @error('name') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
                 </div>
 
+                                <div class="md:col-span-2">
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">
+                        Institution Code <span class="text-red-500">*</span>
+                    </label>
+                    <input type="text" name="institution_code" value="{{ old('institution_code') }}" required
+                           maxlength="10" pattern="[A-Za-z0-9]{3,10}"
+                           placeholder="e.g. SJUT or S0979"
+                           style="text-transform: uppercase;"
+                           class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-purple-500">
+                    <p class="text-xs text-gray-500 mt-1">
+                        3–10 letters/numbers. Students use this to log in. Locked permanently after the first student logs in.
+                    </p>
+                    @error('institution_code') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
+                </div>
+                                <div class="md:col-span-2">
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">
+                        Institution Owner <span class="text-red-500">*</span>
+                    </label>
+                    <select name="owner_id" required
+                            class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-purple-500 bg-white">
+                        <option value="">— Select a user to be the owner —</option>
+                        @foreach(\App\Models\User::whereNull('deleted_at')->orderBy('full_name')->get() as $u)
+                            <option value="{{ $u->id }}" {{ old('owner_id') == $u->id ? 'selected' : '' }}>
+                                {{ $u->full_name }} ({{ $u->email }})
+                            </option>
+                        @endforeach
+                    </select>
+                    <p class="text-xs text-gray-500 mt-1">
+                        This user becomes the institution's founder/owner. They can add other admins, enroll members, and manage everything.
+                    </p>
+                    @error('owner_id') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
+                </div>
+
                 <div>
                     <label class="block text-sm font-semibold text-gray-700 mb-2">
                         Institution Type <span class="text-red-500">*</span>

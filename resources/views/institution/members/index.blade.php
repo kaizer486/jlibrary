@@ -5,18 +5,54 @@
 
 @section('content')
 
+
+@if(session('new_member_credentials'))
+    @php $c = session('new_member_credentials'); @endphp
+    <div style="background: #ecfdf5; border: 2px solid #10b981; border-radius: 1rem; padding: 1.5rem; margin-bottom: 1.5rem;">
+        <div style="display: flex; align-items: flex-start; gap: 1rem;">
+            <i class="ti ti-check-circle" style="color: #10b981; font-size: 2rem; flex-shrink: 0;"></i>
+            <div style="flex: 1;">
+                <h3 style="font-size: 1.125rem; font-weight: 700; color: #065f46; margin: 0 0 0.5rem 0;">Member Created — Save These Credentials</h3>
+                <p style="color: #6b7280; font-size: 0.85rem; margin: 0 0 1rem 0;">
+                    This is the ONLY time these credentials will be shown. Print or copy them now.
+                </p>
+                <div style="background: white; border: 1px solid #d1fae5; border-radius: 0.75rem; padding: 1rem; font-family: monospace; font-size: 0.9rem;">
+                    <div style="margin-bottom: 0.5rem;"><strong>Name:</strong> {{ $c['name'] }}</div>
+                    <div style="margin-bottom: 0.5rem;"><strong>Login Identity:</strong> {{ $c['login'] }}</div>
+                    <div style="margin-bottom: 0.5rem;"><strong>Password:</strong> {{ $c['password'] }}</div>
+                    @if($c['email'])
+                        <div><strong>Email:</strong> {{ $c['email'] }}</div>
+                    @endif
+                </div>
+                <div style="margin-top: 1rem; display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                    @if(session('new_member_print_url'))
+                        <a href="{{ session('new_member_print_url') }}" target="_blank"
+                           style="background: #10b981; color: white; padding: 0.6rem 1.25rem; border-radius: 0.5rem; border: none; font-weight: 600; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 0.4rem;">
+                            <i class="ti ti-printer"></i> Print Enrollment Slip
+                        </a>
+                    @endif
+                    <button onclick="window.print()" style="background: #faf8f5; color: #475569; padding: 0.6rem 1.25rem; border-radius: 0.5rem; border: 1px solid #e2e0db; font-weight: 600; cursor: pointer;">
+                        <i class="ti ti-file-download"></i> Save This Page
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+@endif
+
 @php
     $actor = auth()->user();
     $isOwner = $actor->isInstitutionOwnerOf($institution->id);
     $isGrantedAdmin = $actor->isGrantedInstitutionAdminOf($institution->id);
 
-    // Roles the actor can assign (for the edit modal dropdown)
+    // Roles the actor can assign (instructor re-added)
     $assignableRolesForActor = [];
-    foreach (['institution_admin', 'librarian', 'user'] as $r) {
+    foreach (['institution_admin', 'librarian', 'instructor', 'user'] as $r) {
         if ($actor->canAssignRole(null, $r)) {
             $assignableRolesForActor[$r] = match($r) {
                 'institution_admin' => 'Admin',
                 'librarian' => 'Librarian',
+                'instructor' => 'Instructor',
                 'user' => 'Member',
             };
         }
@@ -40,7 +76,7 @@
     </div>
 
     <!-- Stats -->
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
         <div style="background: rgba(255,255,255,0.85); backdrop-filter: blur(8px); border: 1px solid rgba(91, 33, 182, 0.12); border-radius: 0.75rem; padding: 1.25rem; border-left: 4px solid #5b21b6; box-shadow: 0 2px 8px rgba(0,0,0,0.04);">
             <p style="font-size: 1.5rem; font-weight: 700; color: #1a1a2e; margin: 0;">{{ $stats['total'] ?? 0 }}</p>
             <p style="font-size: 0.75rem; color: #6b7280; margin: 0.25rem 0 0 0;">Total Members</p>
@@ -52,6 +88,10 @@
         <div style="background: rgba(255,255,255,0.85); backdrop-filter: blur(8px); border: 1px solid rgba(6, 182, 212, 0.12); border-radius: 0.75rem; padding: 1.25rem; border-left: 4px solid #06b6d4; box-shadow: 0 2px 8px rgba(0,0,0,0.04);">
             <p style="font-size: 1.5rem; font-weight: 700; color: #06b6d4; margin: 0;">{{ $stats['librarians'] ?? 0 }}</p>
             <p style="font-size: 0.75rem; color: #6b7280; margin: 0.25rem 0 0 0;">Librarians</p>
+        </div>
+        <div style="background: rgba(255,255,255,0.85); backdrop-filter: blur(8px); border: 1px solid rgba(6, 95, 70, 0.12); border-radius: 0.75rem; padding: 1.25rem; border-left: 4px solid #065f46; box-shadow: 0 2px 8px rgba(0,0,0,0.04);">
+            <p style="font-size: 1.5rem; font-weight: 700; color: #065f46; margin: 0;">{{ $stats['instructors'] ?? 0 }}</p>
+            <p style="font-size: 0.75rem; color: #6b7280; margin: 0.25rem 0 0 0;">Instructors</p>
         </div>
     </div>
 
@@ -66,6 +106,7 @@
             <select name="role" style="padding: 0.6rem 2.5rem 0.6rem 1rem; background: #faf8f5; border: 1px solid #e2e0db; border-radius: 0.5rem; color: #1a1a2e; transition: all 0.2s; outline: none; font-size: 0.875rem; appearance: none; background-image: url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%236b7280' d='M6 8L1 3h10z'/%3E%3C/svg%3E\"); background-repeat: no-repeat; background-position: right 1rem center; cursor: pointer; min-width: 150px;">
                 <option value="">All Roles</option>
                 <option value="librarian" {{ request('role') == 'librarian' ? 'selected' : '' }}>Librarian</option>
+                <option value="instructor" {{ request('role') == 'instructor' ? 'selected' : '' }}>Instructor</option>
                 <option value="institution_admin" {{ request('role') == 'institution_admin' ? 'selected' : '' }}>Admin</option>
                 <option value="user" {{ request('role') == 'user' ? 'selected' : '' }}>Member</option>
             </select>
@@ -88,6 +129,7 @@
                             <th style="padding: 0.75rem 1rem; font-size: 0.65rem; font-weight: 600; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em;">Member</th>
                             <th style="padding: 0.75rem 1rem; font-size: 0.65rem; font-weight: 600; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em;">Email</th>
                             <th style="padding: 0.75rem 1rem; font-size: 0.65rem; font-weight: 600; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em;">Role</th>
+                            <th style="padding: 0.75rem 1rem; font-size: 0.65rem; font-weight: 600; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em;">Position</th>
                             <th style="padding: 0.75rem 1rem; font-size: 0.65rem; font-weight: 600; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em;">Joined</th>
                             <th style="padding: 0.75rem 1rem; font-size: 0.65rem; font-weight: 600; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em; text-align: right;">Actions</th>
                         </tr>
@@ -98,11 +140,13 @@
                                 $userRole = $member->roleInInstitution($institution->id) ?? 'user';
                                 $roleLabels = [
                                     'librarian' => 'Librarian',
+                                    'instructor' => 'Instructor',
                                     'institution_admin' => 'Admin',
                                     'user' => 'Member',
                                 ];
                                 $roleColors = [
                                     'librarian' => 'color: #2563eb; background: rgba(37, 99, 235, 0.08);',
+                                    'instructor' => 'color: #065f46; background: rgba(6, 95, 70, 0.08);',
                                     'institution_admin' => 'color: #5b21b6; background: rgba(91, 33, 182, 0.08);',
                                     'user' => 'color: #6b7280; background: rgba(0,0,0,0.04);',
                                 ];
@@ -134,6 +178,13 @@
                                     <span style="display: inline-block; padding: 0.15rem 0.6rem; border-radius: 9999px; font-size: 0.7rem; font-weight: 500; {{ $roleColors[$userRole] ?? 'color: #6b7280; background: rgba(0,0,0,0.04);' }}">
                                         {{ $roleLabels[$userRole] ?? ucfirst($userRole) }}
                                     </span>
+                                </td>
+                                <td style="padding: 0.75rem 1rem;">
+                                    @if($member->position)
+                                        <span style="font-size: 0.7rem; color: #6b7280;">{{ ucfirst($member->position) }}</span>
+                                    @else
+                                        <span style="color: #d1d5db;">—</span>
+                                    @endif
                                 </td>
                                 <td style="padding: 0.75rem 1rem; color: #6b7280; font-size: 0.85rem;">{{ $member->created_at->format('M d, Y') }}</td>
                                 <td style="padding: 0.75rem 1rem; text-align: right;">
@@ -217,6 +268,23 @@
                         {{-- Options populated dynamically via JS --}}
                     </select>
                 </div>
+
+                                <div id="edit_class_level_wrap" style="display: none;">
+                    <label style="display: block; font-size: 0.85rem; font-weight: 600; color: #1a1a2e; margin-bottom: 0.4rem;">Class / Level</label>
+                    <input type="text" name="class_level" id="edit_class_level"
+                           style="width: 100%; padding: 0.7rem 1rem; background: #faf8f5; border: 1px solid #e2e0db; border-radius: 0.5rem; color: #1a1a2e; transition: all 0.2s; outline: none; font-size: 0.875rem;"
+                           placeholder="e.g. Form 1, Year 2, Grade 5">
+                </div>
+
+                <div id="edit_position_wrap" style="display: none;">
+                    <label style="display: block; font-size: 0.85rem; font-weight: 600; color: #1a1a2e; margin-bottom: 0.4rem;">Position</label>
+                    <select name="position" id="edit_position" style="width: 100%; padding: 0.7rem 1rem; background: #faf8f5; border: 1px solid #e2e0db; border-radius: 0.5rem; color: #1a1a2e; transition: all 0.2s; outline: none; font-size: 0.875rem;">
+                        <option value="">—</option>
+                        <option value="teacher">Teacher</option>
+                        <option value="lecturer">Lecturer</option>
+                        <option value="professor">Professor</option>
+                    </select>
+                </div>
             </div>
 
             <div style="display: flex; gap: 0.75rem; margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid #e2e0db;">
@@ -269,7 +337,6 @@
 </div>
 
 <script>
-// Assignable roles for the current actor (serialized from PHP, no instructor)
 const assignableRoles = @json($assignableRolesForActor);
 const roleOptionsHtml = Object.entries(assignableRoles)
     .map(([value, label]) => `<option value="${value}">${label}</option>`)
@@ -292,8 +359,6 @@ function openEditModal(memberId) {
             roleSelect.innerHTML = roleOptionsHtml;
             roleSelect.value = data.member.role;
 
-            // If the member's current role is no longer assignable by this actor
-            // (e.g. a granted admin opens another admin), keep a disabled fallback.
             if (!roleSelect.value) {
                 const opt = document.createElement('option');
                 opt.value = data.member.role;
@@ -301,6 +366,26 @@ function openEditModal(memberId) {
                 opt.disabled = true;
                 opt.selected = true;
                 roleSelect.appendChild(opt);
+            }
+
+            // Position dropdown — show only when role is instructor
+            const posWrap = document.getElementById('edit_position_wrap');
+            const posSelect = document.getElementById('edit_position');
+
+            if (data.member.role === 'instructor') {
+                posWrap.style.display = 'block';
+                posSelect.value = data.member.position || '';
+            } else {
+                posWrap.style.display = 'none';
+                posSelect.value = '';
+            }
+                        const classInputEdit = document.getElementById('edit_class_level');
+            if (classInputEdit) classInputEdit.value = data.member.class_level || '';
+
+                        // Class/Level — show only when role is student
+            const classWrapEdit = document.getElementById('edit_class_level_wrap');
+            if (classWrapEdit) {
+                classWrapEdit.style.display = data.member.role === 'user' ? 'block' : 'none';
             }
 
             const form = document.getElementById('editMemberForm');
@@ -317,6 +402,19 @@ function openEditModal(memberId) {
         alert('Error loading member data');
     });
 }
+document.getElementById('edit_role')?.addEventListener('change', function () {
+    const role = this.value;
+    const isInstructor = role === 'instructor';
+    const isStudent = role === 'user';
+
+    const posWrap = document.getElementById('edit_position_wrap');
+    if (posWrap) posWrap.style.display = isInstructor ? 'block' : 'none';
+
+    const classWrap = document.getElementById('edit_class_level_wrap');
+    if (classWrap) classWrap.style.display = isStudent ? 'block' : 'none';
+});
+// Live toggle: change role → show/hide position
+
 
 function closeEditModal() {
     document.getElementById('editMemberModal').classList.add('hidden');
@@ -420,7 +518,7 @@ document.getElementById('deleteMemberModal')?.addEventListener('click', function
     }
 
     @media (max-width: 768px) {
-        .grid-cols-3 { grid-template-columns: 1fr 1fr !important; }
+        .grid-cols-4 { grid-template-columns: 1fr 1fr !important; }
         form[method="GET"] { flex-direction: column !important; }
         form[method="GET"] > div,
         form[method="GET"] select,

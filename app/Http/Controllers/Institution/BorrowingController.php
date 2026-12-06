@@ -200,4 +200,62 @@ class BorrowingController extends Controller
         return redirect()->route('institution.borrowings.index')
             ->with('success', 'Borrowing cancelled successfully.');
     }
+
+        /**
+     * Print a single borrowing slip (one borrower).
+     */
+    public function printSlip(int $borrowingId)
+    {
+        $institution = $this->getAuthInstitution();
+
+        $borrowing = \App\Models\Borrowing::where('institution_id', $institution->id)
+            ->with(['user', 'book'])
+            ->findOrFail($borrowingId);
+
+        return view('institution.borrowings.print-slip', [
+            'institution' => $institution,
+            'title' => 'Borrowing Slip — ' . ($borrowing->user->full_name ?? 'Unknown'),
+            'subtitle' => 'Issued ' . now()->format('M d, Y H:i'),
+            'borrowings' => collect([$borrowing]),
+        ]);
+    }
+
+    /**
+     * Print a bulk borrowing slip (multiple borrowers, one page).
+     * Accepts either ?ids[]=1&ids[]=2 (from checkboxes) or ?filter=active|overdue.
+     */
+    public function printBulk(\Illuminate\Http\Request $request)
+    {
+        $institution = $this->getAuthInstitution();
+
+        $query = \App\Models\Borrowing::where('institution_id', $institution->id)
+            ->with(['user', 'book']);
+
+        if ($request->filled('ids') && is_array($request->input('ids'))) {
+            $query->whereIn('id', $request->input('ids'));
+        } elseif ($request->query('filter') === 'overdue') {
+            $query->whereNull('returned_at')
+                  ->where('due_date', '<', now());
+        } elseif ($request->query('filter') === 'active') {
+            $query->whereNull('returned_at');
+        }
+
+        $borrowings = $query->latest()->limit(200)->get();
+
+        return view('institution.borrowings.print-slip', [
+            'institution' => $institution,
+            'title' => 'Borrowing Slip — Bulk (' . $borrowings->count() . ')',
+            'subtitle' => 'Generated ' . now()->format('M d, Y H:i'),
+            'borrowings' => $borrowings,
+        ]);
+        
+    }
+        private function getAuthInstitution(): \App\Models\Institution
+    {
+        $institution = auth()->user()->institution;
+        abort_unless($institution, 403, 'You do not belong to any institution.');
+        return $institution;
+    }
+
+    
 }

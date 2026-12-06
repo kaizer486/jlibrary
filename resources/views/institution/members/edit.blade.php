@@ -9,6 +9,9 @@
     $actor = auth()->user();
     $memberIsOwner = $member->isInstitutionOwnerOf($institution->id);
     $actorIsOwner = $actor->isInstitutionOwnerOf($institution->id);
+
+    $currentRole = $member->roleInInstitution($institution->id) ?? 'user';
+    $displayEmail = $member->email_is_placeholder ? '' : $member->email;
 @endphp
 
 <div class="max-w-2xl mx-auto" style="background: #fff8f0; padding: 1.5rem; border-radius: 1.5rem;">
@@ -48,6 +51,7 @@
 
             <div style="display: flex; flex-direction: column; gap: 1.25rem;">
 
+                <!-- FULL NAME -->
                 <div>
                     <label style="display: block; font-size: 0.85rem; font-weight: 600; color: #1a1a2e; margin-bottom: 0.4rem;">Full Name</label>
                     <input type="text" name="full_name" value="{{ old('full_name', $member->full_name) }}" required
@@ -57,27 +61,49 @@
                     @enderror
                 </div>
 
+                <!-- EMAIL -->
                 <div>
-                    <label style="display: block; font-size: 0.85rem; font-weight: 600; color: #1a1a2e; margin-bottom: 0.4rem;">Email Address</label>
-                    <input type="email" name="email" value="{{ old('email', $member->email) }}" required
-                           style="width: 100%; padding: 0.7rem 1rem; background: #faf8f5; border: 1px solid #e2e0db; border-radius: 0.5rem; color: #1a1a2e; outline: none; font-size: 0.875rem;">
+                    <label style="display: block; font-size: 0.85rem; font-weight: 600; color: #1a1a2e; margin-bottom: 0.4rem;">
+                        Email Address
+                        @if($member->email_is_placeholder)
+                            <span style="color: #9ca3af; font-weight: 400;">(none — placeholder in use)</span>
+                        @endif
+                    </label>
+                    <input type="email" name="email" value="{{ old('email', $displayEmail) }}"
+                           style="width: 100%; padding: 0.7rem 1rem; background: #faf8f5; border: 1px solid #e2e0db; border-radius: 0.5rem; color: #1a1a2e; outline: none; font-size: 0.875rem;"
+                           placeholder="Leave blank if no real email">
+                    <p style="color: #9ca3af; font-size: 0.7rem; margin-top: 0.35rem;">
+                        Login uses institution code, not email.
+                    </p>
                     @error('email')
                         <p style="color: #dc2626; font-size: 0.75rem; margin-top: 0.25rem;">{{ $message }}</p>
                     @enderror
                 </div>
 
+                <!-- CLASS / LEVEL -->
+                <div id="edit_class_level_wrap">
+                    <label style="display: block; font-size: 0.85rem; font-weight: 600; color: #1a1a2e; margin-bottom: 0.4rem;">
+                        Class / Level
+                    </label>
+                    <input type="text" name="class_level" value="{{ old('class_level', $member->class_level) }}"
+                           style="width: 100%; padding: 0.7rem 1rem; background: #faf8f5; border: 1px solid #e2e0db; border-radius: 0.5rem; color: #1a1a2e; outline: none; font-size: 0.875rem;"
+                           placeholder="e.g. Form 1, Year 2, Grade 5">
+                    @error('class_level')
+                        <p style="color: #dc2626; font-size: 0.75rem; margin-top: 0.25rem;">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                <!-- ROLE -->
                 <div>
                     <label style="display: block; font-size: 0.85rem; font-weight: 600; color: #1a1a2e; margin-bottom: 0.4rem;">Role</label>
-                    <select name="role" style="width: 100%; padding: 0.7rem 2.5rem 0.7rem 1rem; background: #faf8f5; border: 1px solid #e2e0db; border-radius: 0.5rem; color: #1a1a2e; outline: none; font-size: 0.875rem; appearance: none; background-image: url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%236b7280' d='M6 8L1 3h10z'/%3E%3C/svg%3E\"); background-repeat: no-repeat; background-position: right 1rem center; cursor: pointer;"
+                    <select name="role" id="edit_role" style="width: 100%; padding: 0.7rem 2.5rem 0.7rem 1rem; background: #faf8f5; border: 1px solid #e2e0db; border-radius: 0.5rem; color: #1a1a2e; outline: none; font-size: 0.875rem; appearance: none; background-image: url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%236b7280' d='M6 8L1 3h10z'/%3E%3C/svg%3E\"); background-repeat: no-repeat; background-position: right 1rem center; cursor: pointer;"
                             {{ $memberIsOwner && !$actorIsOwner ? 'disabled' : '' }}>
-                        @php
-                            $currentRole = $member->roleInInstitution($institution->id) ?? 'user';
-                        @endphp
                         @forelse($assignableRoles as $role)
                             @php
                                 $roleLabel = match($role) {
                                     'institution_admin' => 'Institution Admin',
                                     'librarian' => 'Librarian',
+                                    'instructor' => 'Instructor',
                                     'user' => 'Member',
                                     default => ucfirst($role),
                                 };
@@ -96,6 +122,32 @@
                         </p>
                     @endif
                 </div>
+
+                <!-- POSITION (instructor only) -->
+                <div id="edit_position_wrap" style="{{ $currentRole === 'instructor' ? '' : 'display: none;' }}">
+                    <label style="display: block; font-size: 0.85rem; font-weight: 600; color: #1a1a2e; margin-bottom: 0.4rem;">
+                        Instructor Position
+                    </label>
+                    <select name="position" id="edit_position" style="width: 100%; padding: 0.7rem 1rem; background: #faf8f5; border: 1px solid #e2e0db; border-radius: 0.5rem; color: #1a1a2e; outline: none; font-size: 0.875rem;">
+                        <option value="">—</option>
+                        <option value="teacher" {{ old('position', $member->position) == 'teacher' ? 'selected' : '' }}>Teacher</option>
+                        <option value="lecturer" {{ old('position', $member->position) == 'lecturer' ? 'selected' : '' }}>Lecturer</option>
+                        <option value="professor" {{ old('position', $member->position) == 'professor' ? 'selected' : '' }}>Professor</option>
+                    </select>
+                    @error('position')
+                        <p style="color: #dc2626; font-size: 0.75rem; margin-top: 0.25rem;">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                <!-- LOGIN IDENTITY (read-only info) -->
+                @if($member->institution_code ?? $institution->institution_code)
+                    <div style="background: rgba(16, 185, 129, 0.04); border: 1px solid rgba(16, 185, 129, 0.15); border-radius: 0.75rem; padding: 1rem;">
+                        <p style="color: #065f46; font-size: 0.8rem; margin: 0; display: flex; align-items: center; gap: 0.5rem;">
+                            <i class="ti ti-key"></i>
+                            <span>Login identity: <strong style="font-family: monospace;">{{ $member->loginIdentity() }}</strong></span>
+                        </p>
+                    </div>
+                @endif
 
                 <div style="display: flex; gap: 1rem; padding-top: 0.5rem; border-top: 1px solid #e2e0db;">
                     <button type="submit" style="flex: 1; padding: 0.8rem 2rem; background: #db570a; color: white; border: none; border-radius: 0.5rem; font-weight: 600; font-size: 0.95rem; cursor: pointer;">
@@ -128,5 +180,29 @@
         }
     }
 </style>
+
+<script>
+    const editRole = document.getElementById('edit_role');
+    const editPosWrap = document.getElementById('edit_position_wrap');
+    const editClassWrap = document.getElementById('edit_class_level_wrap');
+
+    function toggleEditVisibility() {
+        if (!editRole) return;
+
+        if (editPosWrap) {
+            editPosWrap.style.display = editRole.value === 'instructor' ? 'block' : 'none';
+        }
+
+        if (editClassWrap) {
+            const hideClass = ['institution_admin', 'librarian'].includes(editRole.value);
+            editClassWrap.style.display = hideClass ? 'none' : 'block';
+        }
+    }
+
+    if (editRole) {
+        editRole.addEventListener('change', toggleEditVisibility);
+        toggleEditVisibility();
+    }
+</script>
 
 @endsection

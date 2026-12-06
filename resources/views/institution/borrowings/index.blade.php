@@ -37,9 +37,17 @@
         <div>
             <p style="color: #6b7280; font-size: 0.875rem; margin: 0;">Manage book borrowings</p>
         </div>
-        <a href="{{ route('institution.borrowings.create') }}" style="display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.6rem 1.25rem; background: #db570a; color: white; border: none; border-radius: 0.5rem; font-weight: 600; font-size: 0.875rem; transition: all 0.2s; text-decoration: none; cursor: pointer;">
-            <i class="ti ti-plus"></i> New Borrowing
-        </a>
+              <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+            <a href="{{ route('institution.borrowings.print-bulk', ['filter' => 'active']) }}" target="_blank" style="display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.6rem 1.25rem; background: #10b981; color: white; border-radius: 0.5rem; font-weight: 600; font-size: 0.875rem; text-decoration: none;">
+                <i class="ti ti-printer"></i> Print Active
+            </a>
+            <a href="{{ route('institution.borrowings.print-bulk', ['filter' => 'overdue']) }}" target="_blank" style="display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.6rem 1.25rem; background: #dc2626; color: white; border-radius: 0.5rem; font-weight: 600; font-size: 0.875rem; text-decoration: none;">
+                <i class="ti ti-alert-triangle"></i> Print Overdue
+            </a>
+            <a href="{{ route('institution.borrowings.create') }}" style="display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.6rem 1.25rem; background: #db570a; color: white; border: none; border-radius: 0.5rem; font-weight: 600; font-size: 0.875rem; transition: all 0.2s; text-decoration: none; cursor: pointer;">
+                <i class="ti ti-plus"></i> New Borrowing
+            </a>
+        </div>
     </div>
 
     <!-- Stats -->
@@ -139,6 +147,9 @@
                                                 </button>
                                             </form>
                                         @endif
+                                                                            <a href="{{ route('institution.borrowings.print', $borrowing) }}" target="_blank" style="color: #10b981; transition: color 0.2s; text-decoration: none;" title="Print Slip">
+                                            <i class="ti ti-printer"></i>
+                                        </a>
                                         <a href="{{ route('institution.borrowings.show', $borrowing) }}" style="color: #5b21b6; transition: color 0.2s; text-decoration: none;" title="View">
                                             <i class="ti ti-eye"></i>
                                         </a>

@@ -51,10 +51,26 @@ class Institution extends Model
                 $institution->slug = $slug;
             }
         });
+
+                // Permanently lock institution_code once a student has logged in with it.
+        static::updating(function ($institution) {
+            if ($institution->isDirty('institution_code') && $institution->getOriginal('institution_code')) {
+                $hasLoggedInStudent = \App\Models\User::where('institution_id', $institution->id)
+                    ->whereNotNull('last_active_at')
+                    ->whereHas('roles', fn ($q) => $q->where('name', 'user'))
+                    ->exists();
+
+                if ($hasLoggedInStudent) {
+                    throw new \RuntimeException(
+                        'Institution code cannot be changed — a student has already logged in with it.'
+                    );
+                }
+            }
+        });
     }
 
     protected $fillable = [
-        'name', 'slug', 'email', 'phone', 'address', 'city', 'region',
+        'name', 'slug', 'institution_code','email', 'phone', 'address', 'city', 'region',
         'postal_code', 'country', 'logo', 'website', 'type', 'status',
         'subscription_tier', 'subscription_status', 'subscription_expires_at', 'max_users',
         'max_books', 'settings', 'metadata', 'approved_by', 'approved_at',
@@ -158,6 +174,11 @@ class Institution extends Model
         } catch (\Exception $e) {
             return $this->hasMany(Book::class)->whereRaw('1=0');
         }
+    }
+
+        public function notes()
+    {
+        return $this->hasMany(\App\Models\Note::class);
     }
 
     public function approvedBy(): BelongsTo
@@ -651,5 +672,25 @@ class Institution extends Model
             'subscription_plan' => $this->getPlanLabel(),
             'subscription_progress' => $this->getSubscriptionProgress(),
         ];
+    }
+        /**
+     * Is the institution_code locked (student has logged in)?
+     */
+    public function isCodeLocked(): bool
+    {
+        return \App\Models\User::where('institution_id', $this->id)
+            ->whereNotNull('last_active_at')
+            ->whereHas('roles', fn ($q) => $q->where('name', 'user'))
+            ->exists();
+    }
+
+    /**
+     * Format for display: "S0979 - St. Mary's School"
+     */
+    public function getDisplayCodeAttribute(): string
+    {
+        return $this->institution_code
+            ? $this->institution_code . ' — ' . $this->name
+            : $this->name;
     }
 }

@@ -398,6 +398,11 @@
                             <span>Borrowings</span>
                         </a>
 
+                        <a href="{{ route('institution.notes.index') }}" class="nav-item {{ request()->routeIs('institution.notes*') ? 'active' : '' }}">
+    <i class="ti ti-file-text text-emerald-400 text-xl"></i>
+    <span>Notes</span>
+</a>
+
                         {{-- Join Requests: ADMIN ONLY --}}
                         @if($canManageAll)
                             <a href="{{ route('institution.join-requests.index') }}" class="nav-item {{ request()->routeIs('institution.join-requests*') ? 'active' : '' }}">
@@ -415,6 +420,15 @@
                         @endif
                     @endif
                 @endif
+
+                @if($canManageAll && in_array($institution?->type, ['school', 'college', 'university']))
+    <div class="nav-section-title mt-4">Enrollment</div>
+
+    <a href="{{ route('institution.enrollment.index') }}" class="nav-item {{ request()->routeIs('institution.enrollment*') ? 'active' : '' }}">
+        <i class="ti ti-user-plus text-emerald-400 text-xl"></i>
+        <span>Bulk Enrollment</span>
+    </a>
+@endif
 
                 {{-- ============================================ --}}
                 {{-- ANALYTICS (admin only)                       --}}

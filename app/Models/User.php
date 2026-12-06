@@ -28,6 +28,8 @@ class User extends Authenticatable
     protected $fillable = [
         'full_name',
         'email',
+        'email_is_placeholder',
+        'must_change_password',
         'password',
         'google_id',
         'role',
@@ -49,6 +51,7 @@ class User extends Authenticatable
         'referral_earnings',
         'institution_id',
         'position',
+        'class_level',
         'is_institution_admin',
         'subscription_tier',
         'subscription_expires_at',
@@ -83,6 +86,8 @@ class User extends Authenticatable
         'author_approved_at' => 'datetime',
         'bookseller_approved_at' => 'datetime',
         'is_institution_admin' => 'boolean',
+                'email_is_placeholder' => 'boolean',
+        'must_change_password' => 'boolean',
     ];
 
     // ==========================================
@@ -296,6 +301,59 @@ class User extends Authenticatable
         };
     }
 
+        /**
+     * Find a user by institution-code / first-name / last-name identity.
+     * Returns null if the institution doesn't exist or no user matches.
+     */
+    public static function findByInstitutionLogin(string $code, string $firstName, string $lastName): ?User
+    {
+        $institution = \App\Models\Institution::where('institution_code', $code)->first();
+
+        if (!$institution) {
+            return null;
+        }
+
+        $fullName = trim($firstName . ' ' . $lastName);
+
+        return self::where('institution_id', $institution->id)
+            ->whereRaw('LOWER(TRIM(full_name)) = ?', [strtolower($fullName)])
+            ->first();
+    }
+
+        /**
+     * Split a full name into first + last for login identity construction.
+     * Returns ['first' => 'baraka', 'last' => 'samwel'].
+     */
+    public function loginNameParts(): array
+    {
+        $parts = preg_split('/\s+/', trim($this->full_name));
+
+        if (count($parts) === 1) {
+            return ['first' => strtolower($parts[0]), 'last' => ''];
+        }
+
+        $first = strtolower(array_shift($parts));
+        $last  = strtolower(implode('', $parts));
+
+        return ['first' => $first, 'last' => $last];
+    }
+
+    /**
+     * Human-readable login identity, e.g. "S0979/baraka/samwel".
+     */
+    public function loginIdentity(): ?string
+    {
+        $institution = $this->institution;
+
+        if (!$institution || !$institution->institution_code) {
+            return null;
+        }
+
+        $parts = $this->loginNameParts();
+
+        return $institution->institution_code . '/' . $parts['first'] . '/' . $parts['last'];
+    }
+
     public function getRoleBadgeClass(): string
     {
         $role = $this->getRoleNames()->first() ?? 'user';
@@ -416,6 +474,10 @@ class User extends Authenticatable
         return !is_null($this->institution_id);
     }
 
+        public function uploadedNotes()
+    {
+        return $this->hasMany(\App\Models\Note::class, 'instructor_id');
+    }
     // ==========================================
     // OWNER CHECKS  (NEW)
     // ==========================================

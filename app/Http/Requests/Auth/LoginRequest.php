@@ -3,7 +3,6 @@
 namespace App\Http\Requests\Auth;
 
 use Illuminate\Auth\Events\Lockout;
-use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
@@ -12,41 +11,40 @@ use Illuminate\Validation\ValidationException;
 
 class LoginRequest extends FormRequest
 {
-    /**
-     * Determine if the user is authorized to make this request.
-     */
     public function authorize(): bool
     {
         return true;
     }
 
-    /**
-     * Get the validation rules that apply to the request.
-     *
-     * @return array<string, ValidationRule|array<mixed>|string>
-     */
     public function rules(): array
     {
+        // Institution login uses login_identity, email login uses email
+        if ($this->has('login_identity')) {
+            return [
+                'login_identity' => ['required', 'string'],
+                'password' => ['required', 'string'],
+            ];
+        }
+
         return [
             'email' => ['required', 'string', 'email'],
             'password' => ['required', 'string'],
         ];
     }
 
-    /**
-     * Attempt to authenticate the request's credentials.
-     *
-     * @throws ValidationException
-     */
     public function authenticate(): void
     {
         $this->ensureIsNotRateLimited();
 
-        if (! Auth::attempt($this->only('email', 'password'), $this->boolean('remember'))) {
+        $credentials = $this->has('login_identity')
+            ? $this->institutionCredentials()
+            : $this->emailCredentials();
+
+        if (!Auth::attempt($credentials, $this->boolean('remember'))) {
             RateLimiter::hit($this->throttleKey());
 
             throw ValidationException::withMessages([
-                'email' => trans('auth.failed'),
+                $this->has('login_identity') ? 'login_identity' : 'email' => trans('auth.failed'),
             ]);
         }
 
@@ -54,13 +52,59 @@ class LoginRequest extends FormRequest
     }
 
     /**
-     * Ensure the login request is not rate limited.
-     *
-     * @throws ValidationException
+     * Email-path credentials (main login page).
      */
+    protected function emailCredentials(): array
+    {
+        return [
+            'email' => $this->string('email')->lower()->toString(),
+            'password' => $this->string('password')->toString(),
+        ];
+    }
+
+    /**
+     * Institution-path credentials: "CODE/first/last" + password.
+     * Resolves the identity to a user record, then returns [email, password]
+     * so Auth::attempt() works uniformly.
+     */
+    protected function institutionCredentials(): array
+    {
+        $identity = trim((string) $this->input('login_identity'));
+
+        // Expect CODE/first/last
+        $parts = explode('/', $identity);
+
+        if (count($parts) !== 3) {
+            throw ValidationException::withMessages([
+                'login_identity' => 'Format must be: CODE/firstname/lastname (e.g. SJUT/baraka/samwel)',
+            ]);
+        }
+
+        [$code, $firstName, $lastName] = array_map('trim', $parts);
+
+        if ($code === '' || $firstName === '' || $lastName === '') {
+            throw ValidationException::withMessages([
+                'login_identity' => 'All three parts are required: CODE/firstname/lastname',
+            ]);
+        }
+
+        $user = \App\Models\User::findByInstitutionLogin($code, $firstName, $lastName);
+
+        if (!$user) {
+            throw ValidationException::withMessages([
+                'login_identity' => 'No account found for that institution code and name.',
+            ]);
+        }
+
+        return [
+            'email' => $user->email,
+            'password' => $this->string('password')->toString(),
+        ];
+    }
+
     public function ensureIsNotRateLimited(): void
     {
-        if (! RateLimiter::tooManyAttempts($this->throttleKey(), 5)) {
+        if (!RateLimiter::tooManyAttempts($this->throttleKey(), 5)) {
             return;
         }
 
@@ -69,18 +113,19 @@ class LoginRequest extends FormRequest
         $seconds = RateLimiter::availableIn($this->throttleKey());
 
         throw ValidationException::withMessages([
-            'email' => trans('auth.throttle', [
+            $this->has('login_identity') ? 'login_identity' : 'email' => trans('auth.throttle', [
                 'seconds' => $seconds,
                 'minutes' => ceil($seconds / 60),
             ]),
         ]);
     }
 
-    /**
-     * Get the rate limiting throttle key for the request.
-     */
     public function throttleKey(): string
     {
-        return Str::transliterate(Str::lower($this->string('email')).'|'.$this->ip());
+        $key = $this->has('login_identity')
+            ? $this->string('login_identity')
+            : $this->string('email');
+
+        return Str::transliterate(Str::lower($key) . '|' . $this->ip());
     }
 }
