@@ -123,9 +123,7 @@
                     </a>
                 @endif
 
-                <a href="{{ route('dashboard') }}" class="flex items-center gap-3 px-3 py-2 rounded-lg text-gray-300 hover:bg-gray-800 transition">
-                    <i class="ti ti-home"></i> <span class="hidden sm:inline">Back to Dashboard</span>
-                </a>
+              
 
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf

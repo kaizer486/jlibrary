@@ -5,7 +5,6 @@
 
 @section('content')
 
-
 @if(session('new_member_credentials'))
     @php $c = session('new_member_credentials'); @endphp
     <div style="background: #ecfdf5; border: 2px solid #10b981; border-radius: 1rem; padding: 1.5rem; margin-bottom: 1.5rem;">
@@ -40,12 +39,38 @@
     </div>
 @endif
 
+@if(session('password_reset_credentials'))
+    @php $c = session('password_reset_credentials'); @endphp
+    <div style="background: #eff6ff; border: 2px solid #2563eb; border-radius: 1rem; padding: 1.5rem; margin-bottom: 1.5rem;">
+        <div style="display: flex; align-items: flex-start; gap: 1rem;">
+            <i class="ti ti-key" style="color: #2563eb; font-size: 2rem; flex-shrink: 0;"></i>
+            <div style="flex: 1;">
+                <h3 style="font-size: 1.125rem; font-weight: 700; color: #1e40af; margin: 0 0 0.5rem 0;">Password Reset — Save This Now</h3>
+                <p style="color: #1e40af; font-size: 0.85rem; margin: 0 0 1rem 0;">
+                    This is the ONLY time this password will be shown. Hand it to the member — they will be required to change it on next login.
+                </p>
+                <div style="background: white; border: 1px solid #bfdbfe; border-radius: 0.75rem; padding: 1rem; font-family: monospace; font-size: 0.9rem;">
+                    <div style="margin-bottom: 0.5rem;"><strong>Name:</strong> {{ $c['name'] }}</div>
+                    <div style="margin-bottom: 0.5rem;"><strong>Login Identity:</strong> {{ $c['login'] }}</div>
+                    <div style="margin-bottom: 0.5rem;"><strong>New Password:</strong> <span style="background: #fef3c7; padding: 0.15rem 0.5rem; border-radius: 4px; font-weight: 700;">{{ $c['password'] }}</span></div>
+                    @if($c['email'])
+                        <div><strong>Email:</strong> {{ $c['email'] }}</div>
+                    @endif
+                </div>
+                <div style="margin-top: 1rem; display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                    <button onclick="window.print()" style="background: #faf8f5; color: #1e40af; padding: 0.6rem 1.25rem; border-radius: 0.5rem; border: 1px solid #bfdbfe; font-weight: 600; cursor: pointer;">
+                        <i class="ti ti-file-download"></i> Save This Page
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+@endif
+
 @php
     $actor = auth()->user();
     $isOwner = $actor->isInstitutionOwnerOf($institution->id);
-    $isGrantedAdmin = $actor->isGrantedInstitutionAdminOf($institution->id);
 
-    // Roles the actor can assign (instructor re-added)
     $assignableRolesForActor = [];
     foreach (['institution_admin', 'librarian', 'instructor', 'user'] as $r) {
         if ($actor->canAssignRole(null, $r)) {
@@ -129,7 +154,7 @@
                             <th style="padding: 0.75rem 1rem; font-size: 0.65rem; font-weight: 600; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em;">Member</th>
                             <th style="padding: 0.75rem 1rem; font-size: 0.65rem; font-weight: 600; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em;">Email</th>
                             <th style="padding: 0.75rem 1rem; font-size: 0.65rem; font-weight: 600; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em;">Role</th>
-                            <th style="padding: 0.75rem 1rem; font-size: 0.65rem; font-weight: 600; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em;">Position</th>
+                            <th style="padding: 0.75rem 1rem; font-size: 0.65rem; font-weight: 600; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em;">Reg / Class / Position</th>
                             <th style="padding: 0.75rem 1rem; font-size: 0.65rem; font-weight: 600; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em;">Joined</th>
                             <th style="padding: 0.75rem 1rem; font-size: 0.65rem; font-weight: 600; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em; text-align: right;">Actions</th>
                         </tr>
@@ -180,7 +205,11 @@
                                     </span>
                                 </td>
                                 <td style="padding: 0.75rem 1rem;">
-                                    @if($member->position)
+                                    @if($member->reg_number)
+                                        <span style="font-size: 0.7rem; color: #4b5563; font-family: monospace;">{{ $member->reg_number }}</span>
+                                    @elseif($member->class_level)
+                                        <span style="font-size: 0.7rem; color: #4b5563;">{{ $member->class_level }}</span>
+                                    @elseif($member->position)
                                         <span style="font-size: 0.7rem; color: #6b7280;">{{ ucfirst($member->position) }}</span>
                                     @else
                                         <span style="color: #d1d5db;">—</span>
@@ -196,7 +225,7 @@
                                             </button>
                                         @endif
                                         @if($actor->canDeleteUser($member, $institution->id) && $actor->id !== $member->id && !$memberIsOwner)
-                                            <button onclick="openDeleteModal({{ $member->id }}, '{{ addslashes($member->full_name) }}')"
+                                            <button onclick="openDeleteModal({{ $member->id }}, @js($member->full_name))"
                                                     style="color: #dc2626; background: none; border: none; cursor: pointer; transition: color 0.2s; padding: 0;" title="Remove">
                                                 <i class="ti ti-trash"></i>
                                             </button>
@@ -231,10 +260,11 @@
 <!-- ========================================== -->
 <!-- EDIT MEMBER MODAL                          -->
 <!-- ========================================== -->
-<div id="editMemberModal" class="fixed inset-0 bg-black/70 backdrop-blur-sm hidden items-center justify-center z-50">
-    <div style="background: rgba(255,255,255,0.9); backdrop-filter: blur(16px); border: 1px solid rgba(255,255,255,0.3); border-radius: 1rem; max-width: 28rem; width: 100%; margin: 0 1rem; overflow: hidden; box-shadow: 0 24px 80px rgba(0,0,0,0.3);">
+<div id="editMemberModal" class="fixed inset-0 bg-black/70 backdrop-blur-sm hidden items-center justify-center z-50" style="padding: 1rem;">
+    {{-- IMPROVED: added padding on overlay + max-height/overflow scroll on panel for small screens --}}
+    <div style="background: rgba(255,255,255,0.9); backdrop-filter: blur(16px); border: 1px solid rgba(255,255,255,0.3); border-radius: 1rem; max-width: 28rem; width: 100%; max-height: calc(100vh - 2rem); overflow-y: auto; box-shadow: 0 24px 80px rgba(0,0,0,0.3);">
 
-        <div style="padding: 1rem 1.5rem; border-bottom: 1px solid rgba(91, 33, 182, 0.08); background: rgba(91, 33, 182, 0.04);">
+        <div style="padding: 1rem 1.5rem; border-bottom: 1px solid rgba(91, 33, 182, 0.08); background: rgba(91, 33, 182, 0.04); position: sticky; top: 0; z-index: 1;">
             <div class="flex justify-between items-center">
                 <h3 style="font-size: 1.125rem; font-weight: 700; color: #1a1a2e; display: flex; align-items: center; gap: 0.5rem; margin: 0;">
                     <i class="ti ti-edit" style="color: #5b21b6;"></i> Edit Member
@@ -265,11 +295,17 @@
                 <div>
                     <label style="display: block; font-size: 0.85rem; font-weight: 600; color: #1a1a2e; margin-bottom: 0.4rem;">Role</label>
                     <select name="role" id="edit_role" style="width: 100%; padding: 0.7rem 2.5rem 0.7rem 1rem; background: #faf8f5; border: 1px solid #e2e0db; border-radius: 0.5rem; color: #1a1a2e; transition: all 0.2s; outline: none; font-size: 0.875rem; appearance: none; background-image: url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%236b7280' d='M6 8L1 3h10z'/%3E%3C/svg%3E\"); background-repeat: no-repeat; background-position: right 1rem center; cursor: pointer;">
-                        {{-- Options populated dynamically via JS --}}
                     </select>
                 </div>
 
-                                <div id="edit_class_level_wrap" style="display: none;">
+                <div id="edit_reg_number_wrap" style="display: none;">
+                    <label style="display: block; font-size: 0.85rem; font-weight: 600; color: #1a1a2e; margin-bottom: 0.4rem;">Registration Number</label>
+                    <input type="text" name="reg_number" id="edit_reg_number"
+                           style="width: 100%; padding: 0.7rem 1rem; background: #faf8f5; border: 1px solid #e2e0db; border-radius: 0.5rem; color: #1a1a2e; transition: all 0.2s; outline: none; font-size: 0.875rem; font-family: monospace;"
+                           placeholder="e.g. 2024/1547">
+                </div>
+
+                <div id="edit_class_level_wrap" style="display: none;">
                     <label style="display: block; font-size: 0.85rem; font-weight: 600; color: #1a1a2e; margin-bottom: 0.4rem;">Class / Level</label>
                     <input type="text" name="class_level" id="edit_class_level"
                            style="width: 100%; padding: 0.7rem 1rem; background: #faf8f5; border: 1px solid #e2e0db; border-radius: 0.5rem; color: #1a1a2e; transition: all 0.2s; outline: none; font-size: 0.875rem;"
@@ -296,12 +332,31 @@
                 </button>
             </div>
         </form>
+
+        {{-- IMPROVED: Password reset section now inside modal, with helper text restored --}}
+        <div style="padding: 0 1.5rem 1.5rem 1.5rem;">
+            <div style="padding: 0.75rem 0; border-top: 1px solid #e2e0db;">
+                <label style="display: block; font-size: 0.85rem; font-weight: 600; color: #1a1a2e; margin-bottom: 0.4rem;">Password</label>
+                <button type="button" id="resetPasswordBtn"
+                        style="width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; padding: 0.65rem 1rem; background: #eff6ff; color: #2563eb; border: 1px solid #bfdbfe; border-radius: 0.5rem; font-weight: 600; font-size: 0.8rem; cursor: pointer; transition: all 0.2s;">
+                    <i class="ti ti-key"></i> Reset Password
+                </button>
+                <p style="color: #9ca3af; font-size: 0.7rem; margin-top: 0.35rem; text-align: center;">
+                    Generates a new temporary password. The member must change it on next login.
+                </p>
+            </div>
+        </div>
     </div>
 </div>
 
+{{-- Hidden form for password reset (kept in DOM, offscreen, so it can be submitted programmatically) --}}
+<form id="resetPasswordForm" method="POST" style="visibility: hidden; position: absolute; left: -9999px;" aria-hidden="true">
+    @csrf
+</form>
+
 <!-- DELETE MODAL -->
-<div id="deleteMemberModal" class="fixed inset-0 bg-black/70 backdrop-blur-sm hidden items-center justify-center z-50">
-    <div style="background: rgba(255,255,255,0.9); backdrop-filter: blur(16px); border: 1px solid rgba(255,255,255,0.3); border-radius: 1rem; max-width: 28rem; width: 100%; margin: 0 1rem; overflow: hidden; box-shadow: 0 24px 80px rgba(0,0,0,0.3);">
+<div id="deleteMemberModal" class="fixed inset-0 bg-black/70 backdrop-blur-sm hidden items-center justify-center z-50" style="padding: 1rem;">
+    <div style="background: rgba(255,255,255,0.9); backdrop-filter: blur(16px); border: 1px solid rgba(255,255,255,0.3); border-radius: 1rem; max-width: 28rem; width: 100%; max-height: calc(100vh - 2rem); overflow-y: auto; box-shadow: 0 24px 80px rgba(0,0,0,0.3);">
 
         <div style="padding: 1rem 1.5rem; border-bottom: 1px solid rgba(220, 38, 38, 0.1); background: rgba(220, 38, 38, 0.04);">
             <div class="flex justify-between items-center">
@@ -342,6 +397,13 @@ const roleOptionsHtml = Object.entries(assignableRoles)
     .map(([value, label]) => `<option value="${value}">${label}</option>`)
     .join('');
 
+// IMPROVED: centralised escape helper for attribute-safe JS embedding
+function escapeHtml(str) {
+    return String(str ?? '').replace(/[&<>"']/g, function (s) {
+        return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[s];
+    });
+}
+
 function openEditModal(memberId) {
     fetch(`/institution/members/${memberId}/json`, {
         headers: {
@@ -349,7 +411,10 @@ function openEditModal(memberId) {
             'Accept': 'application/json'
         }
     })
-    .then(response => response.json())
+    .then(response => {
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        return response.json();
+    })
     .then(data => {
         if (data.success) {
             document.getElementById('edit_full_name').value = data.member.full_name;
@@ -368,10 +433,8 @@ function openEditModal(memberId) {
                 roleSelect.appendChild(opt);
             }
 
-            // Position dropdown — show only when role is instructor
             const posWrap = document.getElementById('edit_position_wrap');
             const posSelect = document.getElementById('edit_position');
-
             if (data.member.role === 'instructor') {
                 posWrap.style.display = 'block';
                 posSelect.value = data.member.position || '';
@@ -379,17 +442,50 @@ function openEditModal(memberId) {
                 posWrap.style.display = 'none';
                 posSelect.value = '';
             }
-                        const classInputEdit = document.getElementById('edit_class_level');
-            if (classInputEdit) classInputEdit.value = data.member.class_level || '';
 
-                        // Class/Level — show only when role is student
-            const classWrapEdit = document.getElementById('edit_class_level_wrap');
-            if (classWrapEdit) {
-                classWrapEdit.style.display = data.member.role === 'user' ? 'block' : 'none';
+            const regWrap = document.getElementById('edit_reg_number_wrap');
+            const regInput = document.getElementById('edit_reg_number');
+            if (regWrap && regInput) {
+                if (data.member.role === 'user') {
+                    regWrap.style.display = 'block';
+                    regInput.value = data.member.reg_number || '';
+                } else {
+                    regWrap.style.display = 'none';
+                    regInput.value = '';
+                }
+            }
+
+            const classWrap = document.getElementById('edit_class_level_wrap');
+            const classInput = document.getElementById('edit_class_level');
+            if (classWrap && classInput) {
+                if (data.member.role === 'user') {
+                    classWrap.style.display = 'block';
+                    classInput.value = data.member.class_level || '';
+                } else {
+                    classWrap.style.display = 'none';
+                    classInput.value = '';
+                }
             }
 
             const form = document.getElementById('editMemberForm');
             form.action = `/institution/members/${memberId}`;
+
+            // IMPROVED: wire reset button with fresh listener each open (clone-and-replace)
+            const resetBtn = document.getElementById('resetPasswordBtn');
+            if (resetBtn) {
+                const newResetBtn = resetBtn.cloneNode(true);
+                resetBtn.parentNode.replaceChild(newResetBtn, resetBtn);
+
+                newResetBtn.addEventListener('click', function () {
+                    const memberName = document.getElementById('edit_full_name').value;
+                    if (!confirm('Reset password for ' + memberName + '?\n\nThis will generate a new temporary password. The member must change it on their next login.')) {
+                        return;
+                    }
+                    const resetForm = document.getElementById('resetPasswordForm');
+                    resetForm.action = '/institution/members/' + memberId + '/reset-password';
+                    resetForm.submit();
+                });
+            }
 
             document.getElementById('editMemberModal').classList.remove('hidden');
             document.getElementById('editMemberModal').classList.add('flex');
@@ -399,9 +495,10 @@ function openEditModal(memberId) {
     })
     .catch(error => {
         console.error('Error:', error);
-        alert('Error loading member data');
+        alert('Could not load member data. Please try again.');
     });
 }
+
 document.getElementById('edit_role')?.addEventListener('change', function () {
     const role = this.value;
     const isInstructor = role === 'instructor';
@@ -410,11 +507,12 @@ document.getElementById('edit_role')?.addEventListener('change', function () {
     const posWrap = document.getElementById('edit_position_wrap');
     if (posWrap) posWrap.style.display = isInstructor ? 'block' : 'none';
 
+    const regWrap = document.getElementById('edit_reg_number_wrap');
+    if (regWrap) regWrap.style.display = isStudent ? 'block' : 'none';
+
     const classWrap = document.getElementById('edit_class_level_wrap');
     if (classWrap) classWrap.style.display = isStudent ? 'block' : 'none';
 });
-// Live toggle: change role → show/hide position
-
 
 function closeEditModal() {
     document.getElementById('editMemberModal').classList.add('hidden');
@@ -439,6 +537,14 @@ function closeDeleteModal() {
     document.getElementById('deleteMemberModal').classList.remove('flex');
     currentDeleteMemberId = null;
 }
+
+// IMPROVED: Escape key closes modals
+document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') {
+        closeEditModal();
+        closeDeleteModal();
+    }
+});
 
 document.getElementById('editMemberModal')?.addEventListener('click', function(e) {
     if (e.target === this) closeEditModal();
@@ -497,6 +603,13 @@ document.getElementById('deleteMemberModal')?.addEventListener('click', function
         border-color: #db570a !important;
         background: white !important;
         color: #1a1a2e !important;
+    }
+
+    /* IMPROVED: Reset password button hover state */
+    #resetPasswordBtn:hover {
+        background: #dbeafe !important;
+        border-color: #93c5fd !important;
+        color: #1d4ed8 !important;
     }
 
     .pagination { display: flex; gap: 0.25rem; justify-content: center; }

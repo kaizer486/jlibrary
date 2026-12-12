@@ -9,6 +9,7 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Support\Facades\DB;
 
 class InstitutionRequestController extends Controller
 {
@@ -77,69 +78,81 @@ public function approve(Request $request, $id)
         return redirect()->back()->with('error', 'User not found for this request.');
     }
 
-    $user = $creationRequest->user;
+    // Guard: code must exist
+    if (empty($creationRequest->institution_code)) {
+        return redirect()->back()->with('error', 'This request has no institution code. Ask the user to resubmit.');
+    }
 
-    // FIX: Use user's email if missing
+    // Check code is not already used by another institution
+    if (Institution::where('institution_code', strtoupper($creationRequest->institution_code))->exists()) {
+        return redirect()->back()->with('error', "The code '{$creationRequest->institution_code}' is already in use. Ask the user to resubmit with a different code.");
+    }
+
+    $requester = $creationRequest->user;
+
+    // Fallback email if missing
     if (empty($creationRequest->email)) {
-        $creationRequest->email = $user->email;
+        $creationRequest->email = $requester->email;
         $creationRequest->save();
     }
 
-    // Create the institution
-    $institution = Institution::create([
-        'name' => $creationRequest->name,
-        'slug' => Str::slug($creationRequest->name) . '-' . uniqid(),
-        'type' => $creationRequest->type ?? 'library',
-        'email' => $creationRequest->email,
-        'phone' => $creationRequest->phone,
-        'city' => $creationRequest->city,
-        'region' => $creationRequest->region,
-        'address' => $creationRequest->address,
-        'description' => $creationRequest->description,
-        'website' => $creationRequest->website,
-        'status' => 'approved',
-        'approved_by' => auth()->id(),
-        'approved_at' => now(),
-    ]);
+    DB::transaction(function () use ($creationRequest, $requester) {
+        // 1. Create the institution
+        $institution = Institution::create([
+            'name' => $creationRequest->name,
+            'institution_code' => strtoupper($creationRequest->institution_code),
+            'slug' => \Str::slug($creationRequest->name) . '-' . uniqid(),
+            'email' => $creationRequest->email,
+            'phone' => $creationRequest->phone,
+            'city' => $creationRequest->city,
+            'region' => $creationRequest->region,
+            'address' => $creationRequest->address,
+            'type' => $creationRequest->type,
+            'website' => $creationRequest->website,
+            'max_users' => $creationRequest->max_users ?? 100,
+            'max_books' => $creationRequest->max_books ?? 1000,
+            'status' => 'approved',
+            'approved_by' => auth()->id(),
+            'approved_at' => now(),
+        ]);
 
-    // Create institution wallet
-    $institution->createWallet();
+        $institution->createWallet();
 
-    // ASSIGN ROLE BASED ON INSTITUTION TYPE
-    $role = User::getRoleForInstitutionType($creationRequest->type ?? 'library');
+        // 2. Attach the requester as the canonical institution_admin + owner
+        $requester->update([
+            'role' => 'institution_admin',
+            'is_institution_admin' => true,
+            'institution_id' => $institution->id,
+        ]);
 
-    // Update user
-    $user->update([
-        'institution_id' => $institution->id,
-        'is_institution_admin' => true,
-        'role' => $role,
-    ]);
+        $requester->institutions()->syncWithoutDetaching([
+            $institution->id => [
+                'role' => 'institution_admin',
+                'status' => 'active',
+                'joined_at' => now(),
+                'is_owner' => true,
+            ],
+        ]);
 
-    // Assign Spatie role
-    $user->syncRoles([$role]);
+        // Ensure only one pivot row per (user, institution) — no duplicate
+        DB::table('institution_members')
+            ->where('user_id', $requester->id)
+            ->where('institution_id', $institution->id)
+            ->update(['is_owner' => true, 'role' => 'institution_admin']);
 
-     $user->institutions()->syncWithoutDetaching([
-        $institution->id => [
-            'role' => 'admin',
-            'status' => 'active',
-            'joined_at' => now(),
-        ]
-    ]);
+        $requester->syncRoles(['institution_admin']);
 
-    // ⬇️ NEW LINE
-    $institution->ensureOwner($user);
-
-    // Update the request
-    $creationRequest->update([
-        'status' => 'approved',
-        'approved_by' => auth()->id(),
-        'approved_at' => now(),
-    ]);
+        // 3. Mark the request as approved
+        $creationRequest->update([
+            'status' => 'approved',
+            'approved_by' => auth()->id(),
+            'approved_at' => now(),
+        ]);
+    });
 
     return redirect()->route('super-admin.institution-requests.index')
-        ->with('success', "Institution '{$institution->name}' has been created successfully! User is now a {$role}.");
-}
-   
+        ->with('success', "Institution '{$creationRequest->name}' has been created. {$requester->full_name} is now the institution owner.");
+}   
     /**
      * Reject an institution creation request.
      */

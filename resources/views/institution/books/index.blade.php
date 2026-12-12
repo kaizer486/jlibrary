@@ -77,11 +77,19 @@
                     <thead>
                         <tr style="background: rgba(91, 33, 182, 0.04); text-align: left; border-bottom: 1px solid #e2e0db;">
                             <th style="padding: 0.75rem 1rem; font-size: 0.65rem; font-weight: 600; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em;">Book</th>
+                            <th style="padding: 0.75rem 1rem; font-size: 0.65rem; font-weight: 600; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em;">Book No.</th>
                             <th style="padding: 0.75rem 1rem; font-size: 0.65rem; font-weight: 600; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em;">Author</th>
                             <th style="padding: 0.75rem 1rem; font-size: 0.65rem; font-weight: 600; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em;">Shelf</th>
-                            <th style="padding: 0.75rem 1rem; font-size: 0.65rem; font-weight: 600; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em;">Type</th>
-                            <th style="padding: 0.75rem 1rem; font-size: 0.65rem; font-weight: 600; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em;">Stock</th>
-                            <th style="padding: 0.75rem 1rem; font-size: 0.65rem; font-weight: 600; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em;">Price</th>
+                            
+                            @if($isBookstore)
+                                <th style="padding: 0.75rem 1rem; font-size: 0.65rem; font-weight: 600; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em;">Type</th>
+                                <th style="padding: 0.75rem 1rem; font-size: 0.65rem; font-weight: 600; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em;">Stock</th>
+                                <th style="padding: 0.75rem 1rem; font-size: 0.65rem; font-weight: 600; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em;">Price</th>
+                            @else
+                                <th style="padding: 0.75rem 1rem; font-size: 0.65rem; font-weight: 600; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em;">Copies</th>
+                                <th style="padding: 0.75rem 1rem; font-size: 0.65rem; font-weight: 600; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em;">Availability</th>
+                            @endif
+                            
                             <th style="padding: 0.75rem 1rem; font-size: 0.65rem; font-weight: 600; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em;">Status</th>
                             <th style="padding: 0.75rem 1rem; font-size: 0.65rem; font-weight: 600; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em; text-align: right;">Actions</th>
                         </tr>
@@ -102,6 +110,19 @@
                                         <span style="font-weight: 500; color: #1a1a2e;">{{ Str::limit($book->title, 30) }}</span>
                                     </div>
                                 </td>
+
+<td style="padding: 0.75rem 1rem;">
+    @if($book->book_code)
+        <span style="font-size: 0.7rem; background: rgba(37, 99, 235, 0.08); color: #2563eb; padding: 0.15rem 0.6rem; border-radius: 9999px; font-family: monospace; font-weight: 600;">
+            {{ $book->book_code }}
+        </span>
+     <span style="display: block; font-size: 0.7rem; color: #6b7280; margin-top: 3px; font-weight: 600; margin-left:10px;">
+    No. {{ $book->copy_label }}
+</span>
+    @else
+        <span style="font-size: 0.7rem; color: #9ca3af;">—</span>
+    @endif
+</td>
                                 
                                 <!-- Author -->
                                 <td style="padding: 0.75rem 1rem; color: #4b5563;">{{ $book->author ?? 'Unknown' }}</td>
@@ -115,52 +136,66 @@
                                     @endif
                                 </td>
                                 
-                                <!-- Book Type -->
-                                <td style="padding: 0.75rem 1rem;">
-                                    @if($book->is_bookstore_item)
-                                        @if($book->book_type === 'softcopy')
-                                            <span style="font-size: 0.7rem; background: rgba(37, 99, 235, 0.08); color: #2563eb; padding: 0.15rem 0.6rem; border-radius: 9999px;">Softcopy</span>
-                                        @elseif($book->book_type === 'hardcopy')
-                                            <span style="font-size: 0.7rem; background: rgba(217, 119, 6, 0.08); color: #d97706; padding: 0.15rem 0.6rem; border-radius: 9999px;">Hardcopy</span>
+                                @if($isBookstore)
+                                    <!-- Bookstore Columns -->
+                                    <td style="padding: 0.75rem 1rem;">
+                                        @if($book->is_bookstore_item)
+                                            @if($book->book_type === 'softcopy')
+                                                <span style="font-size: 0.7rem; background: rgba(37, 99, 235, 0.08); color: #2563eb; padding: 0.15rem 0.6rem; border-radius: 9999px;">Softcopy</span>
+                                            @elseif($book->book_type === 'hardcopy')
+                                                <span style="font-size: 0.7rem; background: rgba(217, 119, 6, 0.08); color: #d97706; padding: 0.15rem 0.6rem; border-radius: 9999px;">Hardcopy</span>
+                                            @else
+                                                <span style="font-size: 0.7rem; background: rgba(91, 33, 182, 0.08); color: #5b21b6; padding: 0.15rem 0.6rem; border-radius: 9999px;">Both</span>
+                                            @endif
                                         @else
-                                            <span style="font-size: 0.7rem; background: rgba(91, 33, 182, 0.08); color: #5b21b6; padding: 0.15rem 0.6rem; border-radius: 9999px;">Both</span>
+                                            <span style="font-size: 0.7rem; color: #9ca3af;">—</span>
                                         @endif
-                                    @else
-                                        <span style="font-size: 0.7rem; color: #9ca3af;">—</span>
-                                    @endif
-                                </td>
-                                
-                                <!-- Stock -->
-                                <td style="padding: 0.75rem 1rem;">
-                                    @if($book->is_bookstore_item)
-                                        <span style="font-weight: 500; color: {{ ($book->stock_quantity ?? 0) > 0 ? '#065f46' : '#dc2626' }};">
-                                            {{ $book->stock_quantity ?? 0 }}
-                                        </span>
-                                    @else
-                                        <span style="font-size: 0.7rem; color: #9ca3af;">—</span>
-                                    @endif
-                                </td>
-                                
-                                <!-- Price -->
-                                <td style="padding: 0.75rem 1rem;">
-                                    @if($book->is_bookstore_item)
-                                        @if($book->softcopy_price && $book->hardcopy_price)
-                                            <span style="font-size: 0.7rem; color: #6b7280;">Soft: TSh {{ number_format($book->softcopy_price, 2) }}</span>
-                                            <br>
-                                            <span style="font-size: 0.7rem; color: #6b7280;">Hard: TSh {{ number_format($book->hardcopy_price, 2) }}</span>
-                                        @elseif($book->softcopy_price)
-                                            <span style="font-size: 0.75rem; color: #2563eb;">TSh {{ number_format($book->softcopy_price, 2) }}</span>
-                                        @elseif($book->hardcopy_price)
-                                            <span style="font-size: 0.75rem; color: #d97706;">TSh {{ number_format($book->hardcopy_price, 2) }}</span>
+                                    </td>
+                                    <td style="padding: 0.75rem 1rem;">
+                                        @if($book->is_bookstore_item)
+                                            <span style="font-weight: 500; color: {{ ($book->stock_quantity ?? 0) > 0 ? '#065f46' : '#dc2626' }};">
+                                                {{ $book->stock_quantity ?? 0 }}
+                                            </span>
                                         @else
-                                            <span style="font-size: 0.75rem; color: #6b7280;">Free</span>
+                                            <span style="font-size: 0.7rem; color: #9ca3af;">—</span>
                                         @endif
-                                    @elseif($book->is_paid)
-                                        <span style="color: #db570a; font-weight: 500;">TSh {{ number_format($book->price, 2) }}</span>
-                                    @else
-                                        <span style="color: #065f46; font-weight: 700;">FREE</span>
-                                    @endif
-                                </td>
+                                    </td>
+                                    <td style="padding: 0.75rem 1rem;">
+                                        @if($book->is_bookstore_item)
+                                            @if($book->softcopy_price && $book->hardcopy_price)
+                                                <span style="font-size: 0.7rem; color: #6b7280;">Soft: TSh {{ number_format($book->softcopy_price, 2) }}</span>
+                                                <br>
+                                                <span style="font-size: 0.7rem; color: #6b7280;">Hard: TSh {{ number_format($book->hardcopy_price, 2) }}</span>
+                                            @elseif($book->softcopy_price)
+                                                <span style="font-size: 0.75rem; color: #2563eb;">TSh {{ number_format($book->softcopy_price, 2) }}</span>
+                                            @elseif($book->hardcopy_price)
+                                                <span style="font-size: 0.75rem; color: #d97706;">TSh {{ number_format($book->hardcopy_price, 2) }}</span>
+                                            @else
+                                                <span style="font-size: 0.75rem; color: #6b7280;">Free</span>
+                                            @endif
+                                        @elseif($book->is_paid)
+                                            <span style="color: #db570a; font-weight: 500;">TSh {{ number_format($book->price, 2) }}</span>
+                                        @else
+                                            <span style="color: #065f46; font-weight: 700;">FREE</span>
+                                        @endif
+                                    </td>
+                                @else
+                                    <!-- Library Columns -->
+                                    <td style="padding: 0.75rem 1rem; font-weight: 500; color: #1a1a2e;">
+                                        {{ $book->quantity ?? 1 }}
+                                    </td>
+                                    <td style="padding: 0.75rem 1rem;">
+                                        @if($book->availability === 'available')
+                                            <span style="font-size: 0.7rem; background: rgba(6, 95, 70, 0.08); color: #065f46; padding: 0.15rem 0.6rem; border-radius: 9999px; font-weight: 600;">🟢 Available</span>
+                                        @elseif($book->availability === 'borrowed')
+                                            <span style="font-size: 0.7rem; background: rgba(37, 99, 235, 0.08); color: #2563eb; padding: 0.15rem 0.6rem; border-radius: 9999px; font-weight: 600;">📖 Borrowed</span>
+                                        @elseif($book->availability === 'reserved')
+                                            <span style="font-size: 0.7rem; background: rgba(217, 119, 6, 0.08); color: #d97706; padding: 0.15rem 0.6rem; border-radius: 9999px; font-weight: 600;">🔖 Reserved</span>
+                                        @else
+                                            <span style="font-size: 0.7rem; background: rgba(107, 114, 128, 0.08); color: #6b7280; padding: 0.15rem 0.6rem; border-radius: 9999px; font-weight: 600;">🔧 Maintenance</span>
+                                        @endif
+                                    </td>
+                                @endif
                                 
                                 <!-- Status -->
                                 <td style="padding: 0.75rem 1rem;">

@@ -798,6 +798,7 @@ Route::middleware(['auth', 'author.seller'])->prefix('marketplace')->name('marke
 Route::middleware(['auth'])->prefix('instructor')->name('instructor.')->group(function () {
     Route::get('/dashboard', [InstructorDashboardController::class, 'index'])->name('dashboard');
     Route::resource('notes', \App\Http\Controllers\Instructor\NoteController::class); 
+    Route::post('notes/{note}/toggle-publish', [\App\Http\Controllers\Instructor\NoteController::class, 'togglePublish'])->name('notes.toggle-publish');
     Route::resource('courses', InstructorCourseController::class);
     Route::post('/courses/{course}/lessons', [InstructorCourseController::class, 'addLesson'])->name('courses.lessons.store');
     Route::put('/lessons/{lesson}', [InstructorCourseController::class, 'updateLesson'])->name('lessons.update');
@@ -861,6 +862,8 @@ Route::prefix('enrollment')->name('enrollment.')->group(function () {
     Route::resource('members', InstitutionMemberController::class);
     Route::post('/members/{member}/role', [InstitutionMemberController::class, 'updateRole'])->name('members.update-role');
 
+        Route::post('/members/{member}/reset-password', [InstitutionMemberController::class, 'resetPassword'])->name('members.reset-password');
+
     // Join Requests
     Route::get('/join-requests', [InstitutionJoinRequestController::class, 'index'])->name('join-requests.index');
     Route::get('/join-requests/{id}', [InstitutionJoinRequestController::class, 'show'])->name('join-requests.show');
@@ -868,16 +871,25 @@ Route::prefix('enrollment')->name('enrollment.')->group(function () {
     Route::post('/join-requests/{id}/reject', [InstitutionJoinRequestController::class, 'reject'])->name('join-requests.reject');
 
     // Borrowings
-    Route::get('/borrowings', [InstitutionBorrowingController::class, 'index'])->name('borrowings.index');
-    Route::get('/borrowings/create', [InstitutionBorrowingController::class, 'create'])->name('borrowings.create');
-    Route::post('/borrowings', [InstitutionBorrowingController::class, 'store'])->name('borrowings.store');
-    Route::get('/borrowings/{borrowing}', [InstitutionBorrowingController::class, 'show'])->name('borrowings.show');
-    Route::post('/borrowings/{borrowing}/return', [InstitutionBorrowingController::class, 'returnBook'])->name('borrowings.return');
-    Route::delete('/borrowings/{borrowing}', [InstitutionBorrowingController::class, 'destroy'])->name('borrowings.destroy');
+Route::get('/borrowings', [InstitutionBorrowingController::class, 'index'])->name('borrowings.index');
+Route::get('/borrowings/create', [InstitutionBorrowingController::class, 'create'])->name('borrowings.create');
 
-        // Borrowing print slips
-    Route::get('/borrowings/print-bulk', [InstitutionBorrowingController::class, 'printBulk'])->name('borrowings.print-bulk');
-    Route::get('/borrowings/{borrowing}/print', [InstitutionBorrowingController::class, 'printSlip'])->name('borrowings.print');
+// ⚠️ Static routes MUST come before /{borrowing} wildcard
+Route::get('/borrowings/print-bulk', [InstitutionBorrowingController::class, 'printBulk'])->name('borrowings.print-bulk');
+
+Route::post('/borrowings', [InstitutionBorrowingController::class, 'store'])->name('borrowings.store');
+Route::get('/borrowings/{borrowing}', [InstitutionBorrowingController::class, 'show'])->name('borrowings.show');
+Route::post('/borrowings/{borrowing}/return', [InstitutionBorrowingController::class, 'returnBook'])->name('borrowings.return');
+Route::delete('/borrowings/{borrowing}', [InstitutionBorrowingController::class, 'destroy'])->name('borrowings.destroy');
+Route::get('/borrowings/{borrowing}/print', [InstitutionBorrowingController::class, 'printSlip'])->name('borrowings.print');
+
+        // ─── Academic Setup: Programmes ───
+    Route::resource('programmes', \App\Http\Controllers\Institution\ProgrammeController::class);
+
+    // ─── Academic Setup: Subjects ───
+    Route::resource('subjects', \App\Http\Controllers\Institution\SubjectController::class);
+    Route::get('subjects/{subject}/assign', [\App\Http\Controllers\Institution\SubjectAssignmentController::class, 'show'])->name('subjects.assign');
+    Route::post('subjects/{subject}/assign', [\App\Http\Controllers\Institution\SubjectAssignmentController::class, 'update'])->name('subjects.assign.update');
 
     
      // Withdrawals

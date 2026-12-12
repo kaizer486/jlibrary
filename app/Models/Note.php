@@ -8,14 +8,18 @@ use Illuminate\Support\Facades\Storage;
 
 class Note extends Model
 {
-    protected $fillable = [
+      protected $fillable = [
         'institution_id', 'instructor_id', 'title', 'description',
-        'subject', 'file_path', 'file_name', 'file_type', 'file_size', 'downloads',
+        'subject', 'academic_year', 'material_type', 'topic', 'references',
+        'status', 'published_at', 'allow_downloads',
+        'file_path', 'file_name', 'file_type', 'file_size', 'downloads',
     ];
 
-    protected $casts = [
+      protected $casts = [
         'file_size' => 'integer',
         'downloads' => 'integer',
+        'allow_downloads' => 'boolean',
+        'published_at' => 'datetime',
     ];
 
     public function institution(): BelongsTo
@@ -50,6 +54,65 @@ class Note extends Model
             'ppt', 'pptx' => 'ti-file-type-ppt',
             'xls', 'xlsx' => 'ti-file-type-xls',
             default => 'ti-file',
+        };
+    }
+
+    public function placements(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(\App\Models\NotePlacement::class);
+    }
+
+    public function programmes()
+    {
+        return $this->hasManyThrough(
+            \App\Models\Programme::class,
+            \App\Models\NotePlacement::class,
+            'note_id', 'id', 'id', 'programme_id'
+        );
+    }
+
+    public function subjects()
+    {
+        return $this->hasManyThrough(
+            \App\Models\Subject::class,
+            \App\Models\NotePlacement::class,
+            'note_id', 'id', 'id', 'subject_id'
+        );
+    }
+
+    public function scopePublished($query)
+    {
+        return $query->where('status', 'published')
+                     ->where(function ($q) {
+                         $q->whereNull('published_at')
+                           ->orWhere('published_at', '<=', now());
+                     });
+    }
+
+    public function scopeDraft($query)
+    {
+        return $query->where('status', 'draft');
+    }
+
+    public function isPublished(): bool
+    {
+        return $this->status === 'published'
+            && (!$this->published_at || $this->published_at->isPast());
+    }
+
+    public function getMaterialTypeLabelAttribute(): string
+    {
+        return match($this->material_type) {
+            'lecture_notes'      => 'Lecture Notes',
+            'reference'          => 'Reference Materials',
+            'past_papers'        => 'Past Examination Papers',
+            'assignments'        => 'Assignments',
+            'practical_manuals'  => 'Practical Manuals',
+            'tutorials'          => 'Tutorials',
+            'revision'           => 'Revision Materials',
+            'presentations'      => 'Presentations',
+            'other'              => 'Other',
+            default              => ucfirst(str_replace('_', ' ', $this->material_type)),
         };
     }
 

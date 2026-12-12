@@ -51,7 +51,10 @@ class User extends Authenticatable
         'referral_earnings',
         'institution_id',
         'position',
+        'programme_id',
         'class_level',
+        'current_semester',
+        'reg_number',
         'is_institution_admin',
         'subscription_tier',
         'subscription_expires_at',
@@ -283,20 +286,20 @@ class User extends Authenticatable
 
         return match($role) {
             'super_admin' => '👑 Super Admin',
-            'media_team' => '🎨 Media Team',
+            'media_team' => ' Media Team',
             'admin' => '🛡️ Admin',
-            'institution_admin' => '🏢 Institution Admin',
-            'school_admin' => '🏫 School Admin',
-            'college_admin' => '🎓 College Admin',
-            'university_admin' => '🏛️ University Admin',
-            'library_admin' => '📚 Library Admin',
+            'institution_admin' => 'Institution Admin',
+            'school_admin' => 'School Admin',
+            'college_admin' => 'College Admin',
+            'university_admin' => ' University Admin',
+            'library_admin' => 'Library Admin',
             'bookstore_admin' => '📖 Bookstore Admin',
             'publisher_admin' => '📰 Publisher Admin',
-            'researcher' => '🔬 Researcher',
-            'librarian' => '📚 Librarian',
-            'instructor' => '👨‍🏫 Instructor',
-            'author' => '✍️ Author',
-            'bookseller' => '📖 Bookseller',
+            'researcher' => 'Researcher',
+            'librarian' => 'Librarian',
+            'instructor' => 'Instructor',
+            'author' => 'Author',
+            'bookseller' => 'Bookseller',
             default => '👤 Member',
         };
     }
@@ -305,20 +308,59 @@ class User extends Authenticatable
      * Find a user by institution-code / first-name / last-name identity.
      * Returns null if the institution doesn't exist or no user matches.
      */
-    public static function findByInstitutionLogin(string $code, string $firstName, string $lastName): ?User
-    {
-        $institution = \App\Models\Institution::where('institution_code', $code)->first();
+public static function findByInstitutionLogin(string $code, string $firstName, ?string $lastName = null): ?User
+{
+    $institution = \App\Models\Institution::where('institution_code', $code)->first();
 
-        if (!$institution) {
-            return null;
+    if (!$institution) {
+        return null;
+    }
+
+    // If lastName is null, the caller passed a single "second part" — could be reg number
+    // (e.g. "SJUT/2024/1547" → lastName is "2024/1547" as one string, or firstName is "2024" and lastName is "1547")
+    // We handle both by checking:
+    //   1. reg_number match against the combined remainder
+    //   2. name match against firstName + lastName
+
+    if ($lastName === null) {
+        // Single remaining part — try reg_number match first, then name
+        $singleValue = trim($firstName);
+
+        $byReg = self::where('institution_id', $institution->id)
+            ->where('reg_number', $singleValue)
+            ->first();
+
+        if ($byReg) {
+            return $byReg;
         }
 
-        $fullName = trim($firstName . ' ' . $lastName);
-
+        // Fall back to name match on the single part (won't usually match, but safe)
         return self::where('institution_id', $institution->id)
-            ->whereRaw('LOWER(TRIM(full_name)) = ?', [strtolower($fullName)])
+            ->whereRaw('LOWER(TRIM(full_name)) = ?', [strtolower($singleValue)])
             ->first();
     }
+
+    // Two remaining parts — could be reg number (e.g. "2024/1547") or name (first + last)
+    $firstName = trim($firstName);
+    $lastName = trim($lastName);
+
+    // Try reg_number match against "firstName/lastName" (the full reg number if it has a slash)
+    $possibleReg = $firstName . '/' . $lastName;
+    $byReg = self::where('institution_id', $institution->id)
+        ->where('reg_number', $possibleReg)
+        ->first();
+
+    if ($byReg) {
+        return $byReg;
+    }
+
+    // Fall back to name match
+    $fullName = $firstName . ' ' . $lastName;
+
+    return self::where('institution_id', $institution->id)
+        ->whereRaw('LOWER(TRIM(full_name)) = ?', [strtolower($fullName)])
+        ->first();
+}
 
         /**
      * Split a full name into first + last for login identity construction.
@@ -341,18 +383,23 @@ class User extends Authenticatable
     /**
      * Human-readable login identity, e.g. "S0979/baraka/samwel".
      */
-    public function loginIdentity(): ?string
-    {
-        $institution = $this->institution;
+  public function loginIdentity(): ?string
+{
+    $institution = $this->institution;
 
-        if (!$institution || !$institution->institution_code) {
-            return null;
-        }
-
-        $parts = $this->loginNameParts();
-
-        return $institution->institution_code . '/' . $parts['first'] . '/' . $parts['last'];
+    if (!$institution || !$institution->institution_code) {
+        return null;
     }
+
+    // Reg-number-based login: CODE/REGNUMBER
+    if (!empty($this->reg_number)) {
+        return $institution->institution_code . '/' . trim($this->reg_number, '/');
+    }
+
+    // Name-based login: CODE/firstname/lastname
+    $parts = $this->loginNameParts();
+    return $institution->institution_code . '/' . $parts['first'] . '/' . $parts['last'];
+}
 
     public function getRoleBadgeClass(): string
     {
@@ -478,6 +525,18 @@ class User extends Authenticatable
     {
         return $this->hasMany(\App\Models\Note::class, 'instructor_id');
     }
+
+        public function teachingSubjects()
+    {
+        return $this->belongsToMany(\App\Models\Subject::class, 'subject_instructor')
+            ->withTimestamps();
+    }
+
+        public function programme(): BelongsTo
+    {
+        return $this->belongsTo(\App\Models\Programme::class);
+    }
+
     // ==========================================
     // OWNER CHECKS  (NEW)
     // ==========================================
@@ -1501,4 +1560,54 @@ class User extends Authenticatable
     {
         return floatval($value ?? 0);
     }
-}
+
+    // ==========================================
+    // ACADEMIC CONTEXT HELPERS
+    // ==========================================
+
+  
+    /**
+     * Extract year-of-study from class_level string.
+     * e.g. "Year 2" → 2, "Form 1" → 1, "2" → 2
+     * Returns null if cannot be parsed.
+     */
+    public function yearOfStudy(): ?int
+    {
+        if (!$this->class_level) {
+            return null;
+        }
+
+        if (preg_match('/(\d+)/', (string) $this->class_level, $matches)) {
+            return (int) $matches[1];
+        }
+
+        return null;
+    }
+
+    /**
+     * Can this user see a note placed in the given academic context?
+     * Admins, librarians, and instructors see everything published.
+     * Students only see their programme + current or lower years + matching semester.
+     */
+    public function canSeePlacement(\App\Models\NotePlacement $placement): bool
+    {
+        if (!$this->hasRole('user') && !$this->isUser()) {
+            return true;
+        }
+
+        if ($this->programme_id && $placement->programme_id && (int) $this->programme_id !== (int) $placement->programme_id) {
+            return false;
+        }
+
+        if ($this->current_semester && $placement->semester !== $this->current_semester) {
+            return false;
+        }
+
+        $myYear = $this->yearOfStudy();
+        if ($myYear !== null && (int) $placement->year_of_study > $myYear) {
+            return false;
+        }
+
+        return true;
+    }
+}   // ← the class closing brace stays exactly here

@@ -82,19 +82,19 @@
     <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
         <div class="bg-white rounded-xl border-2 border-slate-200/80 shadow-md p-4 text-center">
             <p class="text-2xl font-bold text-orange-600">{{ $stats['pending_borrow_requests'] ?? 0 }}</p>
-            <p class="text-xs text-slate-600">📋 Pending Requests</p>
+            <p class="text-xs text-slate-600"> Pending Requests</p>
         </div>
         <div class="bg-white rounded-xl border-2 border-slate-200/80 shadow-md p-4 text-center">
             <p class="text-2xl font-bold text-amber-600">{{ $stats['total_shelves'] ?? 0 }}</p>
-            <p class="text-xs text-slate-600">🗄️ Total Shelves</p>
+            <p class="text-xs text-slate-600"> Total Shelves</p>
         </div>
         <div class="bg-white rounded-xl border-2 border-slate-200/80 shadow-md p-4 text-center">
             <p class="text-2xl font-bold text-orange-600">{{ $stats['total_categories'] ?? 0 }}</p>
-            <p class="text-xs text-slate-600">📂 Categories</p>
+            <p class="text-xs text-slate-600">Categories</p>
         </div>
         <div class="bg-white rounded-xl border-2 border-slate-200/80 shadow-md p-4 text-center">
             <p class="text-2xl font-bold text-amber-600">{{ $stats['total_downloads'] ?? 0 }}</p>
-            <p class="text-xs text-slate-600">⬇️ Total Downloads</p>
+            <p class="text-xs text-slate-600">Total Downloads</p>
         </div>
     </div>
 

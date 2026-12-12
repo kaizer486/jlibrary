@@ -67,9 +67,9 @@
                         </label>
                         <div class="relative">
                             <i class="ti ti-building absolute left-3 top-1/2 -translate-y-1/2 text-2xl gradient-icon glow-icon"></i>
-                            <input type="text" name="login_identity" value="{{ old('login_identity') }}" required
+                                                     <input type="text" name="login_identity" value="{{ old('login_identity') }}" required
                                    class="identity-input w-full pl-12 pr-3 py-3 bg-white/10 border border-white/20 rounded-xl text-white focus:outline-none glow-input"
-                                   placeholder="SJUT/baraka/samwel"
+                                   placeholder="code/year/number"
                                    autocomplete="username"
                                    autofocus>
                         </div>
@@ -114,9 +114,11 @@
                         <i class="ti ti-info-circle text-orange-400"></i>
                         <strong class="text-white">Your login format:</strong>
                         <code class="text-orange-300">CODE/firstname/lastname</code><br>
-                        The institution code is printed on your enrollment slip. Both names are lowercase, no spaces.
+                        
+                       
                     </p>
                 </div>
+            
             </div>
 
             <!-- Back link -->

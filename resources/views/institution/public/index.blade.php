@@ -37,10 +37,15 @@
             </div>
         </div>
         
-        <!-- Search -->
+            <!-- Search + Browse Notes -->
         <div class="mt-6">
-            <form method="GET" action="{{ route('institution.public.index', $institution->id) }}" class="flex flex-wrap gap-3">
-                <div class="flex-1 min-w-[200px]">
+            <form method="GET" action="{{ route('institution.public.index', $institution->id) }}" class="flex flex-wrap items-center gap-3">
+                {{-- Browse Notes (same destination as profile dropdown) --}}
+                <a href="{{ route('institution.notes.index') }}" class="btn-library whitespace-nowrap">
+                    <i class="ti ti-file-text"></i> Browse Notes
+                </a>
+
+                <div class="flex-1 min-w-[180px]">
                     <input type="text" name="search" placeholder="Search for books..."
                            value="{{ request('search') }}"
                            class="search-bar">
@@ -69,26 +74,11 @@
                     <i class="ti ti-search"></i> Search
                 </button>
             </form>
-
-            <div class="flex flex-wrap gap-1 mt-3">
-                <a href="#shelves" class="browse-tab browse-tab-active">
-                    <i class="ti ti-layout-grid"></i> Browse Shelves
-                </a>
-                @if($popularBooks->count() > 0)
-                    <a href="#popular" class="browse-tab">
-                        <i class="ti ti-trending-up"></i> Popular Books
-                    </a>
-                @endif
-                @if($recentBooks->count() > 0)
-                    <a href="#recent" class="browse-tab">
-                        <i class="ti ti-clock"></i> New Arrivals
-                    </a>
-                @endif
-            </div>
-        </div>
+        </div>    
     </div>
 </div>
 
+<br>
 <!-- ========================================== -->
 <!-- SHELF LAYOUT - BOOKSHELF RACK              -->
 <!-- ========================================== -->

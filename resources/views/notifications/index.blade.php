@@ -96,13 +96,7 @@
                                             </a>
                                         @endif
 
-                                        {{-- Institution discovered --}}
-                                        @if(isset($notification->data['institution_id']) && isset($notification->data['institution_name']))
-                                            <a href="{{ route('discover.institutions') }}"
-                                               class="text-purple-600 text-sm hover:underline inline-flex items-center gap-1">
-                                                Discover Institutions <i class="ti ti-arrow-right text-xs"></i>
-                                            </a>
-                                        @endif
+                                     
 
                                         {{-- Join request --}}
                                         @if(isset($notification->data['join_request_id']))

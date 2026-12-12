@@ -4,9 +4,6 @@
 
 @section('content')
 
-{{-- ========================================== --}}
-{{-- PRICE LOGIC - DEFINED FIRST                --}}
-{{-- ========================================== --}}
 @php
     $isBookstore = isset($institution) && $institution->type === 'bookstore';
     $hasPrice = false;
@@ -25,9 +22,7 @@
     }
 @endphp
 
-<!-- ========================================== -->
-<!-- INSTITUTION CONTEXT HEADER                 -->
-<!-- ========================================== -->
+<!-- INSTITUTION CONTEXT HEADER -->
 <div class="mb-6 p-4 rounded-xl" style="background: linear-gradient(135deg, #db570a, #e87a2a, #f59e4c); box-shadow: 0 4px 20px rgba(219, 87, 10, 0.3);">
     <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
         <div>
@@ -43,7 +38,8 @@
                 </div>
             </div>
             <p class="text-white/90 text-sm mt-1 flex items-center gap-1 ml-12">
-                <i class="ti ti-shopping-cart"></i> Purchase available
+                <i class="ti {{ $isBookstore ? 'ti-shopping-cart' : 'ti-books' }}"></i> 
+                {{ $isBookstore ? 'Purchase available' : 'Borrow available' }}
             </p>
         </div>
         <div>
@@ -55,9 +51,7 @@
     </div>
 </div>
 
-<!-- ========================================== -->
-<!-- SUCCESS / ERROR MESSAGES                   -->
-<!-- ========================================== -->
+<!-- SUCCESS / ERROR MESSAGES -->
 @if(session('success'))
     <div class="mb-4 p-4 bg-emerald-500/20 border border-emerald-500/30 rounded-xl text-emerald-400 flex items-start gap-3 backdrop-blur-sm">
         <i class="ti ti-check-circle text-xl mt-0.5"></i>
@@ -78,14 +72,10 @@
     </div>
 @endif
 
-<!-- ========================================== -->
-<!-- BOOK DETAILS - MAIN CONTENT               -->
-<!-- ========================================== -->
+<!-- BOOK DETAILS - MAIN CONTENT -->
 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
     
-    <!-- ========================================== -->
-    <!-- LEFT COLUMN - COVER & QUICK ACTIONS        -->
-    <!-- ========================================== -->
+    <!-- LEFT COLUMN -->
     <div class="lg:col-span-1 space-y-4">
         
         <!-- Cover Image -->
@@ -98,13 +88,12 @@
                 </div>
             @endif
             
-            <!-- Status Badge Overlay -->
             <div class="absolute top-4 right-4">
                 <span class="px-3 py-1 rounded-full text-xs font-medium backdrop-blur-sm" style="background: rgba(0,0,0,0.5); color: white; border: 1px solid rgba(255,255,255,0.2);">
-                    @if($hasPrice && $displayPrice > 0)
-                        Paid
+                    @if($isBookstore)
+                        {{ ($hasPrice && $displayPrice > 0) ? 'Paid' : 'Free' }}
                     @else
-                        Free
+                        {{ $book->availability === 'available' ? '🟢 Available' : '🔴 Borrowed' }}
                     @endif
                 </span>
             </div>
@@ -117,25 +106,25 @@
                 <p class="text-xs" style="color: #6b7280;">Sold</p>
             </div>
             <div class="text-center">
-                <p class="text-lg font-bold" style="color: #1e3a5f;">{{ number_format($book->stock_quantity ?? 0) }}</p>
-                <p class="text-xs" style="color: #6b7280;">Stock</p>
+                <p class="text-lg font-bold" style="color: #1e3a5f;">{{ number_format($isBookstore ? ($book->stock_quantity ?? 0) : ($book->quantity ?? 0)) }}</p>
+                <p class="text-xs" style="color: #6b7280;">{{ $isBookstore ? 'Stock' : 'Copies' }}</p>
             </div>
             <div class="text-center">
-                <p class="text-lg font-bold" style="color: #1e3a5f;">{{ $book->pages ?? 0 }}</p>
+                <p class="text-lg font-bold" style="color: #1e3a5f;">{{ $book->total_pages ?? 0 }}</p>
                 <p class="text-xs" style="color: #6b7280;">Pages</p>
             </div>
         </div>
         
-        <!-- Price & Purchase Card -->
+        <!-- BOOKSTORE: Price & Purchase Card -->
+        @if($isBookstore)
         <div class="p-4 rounded-2xl" style="background: rgba(255,255,255,0.7); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid rgba(255,255,255,0.4); box-shadow: 0 8px 32px rgba(0,0,0,0.08);">
             
-            <!-- Price -->
             @if($hasPrice && $displayPrice > 0)
                 <div class="mb-3 p-3 rounded-xl text-center" style="background: linear-gradient(135deg, rgba(219, 87, 10, 0.08), rgba(245, 158, 76, 0.08)); border: 2px solid rgba(219, 87, 10, 0.15);">
                     <p class="text-xs font-semibold uppercase tracking-wider" style="color: #92400e;">Price</p>
                     <p class="text-3xl font-bold" style="color: #db570a;">TSh {{ number_format($displayPrice, 2) }}</p>
                     <p class="text-xs mt-1" style="color: #92400e;">One-time purchase. Lifetime access.</p>
-                    @if($isBookstore && isset($book->stock_quantity) && $book->stock_quantity > 0)
+                    @if(isset($book->stock_quantity) && $book->stock_quantity > 0)
                         <p class="text-xs mt-1 flex items-center justify-center gap-1" style="color: #065f46;">
                             <i class="ti ti-package"></i> {{ $book->stock_quantity }} in stock
                         </p>
@@ -145,143 +134,30 @@
                 <div class="mb-3 p-3 rounded-xl text-center" style="background: linear-gradient(135deg, rgba(16, 185, 129, 0.08), rgba(52, 211, 153, 0.08)); border: 2px solid rgba(16, 185, 129, 0.15);">
                     <p class="text-xs font-semibold uppercase tracking-wider" style="color: #065f46;">Price</p>
                     <p class="text-3xl font-bold" style="color: #065f46;">FREE</p>
-                    <p class="text-xs mt-1" style="color: #065f46;">
-                        @if($isBookstore)
-                            Free to download
-                        @else
-                            Free to read and download
-                        @endif
-                    </p>
+                    <p class="text-xs mt-1" style="color: #065f46;">Free to download</p>
                 </div>
             @endif
 
-            <!-- Read/Download Button - FIXED: Using route instead of direct URL -->
             @if(isset($book->file_path) && $book->file_path)
-                @php
-                    $canAccess = false;
-                    if($institution->type === 'bookstore') {
-                        $canAccess = true;
-                    } elseif($institution->type === 'public') {
-                        if(!$book->is_paid) {
-                            $canAccess = true;
-                        } elseif(auth()->check() && auth()->user()->isMemberOf($institution)) {
-                            $canAccess = true;
-                        }
-                    } elseif($institution->type === 'school' || $institution->type === 'university') {
-                        if(auth()->check() && auth()->user()->isMemberOf($institution)) {
-                            $canAccess = true;
-                        }
-                    }
-                @endphp
-
-                @if($canAccess)
-                    <a href="{{ route('institution.public.download', ['institutionId' => $institution->id, 'book' => $book->id]) }}" target="_blank" 
-                       class="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl font-semibold transition-all duration-300 hover:scale-[1.02]" 
-                       style="background: linear-gradient(135deg, #7c3aed, #6d28d9); color: white; box-shadow: 0 4px 16px rgba(124, 58, 237, 0.3);">
-                        <i class="ti ti-file-pdf text-xl"></i> Read / Download
-                    </a>
-                @else
-                    <div class="w-full px-4 py-3 rounded-xl text-center text-sm flex items-center justify-center gap-2" style="background: rgba(0,0,0,0.04); color: #6b7280; border: 1px dashed rgba(0,0,0,0.1);">
-                        <i class="ti ti-lock"></i> 
-                        @if(!auth()->check())
-                            Login to access
-                        @elseif(!auth()->user()->isMemberOf($institution))
-                            @if($institution->type === 'public')
-                                Join {{ $institution->name }}
-                            @else
-                                Request membership
-                            @endif
-                        @else
-                            No permission
-                        @endif
-                    </div>
-                @endif
+                <a href="{{ route('institution.public.download', ['institutionId' => $institution->id, 'book' => $book->id]) }}" target="_blank" 
+                   class="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl font-semibold transition-all duration-300 hover:scale-[1.02]" 
+                   style="background: linear-gradient(135deg, #7c3aed, #6d28d9); color: white; box-shadow: 0 4px 16px rgba(124, 58, 237, 0.3);">
+                    <i class="ti ti-file-pdf text-xl"></i> Read / Download
+                </a>
             @else
                 <div class="w-full px-4 py-3 rounded-xl text-center text-sm flex items-center justify-center gap-2" style="background: rgba(0,0,0,0.04); color: #6b7280; border: 1px dashed rgba(0,0,0,0.1);">
                     <i class="ti ti-file"></i> No digital version
                 </div>
             @endif
 
-            <!-- Borrow (Library Only) -->
-            @if($institution->type !== 'bookstore')
-                <div class="mt-3 pt-3 border-t" style="border-color: rgba(0,0,0,0.06);">
-                    @auth
-                        @php
-                            $isMember = auth()->user()->isMemberOf($institution);
-                            $hasPendingRequest = false;
-                            $hasActiveBorrowing = false;
-                            if($isMember) {
-                                try {
-                                    $hasPendingRequest = \App\Models\BorrowRequest::where('book_id', $book->id)
-                                        ->where('user_id', auth()->id())
-                                        ->where('status', 'pending')
-                                        ->exists();
-                                    $hasActiveBorrowing = \App\Models\Borrowing::where('book_id', $book->id)
-                                        ->where('user_id', auth()->id())
-                                        ->where('status', 'borrowed')
-                                        ->exists();
-                                } catch (\Exception $e) {
-                                    $hasPendingRequest = false;
-                                    $hasActiveBorrowing = false;
-                                }
-                            }
-                        @endphp
-
-                        @if($isMember)
-                            @if($hasActiveBorrowing)
-                                <div class="w-full text-center py-2.5 rounded-xl text-sm border flex items-center justify-center gap-2" style="background: rgba(59, 130, 246, 0.06); color: #2563eb; border-color: rgba(59, 130, 246, 0.15);">
-                                    <i class="ti ti-book"></i> Already borrowed
-                                </div>
-                            @elseif($hasPendingRequest)
-                                <div class="w-full text-center py-2.5 rounded-xl text-sm border flex items-center justify-center gap-2" style="background: rgba(245, 158, 11, 0.06); color: #d97706; border-color: rgba(245, 158, 11, 0.15);">
-                                    <i class="ti ti-clock"></i> Request pending
-                                </div>
-                            @elseif($book->status === 'available' || $book->status === 'active')
-                                <a href="{{ route('borrow.request.form', ['book_id' => $book->id, 'institution_id' => $institution->id]) }}" 
-                                   class="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-semibold transition-all duration-300 hover:scale-[1.02]" 
-                                   style="background: #2563eb; color: white;">
-                                    <i class="ti ti-bookmark"></i> Request to Borrow
-                                </a>
-                            @else
-                                <div class="w-full text-center py-2.5 rounded-xl text-sm border flex items-center justify-center gap-2" style="background: rgba(220, 38, 38, 0.06); color: #dc2626; border-color: rgba(220, 38, 38, 0.15);">
-                                    <i class="ti ti-x-circle"></i> Not available
-                                </div>
-                            @endif
-                        @else
-                            <div class="w-full text-center py-2.5 rounded-xl text-sm border flex items-center justify-center gap-2" style="background: rgba(245, 158, 11, 0.06); color: #d97706; border-color: rgba(245, 158, 11, 0.15);">
-                                <i class="ti ti-user-plus"></i> Join to borrow
-                            </div>
-                        @endif
-                    @else
-                        <a href="{{ route('login') }}" 
-                           class="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-semibold transition-all duration-300 hover:scale-[1.02]" 
-                           style="background: #2563eb; color: white;">
-                            <i class="ti ti-login"></i> Login to Borrow
-                        </a>
-                    @endauth
-                </div>
-            @endif
-
-            <!-- Purchase -->
             @if($hasPrice && $displayPrice > 0)
                 <div class="mt-3 pt-3 border-t" style="border-color: rgba(0,0,0,0.06);">
                     @auth
-                        @php
-                            $hasPurchased = auth()->user()->hasPurchasedBook($book->id);
-                        @endphp
-                        
+                        @php $hasPurchased = auth()->user()->hasPurchasedBook($book->id); @endphp
                         @if($hasPurchased)
                             <div class="w-full text-center py-2.5 rounded-xl text-sm border flex items-center justify-center gap-2" style="background: rgba(16, 185, 129, 0.06); color: #065f46; border-color: rgba(16, 185, 129, 0.15);">
                                 <i class="ti ti-check"></i> Already owned
                             </div>
-                            @if(isset($book->file_path) && $book->file_path)
-                                <!-- FIXED: Use institution public download route -->
-                                <a href="{{ route('institution.public.download', ['institutionId' => $institution->id, 'book' => $book->id]) }}" 
-                                   class="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-semibold transition-all duration-300 hover:scale-[1.02] mt-2" 
-                                   style="background: #2563eb; color: white;">
-                                    <i class="ti ti-download"></i> Download
-                                </a>
-                            @endif
                         @else
                             <button onclick="openPurchaseModal({{ $book->id }})" 
                                     id="purchase-btn-{{ $book->id }}"
@@ -301,25 +177,152 @@
                 </div>
             @endif
         </div>
+        @endif
+
+        <!-- LIBRARY: Premium Library Record Card -->
+        @if(!$isBookstore)
+        <div class="p-4 rounded-2xl" style="background: rgba(255,255,255,0.7); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid rgba(255,255,255,0.4); box-shadow: 0 8px 32px rgba(0,0,0,0.08);">
+            
+            <div class="mb-4 p-4 rounded-xl" style="background: linear-gradient(135deg, rgba(124, 58, 237, 0.04), rgba(139, 92, 246, 0.02)); border: 1px solid rgba(124, 58, 237, 0.1);">
+                <h4 class="text-sm font-bold flex items-center gap-2 mb-3" style="color: #5b21b6;">
+                    <i class="ti ti-book"></i> Library Record
+                </h4>
+                <div class="grid grid-cols-2 gap-y-3 gap-x-2 text-sm">
+                  
+                <div>
+    <p class="text-xs text-gray-500">Book Number</p>
+    <p class="font-semibold text-gray-900">
+        {{ $book->book_code ?? 'N/A' }}
+        @if($book->book_code)
+            <span class="text-xs text-gray-500 font-normal">· Copy {{ $book->copy_label }}</span>
+        @endif
+    </p>
+</div>
+                    <div>
+                        <p class="text-xs text-gray-500">Availability</p>
+                        <p class="font-semibold" style="color: {{ $book->availability === 'available' ? '#065f46' : '#2563eb' }};">
+                            {{ ucfirst($book->availability ?? 'Available') }}
+                        </p>
+                    </div>
+                    <div>
+                        <p class="text-xs text-gray-500">Shelf Location</p>
+                        <p class="font-semibold text-gray-900">{{ $book->shelf_number ?? 'Unassigned' }}</p>
+                    </div>
+                    <div>
+                        <p class="text-xs text-gray-500">Floor / Section</p>
+                        <p class="font-semibold text-gray-900">{{ $book->floor ?? 'N/A' }} / {{ $book->section ?? 'N/A' }}</p>
+                    </div>
+                    <div>
+                        <p class="text-xs text-gray-500">Copies</p>
+                        <p class="font-semibold text-gray-900">{{ $book->quantity ?? 1 }}</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Borrow Button -->
+            <div class="mt-3">
+                @auth
+                    @php
+                        $isMember = auth()->user()->isMemberOf($institution);
+                        $hasPendingRequest = false;
+                        $hasActiveBorrowing = false;
+                        if($isMember) {
+                            try {
+                                $hasPendingRequest = \App\Models\BorrowRequest::where('book_id', $book->id)
+                                    ->where('user_id', auth()->id())
+                                    ->where('status', 'pending')
+                                    ->exists();
+                                $hasActiveBorrowing = \App\Models\Borrowing::where('book_id', $book->id)
+                                    ->where('user_id', auth()->id())
+                                    ->where('status', 'borrowed')
+                                    ->exists();
+                            } catch (\Exception $e) {
+                                $hasPendingRequest = false;
+                                $hasActiveBorrowing = false;
+                            }
+                        }
+                    @endphp
+
+                    @if($isMember)
+                        @if($hasActiveBorrowing)
+                            <div class="w-full text-center py-2.5 rounded-xl text-sm border flex items-center justify-center gap-2" style="background: rgba(59, 130, 246, 0.06); color: #2563eb; border-color: rgba(59, 130, 246, 0.15);">
+                                <i class="ti ti-book"></i> Already borrowed
+                            </div>
+                        @elseif($hasPendingRequest)
+                            <div class="w-full text-center py-2.5 rounded-xl text-sm border flex items-center justify-center gap-2" style="background: rgba(245, 158, 11, 0.06); color: #d97706; border-color: rgba(245, 158, 11, 0.15);">
+                                <i class="ti ti-clock"></i> Request pending
+                            </div>
+                        @elseif($book->status === 'available' || $book->status === 'active')
+                            <a href="{{ route('borrow.request.form', ['book_id' => $book->id, 'institution_id' => $institution->id]) }}" 
+                               class="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-semibold transition-all duration-300 hover:scale-[1.02]" 
+                               style="background: #2563eb; color: white;">
+                                <i class="ti ti-bookmark"></i> Request to Borrow
+                            </a>
+                        @else
+                            <div class="w-full text-center py-2.5 rounded-xl text-sm border flex items-center justify-center gap-2" style="background: rgba(220, 38, 38, 0.06); color: #dc2626; border-color: rgba(220, 38, 38, 0.15);">
+                                <i class="ti ti-x-circle"></i> Not available
+                            </div>
+                        @endif
+                    @else
+                        <div class="w-full text-center py-2.5 rounded-xl text-sm border flex items-center justify-center gap-2" style="background: rgba(245, 158, 11, 0.06); color: #d97706; border-color: rgba(245, 158, 11, 0.15);">
+                            <i class="ti ti-user-plus"></i> Join to borrow
+                        </div>
+                    @endif
+                @else
+                    <a href="{{ route('login') }}" 
+                       class="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-semibold transition-all duration-300 hover:scale-[1.02]" 
+                       style="background: #2563eb; color: white;">
+                        <i class="ti ti-login"></i> Login to Borrow
+                    </a>
+                @endauth
+            </div>
+        </div>
+        @endif
+
+        <!-- Read / Download Button (Library, outside record card) -->
+        @if(!$isBookstore && isset($book->file_path) && $book->file_path)
+            @php
+                $canAccess = false;
+                if($institution->type === 'public') {
+                    if(!$book->is_paid || (auth()->check() && auth()->user()->isMemberOf($institution))) { $canAccess = true; }
+                } elseif($institution->type === 'school' || $institution->type === 'university') {
+                    if(auth()->check() && auth()->user()->isMemberOf($institution)) { $canAccess = true; }
+                }
+            @endphp
+
+            <div class="mt-3">
+                @if($canAccess)
+                    <a href="{{ route('institution.public.download', ['institutionId' => $institution->id, 'book' => $book->id]) }}" target="_blank" 
+                       class="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl font-semibold transition-all duration-300 hover:scale-[1.02]" 
+                       style="background: linear-gradient(135deg, #7c3aed, #6d28d9); color: white; box-shadow: 0 4px 16px rgba(124, 58, 237, 0.3);">
+                        <i class="ti ti-file-pdf text-xl"></i> Read / Download
+                    </a>
+                @else
+                    <div class="w-full px-4 py-3 rounded-xl text-center text-sm flex items-center justify-center gap-2" style="background: rgba(0,0,0,0.04); color: #6b7280; border: 1px dashed rgba(0,0,0,0.1);">
+                        <i class="ti ti-lock"></i> 
+                        @if(!auth()->check()) Login to access
+                        @elseif(!auth()->user()->isMemberOf($institution)) Join {{ $institution->name }}
+                        @else No permission
+                        @endif
+                    </div>
+                @endif
+            </div>
+        @endif
     </div>
 
-    <!-- ========================================== -->
-    <!-- RIGHT COLUMN - BOOK DETAILS               -->
-    <!-- ========================================== -->
+    <!-- RIGHT COLUMN -->
     <div class="lg:col-span-2">
         <div class="p-6 rounded-2xl" style="background: rgba(255,255,255,0.7); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid rgba(255,255,255,0.4); box-shadow: 0 8px 32px rgba(0,0,0,0.08);">
             
-            <!-- Title & Author -->
             <div class="border-b border-gray-100 pb-4 mb-4">
                 <h1 class="text-3xl font-bold" style="color: #1a1a2e;">{{ $book->title }}</h1>
                 <p class="text-lg mt-1 flex items-center flex-wrap gap-2" style="color: #4b5563;">
                     by <span class="font-semibold" style="color: #1e3a5f;">{{ $book->author ?? 'Unknown' }}</span>
-                    @if(isset($book->publication_year) && $book->publication_year)
-                        <span class="text-sm" style="color: #6b7280;">• {{ $book->publication_year }}</span>
+                    @if(isset($book->published_date) && $book->published_date)
+                        <span class="text-sm" style="color: #6b7280;">• {{ \Carbon\Carbon::parse($book->published_date)->format('Y') }}</span>
                     @endif
                 </p>
                 
-                <!-- Badges -->
                 <div class="flex flex-wrap gap-2 mt-3">
                     @if($book->category)
                         <span class="px-3 py-1 rounded-full text-xs font-medium flex items-center gap-1" style="background: rgba(124, 58, 237, 0.1); color: #5b21b6; border: 1px solid rgba(124, 58, 237, 0.15);">
@@ -329,14 +332,13 @@
                     <span class="px-3 py-1 rounded-full text-xs font-medium flex items-center gap-1" style="background: rgba(16, 185, 129, 0.1); color: #065f46; border: 1px solid rgba(16, 185, 129, 0.15);">
                         <i class="ti ti-check"></i> {{ ucfirst($book->status ?? 'Available') }}
                     </span>
-                    @if(isset($book->isbn) && $book->isbn)
-                        <span class="px-3 py-1 rounded-full text-xs font-medium flex items-center gap-1" style="background: rgba(59, 130, 246, 0.1); color: #1d4ed8; border: 1px solid rgba(59, 130, 246, 0.15);">
-                            <i class="ti ti-barcode"></i> {{ $book->isbn }}
-                        </span>
-                    @endif
                     @if($isBookstore)
                         <span class="px-3 py-1 rounded-full text-xs font-medium flex items-center gap-1" style="background: rgba(219, 87, 10, 0.1); color: #db570a; border: 1px solid rgba(219, 87, 10, 0.15);">
                             <i class="ti ti-shopping-cart"></i> Bookstore
+                        </span>
+                    @else
+                        <span class="px-3 py-1 rounded-full text-xs font-medium flex items-center gap-1" style="background: rgba(37, 99, 235, 0.1); color: #2563eb; border: 1px solid rgba(37, 99, 235, 0.15);">
+                            <i class="ti ti-books"></i> Library
                         </span>
                     @endif
                 </div>
@@ -344,28 +346,22 @@
             
             <!-- Book Info Grid -->
             <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
-                @if(isset($book->publisher) && $book->publisher)
-                    <div class="p-3 rounded-xl text-center" style="background: rgba(0,0,0,0.02); border: 1px solid rgba(0,0,0,0.05);">
-                        <p class="text-xs" style="color: #6b7280;">Publisher</p>
-                        <p class="text-sm font-medium truncate" style="color: #1a1a2e;">{{ $book->publisher }}</p>
-                    </div>
-                @endif
-                @if(isset($book->publication_year) && $book->publication_year)
-                    <div class="p-3 rounded-xl text-center" style="background: rgba(0,0,0,0.02); border: 1px solid rgba(0,0,0,0.05);">
-                        <p class="text-xs" style="color: #6b7280;">Year</p>
-                        <p class="text-sm font-medium" style="color: #1a1a2e;">{{ $book->publication_year }}</p>
-                    </div>
-                @endif
-                @if(isset($book->pages) && $book->pages)
+                @if($book->total_pages)
                     <div class="p-3 rounded-xl text-center" style="background: rgba(0,0,0,0.02); border: 1px solid rgba(0,0,0,0.05);">
                         <p class="text-xs" style="color: #6b7280;">Pages</p>
-                        <p class="text-sm font-medium" style="color: #1a1a2e;">{{ $book->pages }}</p>
+                        <p class="text-sm font-medium" style="color: #1a1a2e;">{{ $book->total_pages }}</p>
                     </div>
                 @endif
-                @if(isset($book->isbn) && $book->isbn)
+                @if($book->published_date)
                     <div class="p-3 rounded-xl text-center" style="background: rgba(0,0,0,0.02); border: 1px solid rgba(0,0,0,0.05);">
-                        <p class="text-xs" style="color: #6b7280;">ISBN</p>
-                        <p class="text-sm font-medium" style="color: #1a1a2e;">{{ $book->isbn }}</p>
+                        <p class="text-xs" style="color: #6b7280;">Published</p>
+                        <p class="text-sm font-medium" style="color: #1a1a2e;">{{ \Carbon\Carbon::parse($book->published_date)->format('M Y') }}</p>
+                    </div>
+                @endif
+                @if(!$isBookstore)
+                    <div class="p-3 rounded-xl text-center" style="background: rgba(0,0,0,0.02); border: 1px solid rgba(0,0,0,0.05);">
+                        <p class="text-xs" style="color: #6b7280;">Accession</p>
+                        <p class="text-sm font-medium" style="color: #1a1a2e;">{{ $book->book_code ?? 'N/A' }}</p>
                     </div>
                 @endif
             </div>
@@ -382,35 +378,8 @@
                 </div>
             </div>
             
-            <!-- Additional Details -->
-            <div class="mb-4">
-                <h4 class="text-sm font-semibold mb-2 flex items-center gap-2" style="color: #4b5563;">
-                    <i class="ti ti-info-circle" style="color: #db570a;"></i> Additional Details
-                </h4>
-                <div class="grid grid-cols-2 md:grid-cols-3 gap-2 text-sm">
-                    @if(isset($book->language) && $book->language)
-                        <div class="p-2 rounded-lg" style="background: rgba(0,0,0,0.02); border: 1px solid rgba(0,0,0,0.05);">
-                            <span style="color: #6b7280;">Language:</span>
-                            <span class="ml-1 font-medium" style="color: #1a1a2e;">{{ $book->language }}</span>
-                        </div>
-                    @endif
-                    @if(isset($book->edition) && $book->edition)
-                        <div class="p-2 rounded-lg" style="background: rgba(0,0,0,0.02); border: 1px solid rgba(0,0,0,0.05);">
-                            <span style="color: #6b7280;">Edition:</span>
-                            <span class="ml-1 font-medium" style="color: #1a1a2e;">{{ $book->edition }}</span>
-                        </div>
-                    @endif
-                    @if(isset($book->format) && $book->format)
-                        <div class="p-2 rounded-lg" style="background: rgba(0,0,0,0.02); border: 1px solid rgba(0,0,0,0.05);">
-                            <span style="color: #6b7280;">Format:</span>
-                            <span class="ml-1 font-medium" style="color: #1a1a2e;">{{ $book->format }}</span>
-                        </div>
-                    @endif
-                </div>
-            </div>
-            
-            <!-- Shelf Location -->
-            @if(isset($book->shelf_number) && $book->shelf_number)
+            <!-- Shelf Location (Library only) -->
+            @if(!$isBookstore && $book->shelf_number)
                 <div class="p-4 rounded-xl" style="background: rgba(124, 58, 237, 0.04); border: 1px solid rgba(124, 58, 237, 0.08);">
                     <p class="text-sm font-semibold flex items-center gap-2" style="color: #5b21b6;">
                         <i class="ti ti-map-pin"></i> Location
@@ -422,19 +391,19 @@
                                 <p class="font-semibold" style="color: #1a1a2e;">{{ $book->shelf_number }}</p>
                             </div>
                         @endif
-                        @if(isset($book->shelf_name) && $book->shelf_name)
+                        @if($book->shelf_name)
                             <div>
                                 <p class="text-xs" style="color: #6b7280;">Shelf Name</p>
                                 <p class="font-semibold" style="color: #1a1a2e;">{{ $book->shelf_name }}</p>
                             </div>
                         @endif
-                        @if(isset($book->floor) && $book->floor)
+                        @if($book->floor)
                             <div>
                                 <p class="text-xs" style="color: #6b7280;">Floor</p>
                                 <p class="font-semibold" style="color: #1a1a2e;">{{ $book->floor }}</p>
                             </div>
                         @endif
-                        @if(isset($book->section) && $book->section)
+                        @if($book->section)
                             <div>
                                 <p class="text-xs" style="color: #6b7280;">Section</p>
                                 <p class="font-semibold" style="color: #1a1a2e;">{{ $book->section }}</p>
@@ -444,7 +413,7 @@
                 </div>
             @endif
             
-            <!-- Bookstore Details -->
+            <!-- Bookstore Details (Bookstore only) -->
             @if($isBookstore)
                 <div class="mt-4 p-4 rounded-xl" style="background: rgba(219, 87, 10, 0.04); border: 1px solid rgba(219, 87, 10, 0.08);">
                     <h4 class="text-sm font-semibold flex items-center gap-2" style="color: #db570a;">
@@ -476,9 +445,7 @@
     </div>
 </div>
 
-<!-- ========================================== -->
-<!-- RELATED BOOKS - SMALLER SIZE              -->
-<!-- ========================================== -->
+<!-- Related Books -->
 @if(isset($relatedBooks) && $relatedBooks->count() > 0)
     <div class="mt-8">
         <h2 class="text-xl font-bold mb-4 flex items-center gap-2" style="color: #1a1a2e;">
@@ -513,17 +480,15 @@
     </div>
 @endif
 
-<!-- ========================================== -->
-<!-- LOCATION                                   -->
-<!-- ========================================== -->
+<!-- Location -->
 <div class="p-4 mt-8 rounded-2xl" style="background: rgba(255,255,255,0.6); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.3); box-shadow: 0 8px 32px rgba(0,0,0,0.08);">
     <h3 class="font-semibold flex items-center gap-2" style="color: #1a1a2e;">
         <i class="ti ti-map-pin" style="color: #db570a;"></i> {{ $institution->name }} - Location
     </h3>
     <p class="text-sm mt-1" style="color: #4b5563;">
         {{ $institution->address ?? 'Address not specified' }}
-        @if($institution->city), {{ $institution->city }}@endif
-        @if($institution->region), {{ $institution->region }}@endif
+        @if($institution->city), {{ $institution->city }} @endif
+        @if($institution->region), {{ $institution->region }} @endif
     </p>
     <div class="flex flex-wrap gap-4 mt-2 text-sm" style="color: #6b7280;">
         @if($institution->phone)
@@ -536,13 +501,11 @@
     </div>
 </div>
 
-<!-- ========================================== -->
-<!-- PURCHASE MODAL                             -->
-<!-- ========================================== -->
+<!-- PURCHASE MODAL (Only needed for Bookstore) -->
+@if($isBookstore)
 <div id="purchase-modal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); backdrop-filter: blur(8px); z-index: 1000; align-items: center; justify-content: center; padding: 20px;">
     <div style="background: white; border-radius: 24px; padding: 32px; max-width: 480px; width: 100%; max-height: 90vh; overflow-y: auto; box-shadow: 0 24px 80px rgba(0,0,0,0.3); animation: modalFadeIn 0.3s ease;">
         
-        <!-- Modal Header -->
         <div class="flex justify-between items-center mb-4">
             <h3 class="text-xl font-bold" style="color: #1a1a2e;">
                 <i class="ti ti-shopping-cart" style="color: #db570a;"></i> Confirm Purchase
@@ -552,7 +515,6 @@
             </button>
         </div>
         
-        <!-- Book Info -->
         <div class="flex gap-3 mb-4 p-3 rounded-xl" style="background: rgba(0,0,0,0.02); border: 1px solid rgba(0,0,0,0.05);">
             @if($book->cover_image)
                 <img src="{{ url('media/' . $book->cover_image) }}" alt="{{ $book->title }}" class="w-16 h-20 object-cover rounded-lg">
@@ -564,7 +526,6 @@
             </div>
         </div>
         
-        <!-- Wallet Balance -->
         <div class="mb-4 p-3 rounded-xl flex items-center justify-between" style="background: rgba(59, 130, 246, 0.06); border: 1px solid rgba(59, 130, 246, 0.1);">
             <span class="text-sm font-medium" style="color: #1e3a5f;">
                 <i class="ti ti-wallet"></i> Wallet Balance
@@ -574,7 +535,6 @@
             </span>
         </div>
         
-        <!-- Payment Methods -->
         <p class="text-xs font-semibold uppercase tracking-wider mb-3" style="color: #6b7280;">Select Payment Method</p>
         <div class="grid grid-cols-2 gap-2 mb-4">
             <button onclick="purchaseWithWallet({{ $book->id }})" 
@@ -605,10 +565,10 @@
             </button>
         </div>
         
-        <!-- Status Message -->
         <div id="modal-status" class="text-center text-sm" style="color: #6b7280;"></div>
     </div>
 </div>
+@endif
 
 <style>
 @keyframes modalFadeIn {
@@ -620,11 +580,75 @@
     0%, 100% { transform: scale(1); }
     50% { transform: scale(1.02); }
 }
+
+/* ========================================== */
+/* COMPACT BOOK VIEW - OPTIMIZED              */
+/* ========================================== */
+
+.library-card,
+.glass-card {
+    padding: 0.75rem !important;
+}
+
+.text-3xl { font-size: 1.35rem !important; }
+.text-2xl { font-size: 1.1rem !important; }
+.text-xl { font-size: 0.95rem !important; }
+.text-lg { font-size: 0.85rem !important; }
+
+.p-6 { padding: 0.75rem !important; }
+.p-4 { padding: 0.5rem !important; }
+.p-3 { padding: 0.35rem !important; }
+.p-2 { padding: 0.25rem !important; }
+
+.gap-8 { gap: 1rem !important; }
+.gap-6 { gap: 0.75rem !important; }
+.gap-4 { gap: 0.5rem !important; }
+.gap-3 { gap: 0.35rem !important; }
+.gap-2 { gap: 0.2rem !important; }
+
+.mb-6 { margin-bottom: 0.5rem !important; }
+.mb-4 { margin-bottom: 0.35rem !important; }
+.mb-3 { margin-bottom: 0.25rem !important; }
+.mt-4 { margin-top: 0.35rem !important; }
+.mt-3 { margin-top: 0.25rem !important; }
+.mt-2 { margin-top: 0.15rem !important; }
+
+.rounded-2xl { border-radius: 0.65rem !important; }
+.rounded-xl { border-radius: 0.45rem !important; }
+.rounded-lg { border-radius: 0.3rem !important; }
+
+.compact-stats .stat-number { font-size: 1rem !important; }
+.compact-stats .stat-label { font-size: 0.5rem !important; }
+
+.price-amount { font-size: 1.1rem !important; }
+.price-label { font-size: 0.5rem !important; }
+
+.badge-sm { font-size: 0.55rem !important; padding: 0.1rem 0.4rem !important; }
+
+.description-text { font-size: 0.75rem !important; line-height: 1.4 !important; }
+
+.info-card { padding: 0.3rem 0.4rem !important; }
+.info-card .label { font-size: 0.5rem !important; }
+.info-card .value { font-size: 0.7rem !important; }
+
+.btn-compact { padding: 0.3rem 0.6rem !important; font-size: 0.7rem !important; }
+
+.location-card { padding: 0.4rem 0.6rem !important; }
+.location-card .title { font-size: 0.75rem !important; }
+.location-card .text { font-size: 0.65rem !important; }
+
+.modal-compact { max-width: 380px !important; padding: 1rem !important; }
+
+@media (max-width: 768px) {
+    .text-3xl { font-size: 1.1rem !important; }
+    .p-6 { padding: 0.5rem !important; }
+    .gap-8 { gap: 0.5rem !important; }
+    .grid { gap: 0.5rem !important; }
+    .library-card { padding: 0.5rem !important; }
+}
 </style>
 
-<!-- ========================================== -->
-<!-- JAVASCRIPT                                 -->
-<!-- ========================================== -->
+<!-- JAVASCRIPT -->
 @push('scripts')
 <script>
 function openPurchaseModal(bookId) {
@@ -637,7 +661,6 @@ function closePurchaseModal() {
     document.body.style.overflow = '';
 }
 
-// Close modal on outside click
 document.getElementById('purchase-modal').addEventListener('click', function(e) {
     if (e.target === this) {
         closePurchaseModal();
@@ -700,201 +723,5 @@ function purchaseWithPesaPal(bookId) {
 }
 </script>
 @endpush
-
-<style>
-/* ========================================== */
-/* COMPACT BOOK VIEW - OPTIMIZED              */
-/* ========================================== */
-
-/* Reduce card padding */
-.library-card,
-.glass-card {
-    padding: 0.75rem !important;
-}
-
-/* Smaller titles */
-.text-3xl {
-    font-size: 1.35rem !important;
-}
-
-.text-2xl {
-    font-size: 1.1rem !important;
-}
-
-.text-xl {
-    font-size: 0.95rem !important;
-}
-
-.text-lg {
-    font-size: 0.85rem !important;
-}
-
-/* Tighter spacing */
-.p-6 {
-    padding: 0.75rem !important;
-}
-
-.p-4 {
-    padding: 0.5rem !important;
-}
-
-.p-3 {
-    padding: 0.35rem !important;
-}
-
-.p-2 {
-    padding: 0.25rem !important;
-}
-
-/* Reduced gaps */
-.gap-8 {
-    gap: 1rem !important;
-}
-
-.gap-6 {
-    gap: 0.75rem !important;
-}
-
-.gap-4 {
-    gap: 0.5rem !important;
-}
-
-.gap-3 {
-    gap: 0.35rem !important;
-}
-
-.gap-2 {
-    gap: 0.2rem !important;
-}
-
-/* Smaller margins */
-.mb-6 {
-    margin-bottom: 0.5rem !important;
-}
-
-.mb-4 {
-    margin-bottom: 0.35rem !important;
-}
-
-.mb-3 {
-    margin-bottom: 0.25rem !important;
-}
-
-.mt-4 {
-    margin-top: 0.35rem !important;
-}
-
-.mt-3 {
-    margin-top: 0.25rem !important;
-}
-
-.mt-2 {
-    margin-top: 0.15rem !important;
-}
-
-/* Smaller borders */
-.rounded-2xl {
-    border-radius: 0.65rem !important;
-}
-
-.rounded-xl {
-    border-radius: 0.45rem !important;
-}
-
-.rounded-lg {
-    border-radius: 0.3rem !important;
-}
-
-/* Compact stats */
-.compact-stats .stat-number {
-    font-size: 1rem !important;
-}
-
-.compact-stats .stat-label {
-    font-size: 0.5rem !important;
-}
-
-/* Price display */
-.price-amount {
-    font-size: 1.1rem !important;
-}
-
-.price-label {
-    font-size: 0.5rem !important;
-}
-
-/* Badges */
-.badge-sm {
-    font-size: 0.55rem !important;
-    padding: 0.1rem 0.4rem !important;
-}
-
-/* Description */
-.description-text {
-    font-size: 0.75rem !important;
-    line-height: 1.4 !important;
-}
-
-/* Book info cards */
-.info-card {
-    padding: 0.3rem 0.4rem !important;
-}
-
-.info-card .label {
-    font-size: 0.5rem !important;
-}
-
-.info-card .value {
-    font-size: 0.7rem !important;
-}
-
-/* Buttons */
-.btn-compact {
-    padding: 0.3rem 0.6rem !important;
-    font-size: 0.7rem !important;
-}
-
-/* Location card */
-.location-card {
-    padding: 0.4rem 0.6rem !important;
-}
-
-.location-card .title {
-    font-size: 0.75rem !important;
-}
-
-.location-card .text {
-    font-size: 0.65rem !important;
-}
-
-/* Modal */
-.modal-compact {
-    max-width: 380px !important;
-    padding: 1rem !important;
-}
-
-/* Responsive */
-@media (max-width: 768px) {
-    .text-3xl {
-        font-size: 1.1rem !important;
-    }
-    
-    .p-6 {
-        padding: 0.5rem !important;
-    }
-    
-    .gap-8 {
-        gap: 0.5rem !important;
-    }
-    
-    .grid {
-        gap: 0.5rem !important;
-    }
-    
-    .library-card {
-        padding: 0.5rem !important;
-    }
-}
-</style>
 
 @endsection

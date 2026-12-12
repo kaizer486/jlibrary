@@ -12,40 +12,28 @@ use App\Http\Controllers\CertificateController;
 use App\Models\Certificate;
 use App\Mail\CertificateEarnedMail;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Validation\ValidationException;
 
 class BookController extends Controller
 {
-   /**
- * Get the appropriate book model based on institution type.
- */
-private function getBookModel()
-{
-    $institution = auth()->user()->institution;
-    
-    if ($institution && $institution->type === 'bookstore') {
-        return new BookshopBook();
+    private function getBookModel()
+    {
+        $institution = auth()->user()->institution;
+        if ($institution && $institution->type === 'bookstore') {
+            return new BookshopBook();
+        }
+        return new Book();
     }
-    
-    return new Book();
-}
 
-  /**
- * Get the book model class name.
- */
-private function getBookModelClass()
-{
-    $institution = auth()->user()->institution;
-    
-    if ($institution && $institution->type === 'bookstore') {
-        return BookshopBook::class;
+    private function getBookModelClass()
+    {
+        $institution = auth()->user()->institution;
+        if ($institution && $institution->type === 'bookstore') {
+            return BookshopBook::class;
+        }
+        return Book::class;
     }
-    
-    return Book::class;
-}
 
-    /**
-     * Display a listing of books.
-     */
     public function index(Request $request)
     {
         $institution = auth()->user()->institution;
@@ -54,7 +42,6 @@ private function getBookModelClass()
             abort(403, 'You do not belong to any institution.');
         }
 
-        // ✅ Use the correct model based on institution type
         $bookModel = $this->getBookModelClass();
         $query = $bookModel::where('institution_id', $institution->id);
 
@@ -77,7 +64,6 @@ private function getBookModelClass()
 
         $books = $query->latest()->paginate(15)->appends($request->query());
 
-        // ✅ Get shelves (for filter dropdown)
         $shelves = Shelf::where('institution_id', $institution->id)
             ->where('status', 'active')
             ->get();
@@ -91,50 +77,145 @@ private function getBookModelClass()
 
         $isBookstore = $institution->type === 'bookstore';
 
-        // ✅ Use different view for bookstore
         if ($isBookstore) {
             return view('institution.books.index-bookstore', compact('books', 'stats', 'institution'));
         }
 
-        return view('institution.books.index', compact('books', 'shelves', 'stats', 'institution'));
+        return view('institution.books.index', compact('books', 'shelves', 'stats', 'institution', 'isBookstore'));
     }
 
-  
+    public function create()
+    {
+        $user = auth()->user();
+        if (!$user) abort(403, 'You need to be logged in.');
 
-/**
- * Show the form for creating a new book.
- */
-public function create()
+        $institution = $user->institution;
+        if (!$institution) abort(403, 'You do not belong to any institution.');
+
+        $shelves = Shelf::where('institution_id', $institution->id)
+            ->where('status', 'active')
+            ->get();
+
+        $isBookstore = $institution->type === 'bookstore';
+
+        return view('institution.books.create', [
+            'institution' => $institution,
+            'shelves' => $shelves,
+            'isBookstore' => $isBookstore
+        ]);
+    }
+
+   public function store(Request $request)
 {
-   
-    $user = auth()->user();
-    
-    if (!$user) {
-        abort(403, 'You need to be logged in.');
-    }
 
-    $institution = $user->institution;
+
+    $institution = auth()->user()->institution;
 
     if (!$institution) {
         abort(403, 'You do not belong to any institution.');
     }
 
-    $shelves = Shelf::where('institution_id', $institution->id)
-        ->where('status', 'active')
-        ->get();
-
-    $isBookstore = $institution->type === 'bookstore';
-
-    return view('institution.books.create', [
-        'institution' => $institution,
-        'shelves' => $shelves,
-        'isBookstore' => $isBookstore
+    $validated = $request->validate([
+        'title' => 'required|string|max:255',
+        'author' => 'nullable|string|max:255',
+        'category' => 'nullable|string|max:100',
+        'description' => 'nullable|string',
+        'is_paid' => 'boolean',
+        'price' => 'nullable|numeric|min:0',
+        'status' => 'required|in:pending,approved,rejected,active,inactive,out_of_stock',
+        'shelf_number' => 'nullable|string|max:50',
+        'shelf_name' => 'nullable|string|max:100',
+        'column_location' => 'nullable|string|max:100',
+        'position' => 'nullable|string|max:100',
+        'floor' => 'nullable|string|max:50',
+        'section' => 'nullable|string|max:100',
+        'cover_image' => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
+        'file' => 'nullable|file|mimes:pdf|max:10240',
+        'total_pages' => 'nullable|integer|min:1',
+        'is_bookstore_item' => 'nullable|boolean',
+        'book_type' => 'nullable|in:softcopy,hardcopy,both',
+        'softcopy_price' => 'nullable|numeric|min:0',
+        'hardcopy_price' => 'nullable|numeric|min:0',
+        'stock_quantity' => 'nullable|integer|min:0',
+        'hardcopy_available' => 'nullable|boolean',
+        'book_code' => ['nullable', 'string', 'max:30', 'regex:/^[A-Za-z0-9\-_\/]*$/'],
+        'published_date' => 'nullable|date',
+        'quantity' => 'nullable|integer|min:1|max:1000',
+    ], [
+        'book_code.regex' => 'Book Number can only contain letters, numbers, dashes, underscores, and slashes.',
+        'book_code.max' => 'Book Number cannot be longer than 30 characters.',
     ]);
+
+    $data = [
+        'institution_id' => $institution->id,
+        'uploaded_by' => auth()->id(),
+        'title' => $validated['title'],
+        'author' => $validated['author'] ?? null,
+        'category' => $validated['category'] ?? null,
+        'description' => $validated['description'] ?? null,
+        'is_paid' => $validated['is_paid'] ?? false,
+        'price' => $validated['price'] ?? 0,
+        'status' => $validated['status'] ?? 'pending',
+        'shelf_number' => $validated['shelf_number'] ?? null,
+        'shelf_name' => $validated['shelf_name'] ?? null,
+        'column_location' => $validated['column_location'] ?? null,
+        'position' => $validated['position'] ?? null,
+        'floor' => $validated['floor'] ?? null,
+        'section' => $validated['section'] ?? null,
+        'total_pages' => $validated['total_pages'] ?? 0,
+        'is_bookstore_item' => $validated['is_bookstore_item'] ?? false,
+        'book_type' => $validated['book_type'] ?? 'both',
+        'softcopy_price' => $validated['softcopy_price'] ?? null,
+        'hardcopy_price' => $validated['hardcopy_price'] ?? null,
+        'stock_quantity' => $validated['stock_quantity'] ?? 0,
+        'hardcopy_available' => $validated['hardcopy_available'] ?? false,
+        'published_date' => $validated['published_date'] ?? null,
+        'quantity' => $validated['quantity'] ?? 1,
+    ];
+
+    // Book Number handling
+    if ($institution->type !== 'bookstore') {
+        $rawCode = trim($validated['book_code'] ?? '');
+
+        if ($rawCode === '') {
+            $data['book_code'] = $this->generateBookCode($institution->id);
+        } elseif (ctype_digit($rawCode)) {
+            $data['book_code'] = 'LIB-' . $institution->id . '-' . str_pad($rawCode, 4, '0', STR_PAD_LEFT);
+        } else {
+            $data['book_code'] = $rawCode;
+        }
+
+        if ($this->bookCodeExists($data['book_code'], $institution->id)) {
+            throw ValidationException::withMessages([
+                'book_code' => "The Book Number '{$data['book_code']}' is already in use at this institution. Please choose a different number.",
+            ]);
+        }
+    }
+
+    if ($request->hasFile('cover_image')) {
+        $data['cover_image'] = $request->file('cover_image')->store('books/covers', 'public');
+    }
+
+    if ($request->hasFile('file')) {
+        $data['file_path'] = $request->file('file')->store('books/pdfs', 'public');
+    }
+
+    $bookModel = $this->getBookModelClass();
+    $book = $bookModel::create($data);
+
+    if ($book->shelf_number) {
+        $shelf = Shelf::where('code', $book->shelf_number)
+            ->where('institution_id', $institution->id)
+            ->first();
+        if ($shelf) {
+            $shelf->increment('current_count');
+        }
+    }
+
+    return redirect()->route('institution.books.index')
+        ->with('success', 'Book created successfully!');
 }
-    /**
-     * Store a newly created book in storage.
-     */
-    public function store(Request $request)
+    public function show($id)
     {
         $institution = auth()->user()->institution;
 
@@ -142,172 +223,69 @@ public function create()
             abort(403, 'You do not belong to any institution.');
         }
 
-        $validated = $request->validate([
-            'title' => 'required|string|max:255',
-            'author' => 'nullable|string|max:255',
-            'category' => 'nullable|string|max:100',
-            'description' => 'nullable|string',
-            'is_paid' => 'boolean',
-            'price' => 'nullable|numeric|min:0',
-            'status' => 'required|in:pending,approved,rejected,active,inactive,out_of_stock',
-            'shelf_number' => 'nullable|string|max:50',
-            'shelf_name' => 'nullable|string|max:100',
-            'column_location' => 'nullable|string|max:100',
-            'position' => 'nullable|string|max:100',
-            'floor' => 'nullable|string|max:50',
-            'section' => 'nullable|string|max:100',
-            'cover_image' => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
-            'file' => 'nullable|file|mimes:pdf|max:10240',
-            'total_pages' => 'nullable|integer|min:1',
-            'is_bookstore_item' => 'nullable|boolean',
-            'book_type' => 'nullable|in:softcopy,hardcopy,both',
-            'softcopy_price' => 'nullable|numeric|min:0',
-            'hardcopy_price' => 'nullable|numeric|min:0',
-            'stock_quantity' => 'nullable|integer|min:0',
-            'hardcopy_available' => 'nullable|boolean',
-        ]);
-
-        $data = [
-            'institution_id' => $institution->id,
-            'uploaded_by' => auth()->id(),
-            'title' => $validated['title'],
-            'author' => $validated['author'] ?? null,
-            'category' => $validated['category'] ?? null,
-            'description' => $validated['description'] ?? null,
-            'is_paid' => $validated['is_paid'] ?? false,
-            'price' => $validated['price'] ?? 0,
-            'status' => $validated['status'] ?? 'pending',
-            'shelf_number' => $validated['shelf_number'] ?? null,
-            'shelf_name' => $validated['shelf_name'] ?? null,
-            'column_location' => $validated['column_location'] ?? null,
-            'position' => $validated['position'] ?? null,
-            'floor' => $validated['floor'] ?? null,
-            'section' => $validated['section'] ?? null,
-            'total_pages' => $validated['total_pages'] ?? 0,
-            'is_bookstore_item' => $validated['is_bookstore_item'] ?? false,
-            'book_type' => $validated['book_type'] ?? 'both',
-            'softcopy_price' => $validated['softcopy_price'] ?? null,
-            'hardcopy_price' => $validated['hardcopy_price'] ?? null,
-            'stock_quantity' => $validated['stock_quantity'] ?? 0,
-            'hardcopy_available' => $validated['hardcopy_available'] ?? false,
-        ];
-
-        if ($request->hasFile('cover_image')) {
-            $data['cover_image'] = $request->file('cover_image')->store('books/covers', 'public');
-        }
-
-        if ($request->hasFile('file')) {
-            $data['file_path'] = $request->file('file')->store('books/pdfs', 'public');
-        }
-
-        // ✅ Use the correct model
         $bookModel = $this->getBookModelClass();
-        $book = $bookModel::create($data);
 
-        if ($book->shelf_number) {
-            $shelf = Shelf::where('code', $book->shelf_number)
-                ->where('institution_id', $institution->id)
+        $book = $bookModel::where('institution_id', $institution->id)
+            ->where('id', $id)
+            ->first();
+
+        if (!$book) {
+            $otherModel = $institution->type === 'bookstore' ? Book::class : BookshopBook::class;
+            $book = $otherModel::where('institution_id', $institution->id)
+                ->where('id', $id)
                 ->first();
-            if ($shelf) {
-                $shelf->increment('current_count');
-            }
         }
 
-        return redirect()->route('institution.books.index')
-            ->with('success', 'Book created successfully!');
+        if (!$book) {
+            abort(404, 'Book not found in this institution.');
+        }
+
+        $isBookstore = $institution->type === 'bookstore';
+
+        $relatedBooks = $bookModel::where('institution_id', $institution->id)
+            ->where('id', '!=', $book->id)
+            ->where('category', $book->category)
+            ->whereIn('status', ['approved', 'active'])
+            ->limit(8)
+            ->get();
+
+        return view('institution.books.show', compact('book', 'institution', 'isBookstore', 'relatedBooks'));
     }
 
-  /**
- * Display the specified book.
- */
-public function show($id)
-{
-    $institution = auth()->user()->institution;
+    public function edit($id)
+    {
+        $institution = auth()->user()->institution;
 
-    if (!$institution) {
-        abort(403, 'You do not belong to any institution.');
-    }
+        if (!$institution) {
+            abort(403, 'You do not belong to any institution.');
+        }
 
-    // ✅ Use the correct model based on institution type
-    $bookModel = $this->getBookModelClass();
-    
-    // ✅ Find the book - make sure we use the correct table
-    $book = $bookModel::where('institution_id', $institution->id)
-        ->where('id', $id)
-        ->first();
-    
-    // ✅ If not found in the main table, try the other table
-    if (!$book) {
-        // Try the other model
-        $otherModel = $institution->type === 'bookstore' ? Book::class : BookshopBook::class;
-        $book = $otherModel::where('institution_id', $institution->id)
+        $bookModel = $this->getBookModelClass();
+
+        $book = $bookModel::where('institution_id', $institution->id)
             ->where('id', $id)
             ->first();
-    }
-    
-    // ✅ If still not found, abort
-    if (!$book) {
-        abort(404, 'Book not found in this institution.');
-    }
 
-    $isBookstore = $institution->type === 'bookstore';
+        if (!$book) {
+            $otherModel = $institution->type === 'bookstore' ? Book::class : BookshopBook::class;
+            $book = $otherModel::where('institution_id', $institution->id)
+                ->where('id', $id)
+                ->first();
+        }
 
-    // ✅ Get related books (same category, excluding current book)
-    $relatedBooks = $bookModel::where('institution_id', $institution->id)
-        ->where('id', '!=', $book->id)
-        ->where('category', $book->category)
-        ->whereIn('status', ['approved', 'active'])
-        ->limit(8)
-        ->get();
+        if (!$book) {
+            abort(404, 'Book not found in this institution.');
+        }
 
-    return view('institution.books.show', compact('book', 'institution', 'isBookstore', 'relatedBooks'));
-}
+        $isBookstore = $institution->type === 'bookstore';
 
-  /**
- * Show the form for editing the specified book.
- */
-public function edit($id)
-{
-    $institution = auth()->user()->institution;
+        $shelves = Shelf::where('institution_id', $institution->id)
+            ->where('status', 'active')
+            ->get();
 
-    if (!$institution) {
-        abort(403, 'You do not belong to any institution.');
+        return view('institution.books.edit', compact('book', 'shelves', 'institution', 'isBookstore'));
     }
 
-    // ✅ Use the correct model based on institution type
-    $bookModel = $this->getBookModelClass();
-    
-    // ✅ Find the book
-    $book = $bookModel::where('institution_id', $institution->id)
-        ->where('id', $id)
-        ->first();
-    
-    // ✅ If not found in the main table, try the other table
-    if (!$book) {
-        $otherModel = $institution->type === 'bookstore' ? Book::class : BookshopBook::class;
-        $book = $otherModel::where('institution_id', $institution->id)
-            ->where('id', $id)
-            ->first();
-    }
-    
-    // ✅ If still not found, abort
-    if (!$book) {
-        abort(404, 'Book not found in this institution.');
-    }
-
-    $isBookstore = $institution->type === 'bookstore';
-    
-    // ✅ ALWAYS fetch shelves, regardless of institution type
-    $shelves = Shelf::where('institution_id', $institution->id)
-        ->where('status', 'active')
-        ->get();
-
-    return view('institution.books.edit', compact('book', 'shelves', 'institution', 'isBookstore'));
-}
-
-    /**
-     * Update the specified book in storage.
-     */
     public function update(Request $request, $id)
     {
         $institution = auth()->user()->institution;
@@ -316,7 +294,6 @@ public function edit($id)
             abort(403, 'You do not belong to any institution.');
         }
 
-        // ✅ Use the correct model
         $bookModel = $this->getBookModelClass();
         $book = $bookModel::where('institution_id', $institution->id)
             ->findOrFail($id);
@@ -343,6 +320,12 @@ public function edit($id)
             'softcopy_price' => 'nullable|numeric|min:0',
             'hardcopy_price' => 'nullable|numeric|min:0',
             'stock_quantity' => 'nullable|integer|min:0',
+            'book_code' => ['nullable', 'string', 'max:30', 'regex:/^[A-Za-z0-9\-_\/]*$/'],
+            'published_date' => 'nullable|date',
+            'quantity' => 'nullable|integer|min:1',
+        ], [
+            'book_code.regex' => 'Book Number can only contain letters, numbers, dashes, underscores, and slashes.',
+            'book_code.max' => 'Book Number cannot be longer than 30 characters.',
         ]);
 
         $data = [
@@ -365,10 +348,29 @@ public function edit($id)
             'softcopy_price' => $validated['softcopy_price'] ?? null,
             'hardcopy_price' => $validated['hardcopy_price'] ?? null,
             'stock_quantity' => $validated['stock_quantity'] ?? 0,
+            'published_date' => $validated['published_date'] ?? null,
+            'quantity' => $validated['quantity'] ?? 1,
         ];
 
+        if ($institution->type !== 'bookstore') {
+            $rawCode = trim($validated['book_code'] ?? '');
+
+            if ($rawCode === '') {
+                $data['book_code'] = $book->book_code ?? $this->generateBookCode($institution->id);
+            } elseif (ctype_digit($rawCode)) {
+                $data['book_code'] = 'LIB-' . $institution->id . '-' . str_pad($rawCode, 4, '0', STR_PAD_LEFT);
+            } else {
+                $data['book_code'] = $rawCode;
+            }
+
+            if ($this->bookCodeExists($data['book_code'], $institution->id, $book->id)) {
+                throw ValidationException::withMessages([
+                    'book_code' => "The Book Number '{$data['book_code']}' is already in use at this institution. Please choose a different number.",
+                ]);
+            }
+        }
+
         if ($request->hasFile('cover_image')) {
-            // Delete old cover if exists
             if ($book->cover_image) {
                 Storage::disk('public')->delete($book->cover_image);
             }
@@ -376,7 +378,6 @@ public function edit($id)
         }
 
         if ($request->hasFile('file')) {
-            // Delete old file if exists
             if ($book->file_path) {
                 Storage::disk('public')->delete($book->file_path);
             }
@@ -385,7 +386,6 @@ public function edit($id)
 
         $book->update($data);
 
-        // Update shelf count if shelf changed
         if ($book->shelf_number) {
             $shelf = Shelf::where('code', $book->shelf_number)
                 ->where('institution_id', $institution->id)
@@ -399,9 +399,6 @@ public function edit($id)
             ->with('success', 'Book updated successfully!');
     }
 
-    /**
-     * Remove the specified book from storage.
-     */
     public function destroy($id)
     {
         $institution = auth()->user()->institution;
@@ -410,12 +407,9 @@ public function edit($id)
             abort(403, 'You do not belong to any institution.');
         }
 
-        // ✅ Use the correct model
         $bookModel = $this->getBookModelClass();
-        $book = $bookModel::where('institution_id', $institution->id)
-            ->findOrFail($id);
+        $book = $bookModel::where('institution_id', $institution->id)->findOrFail($id);
 
-        // Delete files
         if ($book->cover_image) {
             Storage::disk('public')->delete($book->cover_image);
         }
@@ -423,7 +417,6 @@ public function edit($id)
             Storage::disk('public')->delete($book->file_path);
         }
 
-        // Decrement shelf count
         if ($book->shelf_number) {
             $shelf = Shelf::where('code', $book->shelf_number)
                 ->where('institution_id', $institution->id)
@@ -439,9 +432,6 @@ public function edit($id)
             ->with('success', 'Book deleted successfully!');
     }
 
-    /**
-     * Approve a book (for librarians/institution admins).
-     */
     public function approve($id)
     {
         $institution = auth()->user()->institution;
@@ -450,10 +440,8 @@ public function edit($id)
             abort(403, 'You do not belong to any institution.');
         }
 
-        // ✅ Use the correct model
         $bookModel = $this->getBookModelClass();
-        $book = $bookModel::where('institution_id', $institution->id)
-            ->findOrFail($id);
+        $book = $bookModel::where('institution_id', $institution->id)->findOrFail($id);
 
         $book->update(['status' => 'approved']);
 
@@ -461,9 +449,6 @@ public function edit($id)
             ->with('success', 'Book approved successfully!');
     }
 
-    /**
-     * Toggle stock status (for bookstore items).
-     */
     public function toggleStock($id)
     {
         $institution = auth()->user()->institution;
@@ -472,10 +457,8 @@ public function edit($id)
             abort(403, 'You do not belong to any institution.');
         }
 
-        // ✅ Use the correct model
         $bookModel = $this->getBookModelClass();
-        $book = $bookModel::where('institution_id', $institution->id)
-            ->findOrFail($id);
+        $book = $bookModel::where('institution_id', $institution->id)->findOrFail($id);
 
         $newStatus = $book->status === 'active' ? 'inactive' : 'active';
         $book->update(['status' => $newStatus]);
@@ -484,70 +467,73 @@ public function edit($id)
             ->with('success', 'Book stock status updated successfully!');
     }
 
-    /**
-     * Update book reading progress and auto-generate certificate on completion.
-     */
-    public function updateProgress(Request $request, $bookId)
-    {
-        $book = Book::where('institution_id', auth()->user()->institution_id)
-            ->findOrFail($bookId);
-        
-        $progress = $request->input('progress', 0);
-        
-        // Update or create pivot record
-        $user = auth()->user();
-        $user->books()->syncWithoutDetaching([
-            $book->id => [
-                'progress_percent' => $progress,
-                'status' => $progress >= 100 ? 'completed' : 'reading',
-                'last_read_at' => now(),
-                'updated_at' => now(),
-            ]
-        ]);
-        
-        // Auto-generate certificate if book is completed (100%)
-        if ($progress >= 100) {
-            $existing = Certificate::where('user_id', $user->id)
-                ->where('book_id', $book->id)
-                ->first();
-            
-            if (!$existing) {
-                // Generate certificate
-                $certificateController = new CertificateController();
-                $certificate = $certificateController->generateFromBook($book, 100);
-                
-                // Send email notification
-                try {
-                    Mail::to($user->email)->send(new CertificateEarnedMail(
-                        $user->full_name,
-                        $book->title,
-                        100,
-                        70
-                    ));
-                } catch (\Exception $e) {
-                    \Log::error('Failed to send certificate email: ' . $e->getMessage());
-                }
-                
-                return response()->json([
-                    'success' => true,
-                    'message' => '🎉 Congratulations! You earned a certificate for completing this book!',
-                    'certificate_earned' => true,
-                    'certificate_id' => $certificate->id,
-                    'redirect' => route('certificates.show', $certificate)
-                ]);
+public function updateProgress(Request $request, $bookId)
+{
+    $book = Book::where('institution_id', auth()->user()->institution_id)
+        ->findOrFail($bookId);
+
+    $request->validate([
+        'progress' => 'nullable|integer|min:0|max:100',
+        'progress_percent' => 'nullable|integer|min:0|max:100',
+        'current_page' => 'nullable|integer|min:1',
+        'status' => 'nullable|in:want_to_read,reading,completed',
+    ]);
+
+    // Accept either 'progress' (legacy) or 'progress_percent' (new)
+    $progress = $request->input('progress_percent', $request->input('progress', 0));
+    $currentPage = $request->input(
+        'current_page',
+        max(1, (int) round(($progress / 100) * ($book->total_pages ?: 100)))
+    );
+
+    $user = auth()->user();
+    $user->books()->syncWithoutDetaching([
+        $book->id => [
+            'progress_percent' => $progress,
+            'current_page'     => $currentPage,
+            'status'           => $progress >= 100 ? 'completed' : 'reading',
+            'updated_at'       => now(),
+        ]
+    ]);
+
+    if ($progress >= 100) {
+        $existing = Certificate::where('user_id', $user->id)
+            ->where('book_id', $book->id)
+            ->first();
+
+        if (!$existing) {
+            $certificateController = new CertificateController();
+            $certificate = $certificateController->generateFromBook($book, 100);
+
+            try {
+                Mail::to($user->email)->send(new CertificateEarnedMail(
+                    $user->full_name,
+                    $book->title,
+                    100,
+                    70
+                ));
+            } catch (\Exception $e) {
+                \Log::error('Failed to send certificate email: ' . $e->getMessage());
             }
+
+            return response()->json([
+                'success' => true,
+                'message' => ' Congratulations! You earned a certificate for completing this book!',
+                'certificate_earned' => true,
+                'certificate_id' => $certificate->id,
+                'redirect' => route('certificates.show', $certificate)
+            ]);
         }
-        
-        return response()->json([
-            'success' => true,
-            'message' => 'Progress updated successfully',
-            'progress' => $progress
-        ]);
     }
 
-    /**
-     * Bulk action for books (delete, approve, reject).
-     */
+    return response()->json([
+        'success' => true,
+        'message' => 'Progress updated successfully',
+        'progress' => $progress,
+        'current_page' => $currentPage,
+    ]);
+}
+
     public function bulkAction(Request $request)
     {
         $institution = auth()->user()->institution;
@@ -581,11 +567,70 @@ public function edit($id)
             }
         }
 
-        $message = $request->action === 'delete' 
-            ? 'Selected books deleted successfully!' 
+        $message = $request->action === 'delete'
+            ? 'Selected books deleted successfully!'
             : 'Selected books ' . $request->action . 'ed successfully!';
 
         return redirect()->route('institution.books.index')
             ->with('success', $message);
+    }
+
+    /**
+     * Generate a unique book code for the institution.
+     * Auto-increments until an unused code is found.
+     */
+    private function generateBookCode(int $institutionId): string
+    {
+        $prefix = 'LIB-' . $institutionId . '-';
+
+      $existing = Book::withTrashed()
+    ->where('institution_id', $institutionId)
+    ->where('book_code', 'LIKE', $prefix . '%')
+    ->pluck('book_code')
+    ->map(fn ($code) => (int) str_replace($prefix, '', $code))
+    ->max() ?? 0;
+
+        $next = $existing + 1;
+
+        while ($this->bookCodeExists($prefix . str_pad($next, 4, '0', STR_PAD_LEFT), $institutionId)) {
+            $next++;
+        }
+
+        return $prefix . str_pad($next, 4, '0', STR_PAD_LEFT);
+    }
+
+    /**
+     * Check if a book code exists in the books table (and optionally bookshop_books).
+     * Excludes a specific book ID if provided (for update operations).
+     */
+    private function bookCodeExists(string $code, int $institutionId, ?int $excludeId = null): bool
+    {
+       $bookQuery = Book::withTrashed()
+    ->where('institution_id', $institutionId)
+    ->where('book_code', $code);
+
+        if ($excludeId) {
+            $bookQuery->where('id', '!=', $excludeId);
+        }
+
+        if ($bookQuery->exists()) {
+            return true;
+        }
+
+        // Also check bookshop_books if that table has book_code
+        if (\Illuminate\Support\Facades\Schema::hasColumn('bookshop_books', 'book_code')) {
+            $bookshopQuery = BookshopBook::where('institution_id', $institutionId)
+                ->where('book_code', $code);
+
+            if ($excludeId) {
+                $bookshopQuery->where('id', '!=', $excludeId);
+            }
+
+            if ($bookshopQuery->exists()) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

@@ -364,10 +364,16 @@
             <div>
                 @if($book->file_path)
                     <div class="reader-pdf-wrap">
-                        <iframe
-                            id="pdf-viewer"
-                            src="{{ url('media/' . $book->file_path) }}#toolbar=1&navpanes=0&view=FitH"
-                            title="{{ $book->title }}">
+                      @php
+    $startPage = (int) request('page', $progress->current_page ?? 1);
+    if ($startPage < 1) $startPage = 1;
+@endphp
+
+<iframe
+    id="pdf-viewer"
+    src="{{ url('media/' . $book->file_path) }}#page={{ $startPage }}&toolbar=1&navpanes=0&view=FitH"
+    title="{{ $book->title }}">
+</iframe>
                             <p class="p-8 text-center text-gray-600">
                                 Your browser doesn't support embedded PDFs.
                                 <a href="{{ url('media/' . $book->file_path) }}" target="_blank" class="text-[#A94319] underline">
@@ -499,23 +505,11 @@ document.addEventListener('DOMContentLoaded', function () {
     const progressPercent = document.getElementById('progress-percent');
     const saveStatus = document.getElementById('progress-save-status');
 
-    function setProgress(pct) {
-        if (!csrf) return;
-        if (saveStatus) saveStatus.textContent = '⏳ Saving...';
-
-        fetch(`/institution/${institutionId}/library/${bookId}/progress`, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRF-TOKEN': csrf,
-                'Accept': 'application/json',
-            },
-            credentials: 'same-origin',
-            body: JSON.stringify({
-                progress_percent: pct,
-                status: pct >= 100 ? 'completed' : 'reading',
-            }),
-        })
+   body: JSON.stringify({
+    progress_percent: pct,
+    current_page: Math.max(1, Math.round((pct / 100) * ({{ $book->total_pages ?? 100 }}))),
+    status: pct >= 100 ? 'completed' : 'reading',
+}),
         .then(r => r.json())
         .then(data => {
             if (data.success) {

@@ -111,29 +111,44 @@ class EnrollmentController extends Controller
 {
     abort_unless(in_array($role, ['instructor', 'user'], true), 404);
 
-    $this->getAuthInstitution();
+    $institution = $this->getAuthInstitution();
     $this->authorize('create', \App\Models\User::class);
 
-    $filename = $role === 'instructor' ? 'instructors-template.csv' : 'students-template.csv';
+    $usesRegNumbers = in_array($institution->type, ['university', 'college'], true);
 
-    return response()->streamDownload(function () use ($role) {
+    $filename = $role === 'instructor'
+        ? 'instructors-template.csv'
+        : ($usesRegNumbers ? 'students-template-regnumber.csv' : 'students-template-name.csv');
+
+    return response()->streamDownload(function () use ($role, $usesRegNumbers) {
         $handle = fopen('php://output', 'w');
 
         if ($role === 'instructor') {
             fputcsv($handle, ['full_name', 'email', 'position']);
             fputcsv($handle, ['John Smith', 'john@example.com', 'lecturer']);
             fputcsv($handle, ['Mary Jones', '', 'teacher']);
+        } elseif ($usesRegNumbers) {
+            // University/college template — reg number column
+            fputcsv($handle, ['full_name', 'email', 'reg_number', 'class_level']);
+            fputcsv($handle, ['Jane Doe', 'jane@example.com', '2024/1547', 'Year 1']);
+            fputcsv($handle, ['Baraka Samwel', '', '2024/1548', 'Year 1']);
+            fputcsv($handle, ['Amina Hassan', '', '2024/1549', 'Year 2']);
+            fputcsv($handle, ['full_name', 'email', 'reg_number', 'programme_code', 'current_semester', 'class_level']);
+            fputcsv($handle, ['Josiah Nashon', 'josiah@example.com', '2024/1547', 'BSC-CS', 'I', 'Year 1']);
+
         } else {
+            // School/library/bookstore template — name-based
             fputcsv($handle, ['full_name', 'email', 'class_level']);
-            fputcsv($handle, ['Jane Doe', 'jane.doe@example.com', 'Form 1']);
+            fputcsv($handle, ['Jane Doe', 'jane@example.com', 'Form 1']);
             fputcsv($handle, ['Baraka Samwel', '', 'Form 2']);
+            fputcsv($handle, ['full_name', 'email', 'current_semester', 'class_level']);
+            fputcsv($handle, ['josiah nashon', 'josiah@example.com', 'I', 'Form 1']);
         }
 
         fclose($handle);
     }, $filename, ['Content-Type' => 'text/csv']);
 }
-
-    private function parseCsv(string $path): array
+private function parseCsv(string $path): array
 {
     $handle = fopen($path, 'r');
     if (!$handle) {
@@ -152,6 +167,9 @@ class EnrollmentController extends Controller
     $emailIdx    = array_search('email', $header);
     $classIdx    = array_search('class_level', $header);
     $positionIdx = array_search('position', $header);
+    $regIdx      = array_search('reg_number', $header);
+    $programmeIdx = array_search('programme_code', $header);
+$semesterIdx  = array_search('current_semester', $header);
 
     if ($nameIdx === false) {
         fclose($handle);
@@ -164,16 +182,20 @@ class EnrollmentController extends Controller
 
         $rows[] = [
             'full_name'   => trim($data[$nameIdx] ?? ''),
-            'email'       => $emailIdx !== false ? trim($data[$emailIdx] ?? '') ?: null : null,
-            'class_level' => $classIdx !== false ? trim($data[$classIdx] ?? '') ?: null : null,
-            'position'    => $positionIdx !== false ? trim($data[$positionIdx] ?? '') ?: null : null,
+            'email'       => $emailIdx !== false ? (trim($data[$emailIdx] ?? '') ?: null) : null,
+            'class_level' => $classIdx !== false ? (trim($data[$classIdx] ?? '') ?: null) : null,
+            'position'    => $positionIdx !== false ? (trim($data[$positionIdx] ?? '') ?: null) : null,
+            'reg_number'  => $regIdx !== false ? (trim($data[$regIdx] ?? '') ?: null) : null,
+            'programme_code'   => $programmeIdx !== false ? (trim($data[$programmeIdx] ?? '') ?: null) : null,
+'current_semester' => $semesterIdx !== false ? (trim($data[$semesterIdx] ?? '') ?: null) : null,
         ];
     }
     fclose($handle);
 
     return $rows;
-}
-    private function getAuthInstitution(): Institution
+}    
+
+private function getAuthInstitution(): Institution
     {
         $institution = auth()->user()->institution;
         abort_unless($institution, 403, 'You do not belong to any institution.');

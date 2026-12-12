@@ -33,9 +33,7 @@
             
             <div style="display: flex; flex-direction: column; gap: 1.25rem;">
                 
-                <!-- ========================================== -->
-                <!-- BASIC INFORMATION                         -->
-                <!-- ========================================== -->
+                <!-- BASIC INFORMATION -->
                 <div style="background: white; border: 1px solid rgba(91, 33, 182, 0.12); border-radius: 0.75rem; overflow: hidden;">
                     <div style="padding: 0.6rem 1.25rem; background: rgba(91, 33, 182, 0.04); border-bottom: 1px solid rgba(91, 33, 182, 0.08);">
                         <span style="color: #1a1a2e; font-weight: 600; font-size: 0.9rem; display: flex; align-items: center; gap: 0.4rem;">
@@ -44,7 +42,6 @@
                     </div>
                     
                     <div style="padding: 1.25rem; display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem;">
-                        <!-- Title -->
                         <div>
                             <label style="display: block; font-size: 0.85rem; font-weight: 600; color: #1a1a2e; margin-bottom: 0.4rem;">Title</label>
                             <input type="text" name="title" value="{{ old('title', $book->title) }}" required
@@ -55,7 +52,6 @@
                             @enderror
                         </div>
                         
-                        <!-- Author -->
                         <div>
                             <label style="display: block; font-size: 0.85rem; font-weight: 600; color: #1a1a2e; margin-bottom: 0.4rem;">Author</label>
                             <input type="text" name="author" value="{{ old('author', $book->author) }}" required
@@ -68,9 +64,7 @@
                     </div>
                 </div>
 
-                <!-- ========================================== -->
-                <!-- CATEGORY & DESCRIPTION                    -->
-                <!-- ========================================== -->
+                <!-- CATEGORY & DESCRIPTION -->
                 <div style="background: white; border: 1px solid rgba(219, 87, 10, 0.12); border-radius: 0.75rem; overflow: hidden;">
                     <div style="padding: 0.6rem 1.25rem; background: rgba(219, 87, 10, 0.04); border-bottom: 1px solid rgba(219, 87, 10, 0.08);">
                         <span style="color: #1a1a2e; font-weight: 600; font-size: 0.9rem; display: flex; align-items: center; gap: 0.4rem;">
@@ -79,7 +73,6 @@
                     </div>
                     
                     <div style="padding: 1.25rem; display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem;">
-                        <!-- Category -->
                         <div>
                             <label style="display: block; font-size: 0.85rem; font-weight: 600; color: #1a1a2e; margin-bottom: 0.4rem;">Category</label>
                             <select name="category" style="width: 100%; padding: 0.7rem 2.5rem 0.7rem 1rem; background: #faf8f5; border: 1px solid #e2e0db; border-radius: 0.5rem; color: #1a1a2e; transition: all 0.2s; outline: none; font-size: 0.875rem; appearance: none; background-image: url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%236b7280' d='M6 8L1 3h10z'/%3E%3C/svg%3E\"); background-repeat: no-repeat; background-position: right 1rem center; cursor: pointer;">
@@ -100,21 +93,27 @@
                             @enderror
                         </div>
                         
-                        <!-- Status -->
                         <div>
                             <label style="display: block; font-size: 0.85rem; font-weight: 600; color: #1a1a2e; margin-bottom: 0.4rem;">Status</label>
-                            <select name="status" style="width: 100%; padding: 0.7rem 2.5rem 0.7rem 1rem; background: #faf8f5; border: 1px solid #e2e0db; border-radius: 0.5rem; color: #1a1a2e; transition: all 0.2s; outline: none; font-size: 0.875rem; appearance: none; background-image: url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%236b7280' d='M6 8L1 3h10z'/%3E%3C/svg%3E\"); background-repeat: no-repeat; background-position: right 1rem center; cursor: pointer;">
-                                <option value="pending" {{ old('status', $book->status) == 'pending' ? 'selected' : '' }}>Pending</option>
-                                <option value="approved" {{ old('status', $book->status) == 'approved' ? 'selected' : '' }}>Approved</option>
-                                <option value="rejected" {{ old('status', $book->status) == 'rejected' ? 'selected' : '' }}>Rejected</option>
-                            </select>
+                            @if($isBookstore)
+                                <select name="status" style="width: 100%; padding: 0.7rem 2.5rem 0.7rem 1rem; background: #faf8f5; border: 1px solid #e2e0db; border-radius: 0.5rem; color: #1a1a2e; transition: all 0.2s; outline: none; font-size: 0.875rem; appearance: none; background-image: url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%236b7280' d='M6 8L1 3h10z'/%3E%3C/svg%3E\"); background-repeat: no-repeat; background-position: right 1rem center; cursor: pointer;">
+                                    <option value="active" {{ old('status', $book->status) == 'active' ? 'selected' : '' }}>Active</option>
+                                    <option value="inactive" {{ old('status', $book->status) == 'inactive' ? 'selected' : '' }}>Inactive</option>
+                                    <option value="out_of_stock" {{ old('status', $book->status) == 'out_of_stock' ? 'selected' : '' }}>Out of Stock</option>
+                                </select>
+                            @else
+                                <select name="status" style="width: 100%; padding: 0.7rem 2.5rem 0.7rem 1rem; background: #faf8f5; border: 1px solid #e2e0db; border-radius: 0.5rem; color: #1a1a2e; transition: all 0.2s; outline: none; font-size: 0.875rem; appearance: none; background-image: url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%236b7280' d='M6 8L1 3h10z'/%3E%3C/svg%3E\"); background-repeat: no-repeat; background-position: right 1rem center; cursor: pointer;">
+                                    <option value="pending" {{ old('status', $book->status) == 'pending' ? 'selected' : '' }}>Pending</option>
+                                    <option value="approved" {{ old('status', $book->status) == 'approved' ? 'selected' : '' }}>Approved</option>
+                                    <option value="rejected" {{ old('status', $book->status) == 'rejected' ? 'selected' : '' }}>Rejected</option>
+                                </select>
+                            @endif
                             @error('status')
                                 <p style="color: #dc2626; font-size: 0.75rem; margin-top: 0.25rem;">{{ $message }}</p>
                             @enderror
                         </div>
                     </div>
                     
-                    <!-- Description -->
                     <div style="padding: 0 1.25rem 1.25rem 1.25rem;">
                         <label style="display: block; font-size: 0.85rem; font-weight: 600; color: #1a1a2e; margin-bottom: 0.4rem;">Description</label>
                         <textarea name="description" rows="4" style="width: 100%; padding: 0.7rem 1rem; background: #faf8f5; border: 1px solid #e2e0db; border-radius: 0.5rem; color: #1a1a2e; transition: all 0.2s; outline: none; font-size: 0.875rem; min-height: 100px; resize: vertical; font-family: inherit;" placeholder="Book description">{{ old('description', $book->description) }}</textarea>
@@ -124,9 +123,7 @@
                     </div>
                 </div>
 
-                <!-- ========================================== -->
-                <!-- COVER IMAGE                               -->
-                <!-- ========================================== -->
+                <!-- COVER IMAGE -->
                 <div style="background: white; border: 1px solid rgba(124, 58, 237, 0.12); border-radius: 0.75rem; overflow: hidden;">
                     <div style="padding: 0.6rem 1.25rem; background: rgba(124, 58, 237, 0.04); border-bottom: 1px solid rgba(124, 58, 237, 0.08);">
                         <span style="color: #1a1a2e; font-weight: 600; font-size: 0.9rem; display: flex; align-items: center; gap: 0.4rem;">
@@ -152,9 +149,7 @@
                     </div>
                 </div>
 
-                <!-- ========================================== -->
-                <!-- SHELF LOCATION                            -->
-                <!-- ========================================== -->
+                <!-- SHELF LOCATION -->
                 <div style="background: white; border: 1px solid rgba(37, 99, 235, 0.12); border-radius: 0.75rem; overflow: hidden;">
                     <div style="padding: 0.6rem 1.25rem; background: rgba(37, 99, 235, 0.04); border-bottom: 1px solid rgba(37, 99, 235, 0.08);">
                         <span style="color: #1a1a2e; font-weight: 600; font-size: 0.9rem; display: flex; align-items: center; gap: 0.4rem;">
@@ -202,9 +197,52 @@
                     </div>
                 </div>
 
-                <!-- ========================================== -->
-                <!-- PRICING                                   -->
-                <!-- ========================================== -->
+                <!-- LIBRARY CATALOG INFO (PREMIUM PANEL) -->
+                @if(!$isBookstore)
+                <div style="background: white; border: 1px solid rgba(219, 87, 10, 0.15); border-radius: 0.75rem; overflow: hidden; position: relative;">
+                    <div style="padding: 0.6rem 1.25rem; background: linear-gradient(90deg, rgba(219, 87, 10, 0.08), rgba(219, 87, 10, 0.03)); border-bottom: 1px solid rgba(219, 87, 10, 0.1); display: flex; align-items: center; justify-content: space-between;">
+                        <span style="color: #1a1a2e; font-weight: 600; font-size: 0.9rem; display: flex; align-items: center; gap: 0.4rem;">
+                            <i class="ti ti-book" style="color: #db570a;"></i> Library Catalog Info
+                        </span>
+                        <i class="ti ti-books" style="color: rgba(219, 87, 10, 0.15); font-size: 1.5rem; position: absolute; right: 1rem; top: 50%; transform: translateY(-50%);"></i>
+                    </div>
+                    <div style="padding: 1.25rem; display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem;">
+                       <div>
+    <label style="display: block; font-size: 0.85rem; font-weight: 600; color: #1a1a2e; margin-bottom: 0.4rem;">Book Number</label>
+    <input type="text" name="book_code" value="{{ old('book_code', $book->book_code) }}" 
+           style="width: 100%; padding: 0.7rem 1rem; background: #faf8f5; border: {{ $errors->has('book_code') ? '1.5px solid #dc2626' : '1px solid #e2e0db' }}; border-radius: 0.5rem; color: #1a1a2e; transition: all 0.2s; outline: none; font-size: 0.875rem;" 
+           placeholder="Auto-generated (e.g., LIB-7-0001)">
+    <p style="font-size: 0.7rem; color: #6b7280; margin-top: 0.25rem;">
+        Leave blank to keep the current number. Type a number like <code style="background: #f3f4f6; padding: 0.1rem 0.3rem; border-radius: 0.2rem;">3</code> to auto-format it. Or paste a custom code.
+    </p>
+    @error('book_code') 
+        <p style="color: #dc2626; font-size: 0.75rem; margin-top: 0.25rem; display: flex; align-items: center; gap: 0.3rem;">
+            <i class="ti ti-alert-circle"></i> {{ $message }}
+        </p> 
+    @enderror
+</div><div>
+    <label style="display: block; font-size: 0.85rem; font-weight: 600; color: #1a1a2e; margin-bottom: 0.4rem;">Copies</label>
+    <input type="number" value="{{ $book->quantity ?? 1 }}" disabled style="width: 100%; padding: 0.7rem 1rem; background: #f0ebe3; border: 1px solid #e2e0db; border-radius: 0.5rem; color: #6b7280; font-size: 0.875rem;">
+    <p style="font-size: 0.7rem; color: #6b7280; margin-top: 0.25rem;">
+        Each book entry is a single physical copy. To add more copies, use the "Add New Book" form again.
+    </p>
+</div>
+                        <div>
+                            <label style="display: block; font-size: 0.85rem; font-weight: 600; color: #1a1a2e; margin-bottom: 0.4rem;">Total Pages</label>
+                            <input type="number" name="total_pages" value="{{ old('total_pages', $book->total_pages) }}" style="width: 100%; padding: 0.7rem 1rem; background: #faf8f5; border: 1px solid #e2e0db; border-radius: 0.5rem; color: #1a1a2e; transition: all 0.2s; outline: none; font-size: 0.875rem;" placeholder="Enter total pages">
+                            @error('total_pages') <p style="color: #dc2626; font-size: 0.75rem; margin-top: 0.25rem;">{{ $message }}</p> @enderror
+                        </div>
+                        <div>
+                            <label style="display: block; font-size: 0.85rem; font-weight: 600; color: #1a1a2e; margin-bottom: 0.4rem;">Published Date</label>
+                            <input type="date" name="published_date" value="{{ old('published_date', $book->published_date ? \Carbon\Carbon::parse($book->published_date)->format('Y-m-d') : '') }}" style="width: 100%; padding: 0.7rem 1rem; background: #faf8f5; border: 1px solid #e2e0db; border-radius: 0.5rem; color: #1a1a2e; transition: all 0.2s; outline: none; font-size: 0.875rem;">
+                            @error('published_date') <p style="color: #dc2626; font-size: 0.75rem; margin-top: 0.25rem;">{{ $message }}</p> @enderror
+                        </div>
+                    </div>
+                </div>
+                @endif
+
+                <!-- PRICING (Bookstore only) -->
+                @if($isBookstore)
                 <div style="background: white; border: 1px solid rgba(219, 87, 10, 0.12); border-radius: 0.75rem; overflow: hidden;">
                     <div style="padding: 0.6rem 1.25rem; background: rgba(219, 87, 10, 0.04); border-bottom: 1px solid rgba(219, 87, 10, 0.08);">
                         <span style="color: #1a1a2e; font-weight: 600; font-size: 0.9rem; display: flex; align-items: center; gap: 0.4rem;">
@@ -237,9 +275,7 @@
                     </div>
                 </div>
 
-                <!-- ========================================== -->
-                <!-- BOOKSTORE SETTINGS                        -->
-                <!-- ========================================== -->
+                <!-- BOOKSTORE SETTINGS (Bookstore only) -->
                 <div style="background: white; border: 1px solid rgba(91, 33, 182, 0.12); border-radius: 0.75rem; overflow: hidden;">
                     <div style="padding: 0.6rem 1.25rem; background: rgba(91, 33, 182, 0.04); border-bottom: 1px solid rgba(91, 33, 182, 0.08);">
                         <span style="color: #1a1a2e; font-weight: 600; font-size: 0.9rem; display: flex; align-items: center; gap: 0.4rem;">
@@ -248,7 +284,6 @@
                     </div>
                     
                     <div style="padding: 1.25rem;">
-                        <!-- Checkbox -->
                         <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1.25rem; padding: 0.75rem 1rem; background: rgba(91, 33, 182, 0.03); border-radius: 0.5rem; border: 1px solid rgba(91, 33, 182, 0.06);">
                             <input type="hidden" name="is_bookstore_item" value="0">
                             <input type="checkbox" name="is_bookstore_item" value="1"
@@ -305,10 +340,9 @@
                         </div>
                     </div>
                 </div>
+                @endif
 
-                <!-- ========================================== -->
-                <!-- FILES                                      -->
-                <!-- ========================================== -->
+                <!-- FILES -->
                 <div style="background: white; border: 1px solid rgba(124, 58, 237, 0.12); border-radius: 0.75rem; overflow: hidden;">
                     <div style="padding: 0.6rem 1.25rem; background: rgba(124, 58, 237, 0.04); border-bottom: 1px solid rgba(124, 58, 237, 0.08);">
                         <span style="color: #1a1a2e; font-weight: 600; font-size: 0.9rem; display: flex; align-items: center; gap: 0.4rem;">
@@ -326,16 +360,6 @@
                                    style="width: 100%; padding: 0.7rem; background: #faf8f5; border: 1px dashed #d6d2cb; border-radius: 0.5rem; color: #1a1a2e; transition: all 0.2s; cursor: pointer;">
                             <p style="font-size: 0.75rem; color: #6b7280; margin-top: 0.25rem;">Max 10MB. Leave empty to keep current</p>
                             @error('file')
-                                <p style="color: #dc2626; font-size: 0.75rem; margin-top: 0.25rem;">{{ $message }}</p>
-                            @enderror
-                        </div>
-                        
-                        <div>
-                            <label style="display: block; font-size: 0.85rem; font-weight: 600; color: #1a1a2e; margin-bottom: 0.4rem;">Total Pages</label>
-                            <input type="number" name="total_pages" 
-                                   value="{{ old('total_pages', $book->total_pages) }}"
-                                   style="width: 100%; padding: 0.7rem 1rem; background: #faf8f5; border: 1px solid #e2e0db; border-radius: 0.5rem; color: #1a1a2e; transition: all 0.2s; outline: none; font-size: 0.875rem;" placeholder="100">
-                            @error('total_pages')
                                 <p style="color: #dc2626; font-size: 0.75rem; margin-top: 0.25rem;">{{ $message }}</p>
                             @enderror
                         </div>

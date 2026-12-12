@@ -44,12 +44,13 @@
                 <div class="p-6 md:p-8 space-y-6">
                     
                     <!-- Section 1: Basic Information -->
+                                        <!-- Section 1: Basic Information -->
                     <div class="bg-white/50 rounded-xl p-6 space-y-5 border border-slate-100/60">
                         <h3 class="text-sm font-semibold text-slate-700 uppercase tracking-wider flex items-center gap-2">
                             <span class="w-1 h-5 bg-gradient-to-b from-orange-500 to-amber-500 rounded-full"></span>
                             Basic Information
                         </h3>
-                        
+
                         <div class="grid md:grid-cols-2 gap-5">
                             <div class="md:col-span-2">
                                 <label class="block text-sm font-medium text-slate-700 mb-1.5">
@@ -59,6 +60,30 @@
                                        class="w-full px-4 py-2.5 bg-white/80 border border-slate-200/60 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 transition text-slate-800 placeholder-slate-400"
                                        placeholder="Enter institution name">
                                 @error('name')
+                                    <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
+                                @enderror
+                            </div>
+
+                            {{-- INSTITUTION CODE --}}
+                            <div class="md:col-span-2">
+                                <label class="block text-sm font-medium text-slate-700 mb-1.5">
+                                    Institution Code <span class="text-red-500">*</span>
+                                </label>
+                                <input type="text" name="institution_code" value="{{ old('institution_code') }}" required
+                                       maxlength="10" pattern="[A-Za-z0-9]{3,10}"
+                                       style="text-transform: uppercase;"
+                                       class="w-full px-4 py-2.5 bg-white/80 border border-slate-200/60 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 transition text-slate-800 placeholder-slate-400 font-mono tracking-wider"
+                                       placeholder="e.g. SJUT or S0979">
+                                <div class="mt-2 bg-amber-50 border border-amber-200 rounded-lg p-3">
+                                    <p class="text-xs text-amber-800 leading-relaxed">
+                                        <i class="ti ti-info-circle text-amber-600"></i>
+                                        <strong>This code becomes your permanent login identifier.</strong>
+                                        Students and staff will log in using <code class="bg-amber-100 px-1 rounded font-mono">CODE/firstname/lastname</code>.
+                                        It can be 3–10 letters/numbers, must be unique across all institutions,
+                                        and <strong>cannot be changed</strong> once the first student logs in.
+                                    </p>
+                                </div>
+                                @error('institution_code')
                                     <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
                                 @enderror
                             </div>
@@ -75,9 +100,6 @@
                                     <option value="university" {{ old('type') == 'university' ? 'selected' : '' }}>🏛️ University</option>
                                     <option value="library" {{ old('type') == 'library' ? 'selected' : '' }}>📚 Library</option>
                                     <option value="bookstore" {{ old('type') == 'bookstore' ? 'selected' : '' }}>📖 Bookstore</option>
-                                    <option value="publisher" {{ old('type') == 'publisher' ? 'selected' : '' }}>📰 Publisher</option>
-                                    <option value="research_center" {{ old('type') == 'research_center' ? 'selected' : '' }}>🔬 Research Center</option>
-                                    <option value="other" {{ old('type') == 'other' ? 'selected' : '' }}>🏢 Other</option>
                                 </select>
                                 @error('type')
                                     <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
@@ -95,9 +117,39 @@
                                     <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
                                 @enderror
                             </div>
+
+                            {{-- CAPACITY LIMITS --}}
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700 mb-1.5">
+                                    Expected Max Users <span class="text-slate-400 text-xs font-normal">(Optional)</span>
+                                </label>
+                                <input type="number" name="max_users" value="{{ old('max_users') }}" min="1"
+                                       class="w-full px-4 py-2.5 bg-white/80 border border-slate-200/60 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 transition text-slate-800 placeholder-slate-400"
+                                       placeholder="e.g. 500">
+                                <p class="text-xs text-slate-400 mt-1">
+                                    Approximate number of students + staff. Leave blank for no limit.
+                                </p>
+                                @error('max_users')
+                                    <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
+                                @enderror
+                            </div>
+
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700 mb-1.5">
+                                    Expected Max Books <span class="text-slate-400 text-xs font-normal">(Optional)</span>
+                                </label>
+                                <input type="number" name="max_books" value="{{ old('max_books') }}" min="1"
+                                       class="w-full px-4 py-2.5 bg-white/80 border border-slate-200/60 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 transition text-slate-800 placeholder-slate-400"
+                                       placeholder="e.g. 5000">
+                                <p class="text-xs text-slate-400 mt-1">
+                                    Approximate size of your library collection.
+                                </p>
+                                @error('max_books')
+                                    <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
+                                @enderror
+                            </div>
                         </div>
                     </div>
-
                     <!-- Section 2: Contact & Location -->
                     <div class="bg-white/50 rounded-xl p-6 space-y-5 border border-slate-100/60">
                         <h3 class="text-sm font-semibold text-slate-700 uppercase tracking-wider flex items-center gap-2">

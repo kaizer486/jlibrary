@@ -149,6 +149,28 @@
                     </div>
                 @endif
 
+                {{-- PASSWORD RESET --}}
+                <div style="padding: 1rem; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 0.75rem;">
+                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;">
+                        <div>
+                            <p style="font-weight: 600; color: #1e40af; font-size: 0.85rem; margin: 0; display: flex; align-items: center; gap: 0.4rem;">
+                                <i class="ti ti-key"></i> Reset Password
+                            </p>
+                            <p style="color: #6b7280; font-size: 0.75rem; margin: 0.25rem 0 0 0;">
+                                Generates a new temporary password. The member must change it on next login.
+                            </p>
+                        </div>
+                        <button type="button" onclick="resetMemberPassword()"
+                                style="display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.6rem 1.25rem; background: white; color: #2563eb; border: 1px solid #bfdbfe; border-radius: 0.5rem; font-weight: 600; font-size: 0.8rem; cursor: pointer;">
+                            <i class="ti ti-refresh"></i> Reset Password
+                        </button>
+                    </div>
+
+                    <form id="resetPasswordForm" method="POST" action="{{ route('institution.members.reset-password', $member) }}" style="display: none;">
+                        @csrf
+                    </form>
+                </div>
+
                 <div style="display: flex; gap: 1rem; padding-top: 0.5rem; border-top: 1px solid #e2e0db;">
                     <button type="submit" style="flex: 1; padding: 0.8rem 2rem; background: #db570a; color: white; border: none; border-radius: 0.5rem; font-weight: 600; font-size: 0.95rem; cursor: pointer;">
                         <i class="ti ti-device-floppy"></i> Save Changes
@@ -202,6 +224,13 @@
     if (editRole) {
         editRole.addEventListener('change', toggleEditVisibility);
         toggleEditVisibility();
+    }
+
+    function resetMemberPassword() {
+        if (!confirm('Reset password for {{ addslashes($member->full_name) }}?\n\nThis will generate a new temporary password. The member must change it on their next login.')) {
+            return;
+        }
+        document.getElementById('resetPasswordForm').submit();
     }
 </script>
 

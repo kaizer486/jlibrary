@@ -132,7 +132,7 @@
     flex-shrink: 0;
 }
 
-/* --- Buttons --- */
+/* --- Primary Button --- */
 .btn-primary-glass,
 .btn-amber-glass {
     display: inline-flex;
@@ -158,6 +158,7 @@
     box-shadow: 0 7px 18px rgba(169, 67, 25, 0.25);
 }
 
+/* --- Secondary Button --- */
 .btn-secondary-glass {
     display: inline-flex;
     align-items: center;
@@ -180,6 +181,7 @@
     transform: translateY(-1px);
 }
 
+/* --- Share Button --- */
 .btn-share {
     display: inline-flex;
     align-items: center;
@@ -202,6 +204,7 @@
     transform: translateY(-1px);
 }
 
+/* --- Signup Button --- */
 .btn-signup {
     display: inline-flex;
     align-items: center;
@@ -224,6 +227,106 @@
     transform: translateY(-1px);
 }
 
+/* --- Borrow Button --- */
+.btn-borrow {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 13px 22px;
+    border-radius: 10px;
+    background: #2E6B5C;
+    color: #fff;
+    border: 1px solid #2E6B5C;
+    font-weight: 700;
+    font-size: 0.9rem;
+    transition: all 0.2s ease;
+    white-space: nowrap;
+    box-shadow: 0 4px 12px rgba(46, 107, 92, 0.2);
+}
+.btn-borrow:hover {
+    background: #1E5245;
+    border-color: #1E5245;
+    color: #fff;
+    transform: translateY(-2px);
+    box-shadow: 0 7px 18px rgba(30, 82, 69, 0.3);
+}
+
+/* ==========================================
+   PREMIUM ACTION PILLS — DEEP BORDERS
+========================================== */
+.action-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 9px 16px;
+    border-radius: 10px;
+    background: #FFFDFA;
+    border: 1.5px solid #C9B09A;
+    color: #655348;
+    font-size: 0.82rem;
+    font-weight: 600;
+    transition: all 0.2s ease;
+    cursor: pointer;
+    white-space: nowrap;
+    box-shadow: 0 1px 2px rgba(122, 97, 81, 0.06);
+}
+.action-pill i {
+    font-size: 1rem;
+    color: #A94319;
+    transition: color 0.2s ease;
+}
+.action-pill:hover {
+    background: #F8F3EC;
+    border-color: #A94319;
+    color: #A94319;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(169, 67, 25, 0.14);
+}
+.action-pill:hover i {
+    color: #7A2E10;
+}
+
+.action-pill-borrow {
+    background: #F0F7F4;
+    border: 1.5px solid #7FB5A5;
+    color: #2E6B5C;
+}
+.action-pill-borrow i { color: #2E6B5C; }
+.action-pill-borrow:hover {
+    background: #E0EFE9;
+    border-color: #2E6B5C;
+    color: #1E5245;
+    box-shadow: 0 4px 12px rgba(46, 107, 92, 0.18);
+}
+
+.action-pill-success {
+    background: #E3F1E5;
+    border: 1.5px solid #8FC79A;
+    color: #287443;
+}
+.action-pill-success i { color: #287443; }
+.action-pill-success:hover {
+    background: #D2E8D5;
+    border-color: #287443;
+    color: #1F5A33;
+}
+
+.action-pill-pending {
+    background: #F8F3EC;
+    border: 1.5px solid #D9A47D;
+    color: #A94319;
+    cursor: default;
+}
+.action-pill-pending i { color: #A94319; }
+.action-pill-pending:hover {
+    transform: none;
+    box-shadow: 0 1px 2px rgba(122, 97, 81, 0.06);
+    background: #F8F3EC;
+    border-color: #D9A47D;
+    color: #A94319;
+}
+
 /* --- Metadata tile --- */
 .book-detail-item {
     display: flex;
@@ -243,13 +346,6 @@
     border: 1px solid #EADCCB;
     border-radius: 16px;
     box-shadow: 0 5px 16px rgba(67, 44, 28, 0.05);
-}
-
-.borrow-card {
-    background: #FFFDFA;
-    border: 1px solid #D9E8E4;
-    border-radius: 16px;
-    box-shadow: 0 5px 16px rgba(46, 107, 92, 0.06);
 }
 
 .review-card {
@@ -279,12 +375,109 @@
     to   { opacity: 1; transform: scale(1); }
 }
 
-/* --- Responsive --- */
+/* ==========================================
+   MOBILE OPTIMIZATION — COMPACT & READABLE
+========================================== */
 @media (max-width: 767px) {
-    .book-showcase { padding: 32px 0 24px; }
-    .book-cover { max-width: 320px; height: 400px; }
-    .institution-banner-inner { padding: 18px 16px; flex-wrap: wrap; }
-    .institution-name { font-size: 1.05rem; }
+
+    /* Tighter page gutters */
+    .book-showcase { padding: 18px 0 14px !important; }
+    .book-detail-bg .max-w-6xl { padding-left: 12px !important; padding-right: 12px !important; }
+
+    /* Smaller cover — keeps it readable but saves vertical space */
+    .book-cover {
+        max-width: 220px !important;
+        height: 300px !important;
+        margin-bottom: 8px !important;
+    }
+
+    /* Title + author tighter */
+    .book-title {
+        font-size: 1.5rem !important;
+        line-height: 1.2 !important;
+        margin-bottom: 6px !important;
+    }
+    .book-author { font-size: 0.9rem !important; margin-bottom: 10px !important; }
+
+    /* Rating row tighter */
+    .book-showcase-grid + * .flex.items-center.gap-2 { margin-bottom: 12px !important; }
+
+    /* Meta pills tighter */
+    .book-showcase .flex-wrap.gap-2 { margin-bottom: 12px !important; gap: 6px !important; }
+    .book-showcase .flex-wrap.gap-2 > span {
+        font-size: 0.68rem !important;
+        padding: 4px 10px !important;
+    }
+
+    /* PRIMARY CTA — full width, big tap target */
+    .btn-primary-glass {
+        width: 100% !important;
+        padding: 14px 20px !important;
+        font-size: 0.95rem !important;
+        justify-content: center !important;
+    }
+
+    /* Secondary pills — full row, names visible */
+    .action-pill {
+        flex: 1 1 auto !important;
+        min-width: 0 !important;
+        padding: 10px 14px !important;
+        font-size: 0.82rem !important;
+        justify-content: center !important;
+        gap: 6px !important;
+    }
+    .action-pill span {
+        display: inline !important; /* force labels to show on mobile */
+        font-size: 0.8rem !important;
+    }
+    .action-pill i { font-size: 0.95rem !important; }
+
+    /* Stack the two-CTA area cleanly */
+    .book-showcase .flex.flex-col.gap-4 > .flex.flex-wrap.gap-3,
+    .book-showcase .flex.flex-col.gap-4 > .flex.flex-wrap.items-center.gap-2 {
+        width: 100% !important;
+    }
+
+    /* Sidebar cards — compact */
+    .glass-card { padding: 14px !important; border-radius: 12px !important; }
+    .glass-card .section-icon { width: 34px !important; height: 34px !important; }
+    .glass-card h2 { font-size: 0.95rem !important; }
+    .glass-card p { font-size: 0.82rem !important; line-height: 1.6 !important; }
+
+    /* Book info tiles — 2 columns grid stays, but tighter */
+    .book-detail-item { padding: 10px !important; gap: 8px !important; }
+    .book-detail-item .w-9 { width: 30px !important; height: 30px !important; }
+    .book-detail-item .w-9 i { font-size: 0.75rem !important; }
+    .book-detail-item .text-xs { font-size: 0.68rem !important; }
+    .book-detail-item .text-sm { font-size: 0.78rem !important; }
+
+    /* Reviews card padding */
+    .review-card { padding: 12px !important; }
+    .review-card .w-10 { width: 32px !important; height: 32px !important; }
+
+    /* Sidebar stacks below with breathing room */
+    aside.space-y-4 { margin-top: 14px !important; }
+    aside.space-y-4 > div { padding: 12px 14px !important; }
+
+    /* Quick stats rows tighter */
+    aside .space-y-2\\.5 > div { font-size: 0.8rem !important; }
+
+    /* Published-by card button */
+    aside a.mt-3.inline-flex { font-size: 0.72rem !important; padding: 6px 10px !important; }
+
+    /* Guest nudge text */
+    .text-xs.text-\[\#8B7561\] { font-size: 0.7rem !important; }
+
+    /* Description panel line-height */
+    .glass-card .leading-8 { line-height: 1.7 !important; }
+
+    /* Institution banner tighter */
+    .institution-banner-inner { padding: 14px 12px !important; flex-wrap: wrap; gap: 10px; }
+    .institution-name { font-size: 1rem !important; }
+    .institution-subtitle { font-size: 0.75rem !important; }
+
+    /* Sidebar sticky → static on mobile */
+    aside.lg\:sticky { position: static !important; }
 }
 </style>
 
@@ -384,37 +577,114 @@
                         <span class="text-[#8B7561] text-sm">({{ $book->ratingCount() }} ratings)</span>
                     </div>
 
-                    <div class="flex flex-wrap gap-3 justify-center md:justify-start">
-                        @auth
-                            @if($hasAccess ?? false)
-                                <a href="{{ route('institution.public.read', [$institution->id, $book->id]) }}" class="btn-primary-glass">
-                                    <i class="ti ti-book-open"></i> Read Now
-                                </a>
-                                <a href="{{ route('institution.public.download', [$institution->id, $book->id]) }}" class="btn-secondary-glass">
-                                    <i class="ti ti-download"></i> Download PDF
-                                </a>
-                            @elseif($book->is_paid)
-                                <button onclick="showPurchaseModal({{ $book->id }}, {{ (float) $book->price }}, @js($book->title))" class="btn-primary-glass">
-                                    <i class="ti ti-shopping-cart"></i> Purchase — TSh {{ number_format($book->price) }}
-                                </button>
+                    {{-- ============ PREMIUM ACTION AREA ============ --}}
+                    <div class="flex flex-col gap-4 justify-center md:justify-start mt-2">
+
+                        {{-- Primary CTA --}}
+                        <div class="flex flex-wrap gap-3 justify-center md:justify-start">
+                            @auth
+                                @if($hasAccess ?? false)
+
+                                    @php
+                                        $readingProgress = $progress->progress_percent ?? 0;
+                                        $resumePage = $progress->current_page ?? 1;
+                                        $hasStarted = $readingProgress > 0 && $readingProgress < 100;
+                                        $isFinished = $readingProgress >= 100;
+                                    @endphp
+
+                                    @if($hasStarted)
+                                        <a href="{{ route('institution.public.read', [$institution->id, $book->id]) }}?page={{ $resumePage }}"
+                                           class="btn-primary-glass group relative overflow-hidden"
+                                           style="padding: 14px 32px; font-size: 0.95rem;">
+                                            <i class="ti ti-player-play"></i>
+                                            <span>Continue Reading — {{ $readingProgress }}%</span>
+                                            <span class="absolute bottom-0 left-0 h-[3px] bg-white/40" style="width: {{ $readingProgress }}%"></span>
+                                        </a>
+                                    @elseif($isFinished)
+                                        <a href="{{ route('institution.public.read', [$institution->id, $book->id]) }}?page=1"
+                                           class="btn-primary-glass" style="padding: 14px 32px; font-size: 0.95rem;">
+                                            <i class="ti ti-refresh"></i> Read Again
+                                        </a>
+                                    @else
+                                        <a href="{{ route('institution.public.read', [$institution->id, $book->id]) }}"
+                                           class="btn-primary-glass" style="padding: 14px 32px; font-size: 0.95rem;">
+                                            <i class="ti ti-book-open"></i> Read Now
+                                        </a>
+                                    @endif
+
+                                @elseif($book->is_paid)
+                                    <button onclick="showPurchaseModal({{ $book->id }}, {{ (float) $book->price }}, @js($book->title))"
+                                            class="btn-primary-glass" style="padding: 14px 32px; font-size: 0.95rem;">
+                                        <i class="ti ti-shopping-cart"></i> Purchase — TSh {{ number_format($book->price) }}
+                                    </button>
+                                @else
+                                    <a href="{{ route('login') }}" class="btn-primary-glass" style="padding: 14px 32px; font-size: 0.95rem;">
+                                        <i class="ti ti-login"></i> Login to Read
+                                    </a>
+                                @endif
                             @else
-                                <a href="{{ route('login') }}" class="btn-primary-glass">
+                                <a href="{{ route('login') }}" class="btn-primary-glass" style="padding: 14px 32px; font-size: 0.95rem;">
                                     <i class="ti ti-login"></i> Login to Read
                                 </a>
-                            @endif
-                        @else
-                            <a href="{{ route('login') }}" class="btn-primary-glass">
-                                <i class="ti ti-login"></i> Login to Read
-                            </a>
-                            <a href="{{ route('register') }}" class="btn-signup">
-                                <i class="ti ti-user-plus"></i> Sign Up Free
-                            </a>
-                        @endauth
+                            @endauth
+                        </div>
 
-                        <button onclick="shareBook()" class="btn-share">
-                            <i class="ti ti-share"></i> Share
-                        </button>
+                        {{-- Secondary action pills --}}
+                        <div class="flex flex-wrap items-center gap-2 justify-center md:justify-start">
+
+                            {{-- Download --}}
+                            @auth
+                                @if($hasAccess ?? false)
+                                    <a href="{{ route('institution.public.download', [$institution->id, $book->id]) }}"
+                                       class="action-pill">
+                                        <i class="ti ti-download"></i> <span>Download</span>
+                                    </a>
+                                @endif
+                            @endauth
+
+                            {{-- Borrow --}}
+                            @auth
+                                @if($hasActiveBorrowing)
+                                    <a href="{{ route('my.borrowings') }}" class="action-pill action-pill-success">
+                                        <i class="ti ti-book-2"></i> <span>On Loan</span>
+                                    </a>
+                                @elseif($hasPendingRequest)
+                                    <span class="action-pill action-pill-pending">
+                                        <i class="ti ti-clock"></i> <span>Pending</span>
+                                    </span>
+                                @elseif($canBorrow)
+                                    <a href="{{ route('borrow.request.form', [$book->id, $institution->id]) }}" class="action-pill action-pill-borrow">
+                                        <i class="ti ti-book-plus"></i> <span>Borrow</span>
+                                    </a>
+                                @elseif($book->isBorrowed())
+                                    <span class="action-pill action-pill-pending">
+                                        <i class="ti ti-clock"></i> <span>On Loan</span>
+                                    </span>
+                                @endif
+                            @else
+                                @if($canBorrow || $book->isBorrowed())
+                                    <a href="{{ route('login') }}" class="action-pill action-pill-borrow">
+                                        <i class="ti ti-book-plus"></i> <span>Borrow</span>
+                                    </a>
+                                @endif
+                            @endauth
+
+                            {{-- Share --}}
+                            <button onclick="shareBook(@js($book->title), @js($book->author ?? 'Unknown'), @js($institution->name))"
+                                    class="action-pill">
+                                <i class="ti ti-share"></i> <span>Share</span>
+                            </button>
+                        </div>
+
+                        {{-- Guest signup nudge --}}
+                        @guest
+                            <p class="text-xs text-[#8B7561] mt-1">
+                                New here? <a href="{{ route('register') }}" class="font-semibold text-[#A94319] hover:underline">Create a free account →</a>
+                            </p>
+                        @endguest
                     </div>
+                    {{-- ============ END PREMIUM ACTION AREA ============ --}}
+
                 </div>
             </div>
         </div>
@@ -462,11 +732,9 @@
                             ['icon' => 'ti-user',        'label' => 'Author',    'value' => $book->author],
                             ['icon' => 'ti-category',    'label' => 'Category',  'value' => $book->category],
                             ['icon' => 'ti-file-text',   'label' => 'Pages',     'value' => $book->total_pages],
-                            ['icon' => 'ti-hash',        'label' => 'ISBN',      'value' => $book->isbn ?? null],
+                            ['icon' => 'ti-hash',        'label' => 'Book Number','value' => $book->book_code ?? null],
                             ['icon' => 'ti-layout-grid', 'label' => 'Shelf',     'value' => $book->shelf_number],
-                            ['icon' => 'ti-calendar',    'label' => 'Year',      'value' => $book->publication_year ?? null],
-                            ['icon' => 'ti-building',    'label' => 'Publisher', 'value' => $book->publisher ?? null],
-                            ['icon' => 'ti-language',    'label' => 'Language',  'value' => $book->language ?? null],
+                            ['icon' => 'ti-calendar',    'label' => 'Published', 'value' => $book->published_date ? \Carbon\Carbon::parse($book->published_date)->format('M Y') : null],
                         ], fn($d) => !is_null($d['value']) && $d['value'] !== '');
                     @endphp
 
@@ -608,10 +876,23 @@
                             <div class="bg-gradient-to-r from-[#D9571B] to-[#A94319] h-full rounded-full"
                                  style="width: {{ $progress->progress_percent }}%"></div>
                         </div>
+
                         @if($progress->status === 'completed')
                             <p class="mt-2 text-xs text-[#287443] flex items-center gap-1 font-medium">
                                 <i class="ti ti-certificate"></i> Completed
                             </p>
+                            <a href="{{ route('institution.public.read', [$institution->id, $book->id]) }}?page=1"
+                               class="mt-3 w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#F5E9DD] text-[#A94319] border border-[#E8DCCE] hover:bg-[#F3ECE2] font-semibold text-sm transition">
+                                <i class="ti ti-refresh"></i> Read Again
+                            </a>
+                        @else
+                            <p class="mt-2 text-xs text-[#806553] flex items-center gap-1">
+                                <i class="ti ti-bookmark"></i> Last read: page {{ $progress->current_page ?? 1 }}
+                            </p>
+                            <a href="{{ route('institution.public.read', [$institution->id, $book->id]) }}?page={{ $progress->current_page ?? 1 }}"
+                               class="mt-3 w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#D9571B] text-white border border-[#D9571B] hover:bg-[#A94319] font-semibold text-sm transition shadow-sm">
+                                <i class="ti ti-player-play"></i> Continue Reading
+                            </a>
                         @endif
                     </div>
                 @endif
@@ -626,76 +907,6 @@
                         </button>
                     </div>
                 @endif
-
-                {{-- ============================================================
-                     BORROW CARD
-                ============================================================ --}}
-                @auth
-                    @if($hasActiveBorrowing)
-                        {{-- User already has this book --}}
-                        <div class="borrow-card p-5" style="border-color: #B9DCC0;">
-                            <div class="flex items-center gap-2 mb-2">
-                                <div class="w-8 h-8 rounded-full bg-[#C7E5CC] flex items-center justify-center shrink-0">
-                                    <i class="ti ti-book-2 text-[#287443] text-sm"></i>
-                                </div>
-                                <p class="text-xs uppercase tracking-wider text-[#287443] font-bold">Currently Borrowed</p>
-                            </div>
-                            <p class="text-sm text-[#655348] mb-3">You have this book on loan.</p>
-                            <a href="{{ route('my.borrowings') }}"
-                               class="inline-flex items-center justify-center gap-2 w-full px-4 py-2.5 rounded-lg bg-[#E3F1E5] text-[#287443] border border-[#B9DCC0] hover:bg-[#D2E8D5] font-semibold text-sm transition">
-                                <i class="ti ti-list"></i> View My Borrowings
-                            </a>
-                        </div>
-
-                    @elseif($hasPendingRequest)
-                        {{-- User has a pending request --}}
-                        <div class="glass-card p-5" style="border-color: #E8DCCE;">
-                            <div class="flex items-center gap-2 mb-2">
-                                <div class="w-8 h-8 rounded-full bg-[#F5E9DD] flex items-center justify-center shrink-0">
-                                    <i class="ti ti-clock text-[#A94319] text-sm"></i>
-                                </div>
-                                <p class="text-xs uppercase tracking-wider text-[#A94319] font-bold">Request Pending</p>
-                            </div>
-                            <p class="text-sm text-[#655348]">Your borrow request is waiting for librarian approval.</p>
-                        </div>
-
-                    @elseif($canBorrow)
-                        {{-- Book is available to borrow --}}
-                        <div class="borrow-card p-5">
-                            <p class="text-xs uppercase tracking-wider text-[#2E6B5C] font-bold mb-2">Borrow this book</p>
-                            <p class="text-sm text-[#49362A] font-semibold mb-1">Available now</p>
-                            <p class="text-xs text-[#806553] mb-4">
-                                Request to borrow for a limited period. Librarian approval required.
-                            </p>
-                            <a href="{{ route('borrow.request.form', [$book->id, $institution->id]) }}"
-                               class="inline-flex items-center justify-center gap-2 w-full px-4 py-2.5 rounded-lg bg-[#2E6B5C] text-white border border-[#2E6B5C] hover:bg-[#1E5245] hover:-translate-y-0.5 font-semibold text-sm transition shadow-md shadow-[#2E6B5C]/20">
-                                <i class="ti ti-book-plus"></i> Request to Borrow
-                            </a>
-                        </div>
-
-                    @elseif($book->isBorrowed())
-                        {{-- Someone else has it --}}
-                        <div class="glass-card p-5">
-                            <p class="text-xs uppercase tracking-wider text-[#927D6D] font-bold mb-2">Currently on loan</p>
-                            <p class="text-sm text-[#655348]">This book is currently borrowed by another reader.</p>
-                            <p class="text-xs text-[#927D6D] mt-2">Check back later or purchase the softcopy for instant access.</p>
-                        </div>
-                    @endif
-                @else
-                    {{-- Guest --}}
-                    @if($canBorrow || $book->isBorrowed())
-                        <div class="borrow-card p-5">
-                            <p class="text-xs uppercase tracking-wider text-[#2E6B5C] font-bold mb-2">Borrow this book</p>
-                            <p class="text-sm text-[#655348] mb-3">
-                                Log in to request this book from the library.
-                            </p>
-                            <a href="{{ route('login') }}"
-                               class="inline-flex items-center justify-center gap-2 w-full px-4 py-2.5 rounded-lg bg-[#F5E9DD] text-[#A94319] border border-[#E8DCCE] hover:bg-[#F3ECE2] font-semibold text-sm transition">
-                                <i class="ti ti-login"></i> Login to Borrow
-                            </a>
-                        </div>
-                    @endif
-                @endauth
 
                 <div class="glass-card p-5">
                     <p class="text-xs uppercase tracking-wider text-[#B94E22] font-bold mb-2">Published by</p>
@@ -835,17 +1046,26 @@ function toggleHelpful(reviewId, button) {
 }
 
 /* ==========================================
-   SHARE
+   SHARE (Rich Payload)
 ========================================== */
-function shareBook() {
+function shareBook(title, author, institutionName) {
+    const url = window.location.href;
+    const shareText = `Check out "${title}" by ${author} on ${institutionName}'s digital library.`;
+    
     if (navigator.share) {
         navigator.share({
-            title: @js($book->title),
-            text: 'Check out this book: ' + @js($book->title) + ' by ' + @js($book->author ?? 'Unknown'),
-            url: window.location.href
+            title: `${title} - ${institutionName}`,
+            text: shareText,
+            url: url
         }).catch(() => {});
     } else {
-        navigator.clipboard.writeText(window.location.href).then(() => alert('Link copied!'));
+        // Fallback: Copy full formatted text to clipboard
+        const fullShareText = `${shareText}\n\nRead it here: ${url}`;
+        navigator.clipboard.writeText(fullShareText).then(() => {
+            alert('Link and book details copied to clipboard!');
+        }).catch(() => {
+            prompt('Copy this link:', url);
+        });
     }
 }
 

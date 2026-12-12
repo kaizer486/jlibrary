@@ -1605,22 +1605,22 @@
     {{-- ────────────────────────────────────── --}}
     @if($isSuperAdmin)
         <a href="{{ route('super-admin.dashboard') }}" class="dropdown-item" style="border-left: 3px solid #dc2626; background: rgba(220,38,38,0.06);">
-            <i class="ti ti-crown" style="color: #dc2626;"></i> Back to Super Admin Panel
+            <i class="ti ti-crown" style="color: #dc2626;"></i> Super Admin Panel
             <span class="ml-auto text-[10px] bg-red-500/20 text-red-300 px-2 py-0.5 rounded-full">Super</span>
         </a>
     @elseif($isMediaTeam)
         <a href="{{ route('super-admin.media.dashboard') }}" class="dropdown-item" style="border-left: 3px solid #7c3aed; background: rgba(124,58,237,0.06);">
-            <i class="ti ti-palette" style="color: #7c3aed;"></i> Back to Media Panel
+            <i class="ti ti-palette" style="color: #7c3aed;"></i>  Media Panel
             <span class="ml-auto text-[10px] bg-purple-500/20 text-purple-300 px-2 py-0.5 rounded-full">Media</span>
         </a>
     @elseif($isAdmin)
         <a href="{{ route('admin.dashboard') }}" class="dropdown-item" style="border-left: 3px solid #7c3aed; background: rgba(124,58,237,0.06);">
-            <i class="ti ti-shield" style="color: #7c3aed;"></i> Back to Admin Panel
+            <i class="ti ti-shield" style="color: #7c3aed;"></i> Admin Panel
             <span class="ml-auto text-[10px] bg-purple-500/20 text-purple-300 px-2 py-0.5 rounded-full">Admin</span>
         </a>
     @elseif($isAuthorOrSeller)
         <a href="{{ route('author.dashboard') }}" class="dropdown-item" style="border-left: 3px solid #7c3aed; background: rgba(124,58,237,0.06);">
-            <i class="ti ti-edit" style="color: #7c3aed;"></i> Back to Author Studio
+            <i class="ti ti-edit" style="color: #7c3aed;"></i>  Author Studio
             <span class="ml-auto text-[10px] bg-purple-500/20 text-purple-300 px-2 py-0.5 rounded-full">Studio</span>
         </a>
 
@@ -1631,17 +1631,17 @@
     {{-- ────────────────────────────────────── --}}
     @elseif($isInstitutionAdmin)
         <a href="{{ route('institution.dashboard') }}" class="dropdown-item" style="border-left: 3px solid #2563eb; background: rgba(37,99,235,0.06);">
-            <i class="ti ti-building" style="color: #2563eb;"></i> Back to Institution Panel
+            <i class="ti ti-building" style="color: #2563eb;"></i>Institution Panel
             <span class="ml-auto text-[10px] bg-blue-500/20 text-blue-300 px-2 py-0.5 rounded-full">Admin</span>
         </a>
     @elseif($isLibrarian)
         <a href="{{ route('librarian.dashboard') }}" class="dropdown-item" style="border-left: 3px solid #d97706; background: rgba(217,119,6,0.06);">
-            <i class="ti ti-library" style="color: #d97706;"></i> Back to Librarian Panel
+            <i class="ti ti-library" style="color: #d97706;"></i> Librarian Panel
             <span class="ml-auto text-[10px] bg-amber-500/20 text-amber-300 px-2 py-0.5 rounded-full">Librarian</span>
         </a>
     @elseif($isInstructor)
         <a href="{{ route('instructor.dashboard') }}" class="dropdown-item" style="border-left: 3px solid #0891b2; background: rgba(8,145,178,0.06);">
-            <i class="ti ti-school" style="color: #0891b2;"></i> Back to Instructor Panel
+            <i class="ti ti-school" style="color: #0891b2;"></i> Instructor Panel
             <span class="ml-auto text-[10px] bg-cyan-500/20 text-cyan-300 px-2 py-0.5 rounded-full">Instructor</span>
         </a>
 

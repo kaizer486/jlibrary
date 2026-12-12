@@ -97,45 +97,14 @@
         <!-- ========================================== -->
         <!-- INSTITUTION SECTION - PERSISTENT STATE     -->
         <!-- ========================================== -->
-        <div x-data="{ 
-                open: localStorage.getItem('institutionOpen') === 'true',
-                toggle() {
-                    this.open = !this.open;
-                    localStorage.setItem('institutionOpen', this.open);
-                }
-            }" 
-            x-init="localStorage.setItem('institutionOpen', open)"
-            class="px-6 mt-4 mb-2">
-            
-            <button @click="toggle()" class="w-full flex items-center justify-between text-xs text-gray-300 uppercase tracking-wider hover:text-white transition group">
-                <span class="flex items-center gap-2 min-w-0">
-                    <i class="ti ti-building-community text-indigo-400 text-sm group-hover:text-indigo-300 transition flex-shrink-0"></i>
-                    <span class="font-medium truncate">Institution</span>
-                </span>
-                <i class="ti ti-chevron-down text-gray-400 text-xs transition-transform duration-200 group-hover:text-white flex-shrink-0" :class="{'rotate-180': open}"></i>
-            </button>
-            
-            <div x-show="open" x-collapse.duration.300ms class="mt-2 space-y-1">
-                <a href="{{ route('my.institution') }}" 
-                   class="nav-item {{ request()->routeIs('my.institution') ? 'active' : '' }} hover:bg-white/5">
-                    <i class="ti ti-building text-indigo-400 text-xl"></i>
-                    <span class="text-gray-300">My Institution</span>
-                </a>
-                
-                <a href="{{ route('discover.institutions') }}" 
-                   class="nav-item {{ request()->routeIs('discover.institutions') ? 'active' : '' }} hover:bg-white/5">
-                    <i class="ti ti-building-community text-cyan-400 text-xl"></i>
-                    <span class="text-gray-300">Discover</span>
-                </a>
-                
-                <a href="{{ route('institution.create-request') }}" 
-                   class="nav-item {{ request()->routeIs('institution.create-request') ? 'active' : '' }} hover:bg-white/5">
-                    <i class="ti ti-file-plus text-emerald-400 text-xl"></i>
-                    <span class="text-gray-300">Register Institution</span>
-                </a>
-            </div>
-        </div>
-
+        <!-- ========================================== -->
+<!-- REGISTER INSTITUTION                       -->
+<!-- ========================================== -->
+<a href="{{ route('institution.create-request') }}" 
+   class="nav-item {{ request()->routeIs('institution.create-request') ? 'active' : '' }}">
+    <i class="ti ti-file-plus text-emerald-400 text-xl"></i>
+    <span>Register Institution</span>
+</a>
         <!-- ========================================== -->
 <!-- ARTICLES & RESEARCH - COLLAPSIBLE          -->
 <!-- ========================================== -->

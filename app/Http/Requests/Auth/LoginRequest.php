@@ -68,40 +68,52 @@ class LoginRequest extends FormRequest
      * so Auth::attempt() works uniformly.
      */
     protected function institutionCredentials(): array
-    {
-        $identity = trim((string) $this->input('login_identity'));
+{
+    $identity = trim((string) $this->input('login_identity'));
 
-        // Expect CODE/first/last
-        $parts = explode('/', $identity);
-
-        if (count($parts) !== 3) {
-            throw ValidationException::withMessages([
-                'login_identity' => 'Format must be: CODE/firstname/lastname (e.g. SJUT/baraka/samwel)',
-            ]);
-        }
-
-        [$code, $firstName, $lastName] = array_map('trim', $parts);
-
-        if ($code === '' || $firstName === '' || $lastName === '') {
-            throw ValidationException::withMessages([
-                'login_identity' => 'All three parts are required: CODE/firstname/lastname',
-            ]);
-        }
-
-        $user = \App\Models\User::findByInstitutionLogin($code, $firstName, $lastName);
-
-        if (!$user) {
-            throw ValidationException::withMessages([
-                'login_identity' => 'No account found for that institution code and name.',
-            ]);
-        }
-
-        return [
-            'email' => $user->email,
-            'password' => $this->string('password')->toString(),
-        ];
+    // Split on first '/' to get the code
+    $firstSlashPos = strpos($identity, '/');
+    if ($firstSlashPos === false) {
+        throw ValidationException::withMessages([
+            'login_identity' => 'Format must be CODE/REGNUMBER or CODE/firstname/lastname',
+        ]);
     }
 
+    $code = substr($identity, 0, $firstSlashPos);
+    $remainder = substr($identity, $firstSlashPos + 1);
+
+    if ($code === '' || $remainder === '') {
+        throw ValidationException::withMessages([
+            'login_identity' => 'Both the institution code and the registration number (or name) are required.',
+        ]);
+    }
+
+    // Now split remainder: could be "2024/1547" (reg) or "baraka/samwel" (name)
+    $parts = explode('/', $remainder);
+
+    if (count($parts) === 1) {
+        // Only one part — try as reg number or single name
+        $user = \App\Models\User::findByInstitutionLogin($code, $parts[0], null);
+    } elseif (count($parts) === 2) {
+        // Two parts — try as reg number (e.g. 2024/1547) OR first/last name
+        $user = \App\Models\User::findByInstitutionLogin($code, $parts[0], $parts[1]);
+    } else {
+        throw ValidationException::withMessages([
+            'login_identity' => 'Format must be CODE/REGNUMBER or CODE/firstname/lastname',
+        ]);
+    }
+
+    if (!$user) {
+        throw ValidationException::withMessages([
+            'login_identity' => 'No account found for that institution code and identity.',
+        ]);
+    }
+
+    return [
+        'email' => $user->email,
+        'password' => $this->string('password')->toString(),
+    ];
+}
     public function ensureIsNotRateLimited(): void
     {
         if (!RateLimiter::tooManyAttempts($this->throttleKey(), 5)) {

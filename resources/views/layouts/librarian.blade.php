@@ -398,10 +398,21 @@
                             <span>Borrowings</span>
                         </a>
 
-                        <a href="{{ route('institution.notes.index') }}" class="nav-item {{ request()->routeIs('institution.notes*') ? 'active' : '' }}">
-    <i class="ti ti-file-text text-emerald-400 text-xl"></i>
-    <span>Notes</span>
 </a>
+
+@if($canManageAll && $institution?->usesProgrammeHierarchy())
+    <div class="nav-section-title">Academic Setup</div>
+
+    <a href="{{ route('institution.programmes.index') }}" class="nav-item {{ request()->routeIs('institution.programmes*') ? 'active' : '' }}">
+        <i class="ti ti-school text-purple-400 text-xl"></i>
+        <span>Programmes</span>
+    </a>
+
+    <a href="{{ route('institution.subjects.index') }}" class="nav-item {{ request()->routeIs('institution.subjects*') ? 'active' : '' }}">
+        <i class="ti ti-book text-emerald-400 text-xl"></i>
+        <span>Subjects</span>
+    </a>
+@endif
 
                         {{-- Join Requests: ADMIN ONLY --}}
                         @if($canManageAll)
@@ -465,9 +476,7 @@
                     </a>
                 @endif
 
-                <a href="{{ route('dashboard') }}" class="flex items-center gap-3 px-3 py-2 rounded-lg text-gray-300 hover:bg-gray-800 transition">
-                    <i class="ti ti-home"></i> <span class="hidden sm:inline">Back to Dashboard</span>
-                </a>
+                
 
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf

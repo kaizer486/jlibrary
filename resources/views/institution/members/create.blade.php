@@ -9,7 +9,24 @@
     $actor = auth()->user();
     $isOwner = $actor->isInstitutionOwnerOf($institution->id);
     $isGrantedAdmin = $actor->isGrantedInstitutionAdminOf($institution->id);
+    $usesRegNumbers = in_array($institution->type, ['university', 'college'], true);
 @endphp
+
+@if($errors->any())
+    <div style="max-width: 42rem; margin: 0 auto 1rem auto; background: #fef2f2; border: 2px solid #fca5a5; border-radius: 0.75rem; padding: 1rem 1.25rem;">
+        <div style="display: flex; align-items: flex-start; gap: 0.75rem;">
+            <i class="ti ti-alert-circle" style="color: #dc2626; font-size: 1.5rem; flex-shrink: 0;"></i>
+            <div>
+                <p style="font-weight: 700; color: #991b1b; margin: 0 0 0.35rem 0; font-size: 0.9rem;">Please fix the following:</p>
+                <ul style="margin: 0; padding-left: 1.25rem; color: #991b1b; font-size: 0.85rem;">
+                    @foreach($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        </div>
+    </div>
+@endif
 
 <div class="max-w-2xl mx-auto" style="background: #fff8f0; padding: 1.5rem; border-radius: 1.5rem;">
 
@@ -36,11 +53,11 @@
 
             <div style="display: flex; flex-direction: column; gap: 1.25rem;">
 
-                {{-- STEP 1: ROLE (first — determines what fields appear below) --}}
+                {{-- STEP 1: ROLE --}}
                 <div style="background: white; border: 2px solid rgba(6, 95, 70, 0.2); border-radius: 0.75rem; overflow: hidden;">
                     <div style="padding: 0.6rem 1.25rem; background: rgba(6, 95, 70, 0.06); border-bottom: 1px solid rgba(6, 95, 70, 0.1);">
                         <span style="color: #1a1a2e; font-weight: 700; font-size: 0.9rem; display: flex; align-items: center; gap: 0.4rem;">
-                            <i class="ti ti-shield" style="color: #065f46;"></i> Choose the Role
+                            <i class="ti ti-shield" style="color: #065f46;"></i> Step 1 — Choose the Role
                         </span>
                     </div>
 
@@ -78,7 +95,7 @@
                 <div style="background: white; border: 1px solid rgba(91, 33, 182, 0.12); border-radius: 0.75rem; overflow: hidden;">
                     <div style="padding: 0.6rem 1.25rem; background: rgba(91, 33, 182, 0.04); border-bottom: 1px solid rgba(91, 33, 182, 0.08);">
                         <span style="color: #1a1a2e; font-weight: 600; font-size: 0.9rem; display: flex; align-items: center; gap: 0.4rem;">
-                            <i class="ti ti-user" style="color: #5b21b6;"></i>Personal Information
+                            <i class="ti ti-user" style="color: #5b21b6;"></i> Step 2 — Personal Information
                         </span>
                     </div>
 
@@ -87,9 +104,6 @@
                             <label style="display: block; font-size: 0.85rem; font-weight: 600; color: #1a1a2e; margin-bottom: 0.4rem;">Full Name</label>
                             <input type="text" name="full_name" value="{{ old('full_name') }}" required
                                    style="width: 100%; padding: 0.7rem 1rem; background: #faf8f5; border: 1px solid #e2e0db; border-radius: 0.5rem; color: #1a1a2e; transition: all 0.2s; outline: none; font-size: 0.875rem;" placeholder="e.g. Baraka Samwel">
-                            <p style="color: #9ca3af; font-size: 0.7rem; margin-top: 0.35rem;">
-                                Login will be <code style="background: #f3f4f6; padding: 0.1rem 0.3rem; border-radius: 0.25rem;">{{ $institution->institution_code }}/firstname/lastname</code>
-                            </p>
                             @error('full_name')
                                 <p style="color: #dc2626; font-size: 0.75rem; margin-top: 0.25rem;">{{ $message }}</p>
                             @enderror
@@ -103,7 +117,7 @@
                                    style="width: 100%; padding: 0.7rem 1rem; background: #faf8f5; border: 1px solid #e2e0db; border-radius: 0.5rem; color: #1a1a2e; outline: none; font-size: 0.875rem;"
                                    placeholder="Leave blank if no email">
                             <p style="color: #9ca3af; font-size: 0.7rem; margin-top: 0.35rem;">
-                                If blank, a placeholder is generated. Student logs in with institution code instead.
+                                If blank, a placeholder is generated.
                             </p>
                             @error('email')
                                 <p style="color: #dc2626; font-size: 0.75rem; margin-top: 0.25rem;">{{ $message }}</p>
@@ -112,24 +126,68 @@
                     </div>
                 </div>
 
-                {{-- STEP 3a: CLASS/LEVEL (students only) --}}
-                <div id="create_class_level_wrap" style="display: none; background: white; border: 1px solid rgba(219, 87, 10, 0.15); border-radius: 0.75rem; overflow: hidden;">
+                {{-- STEP 3a: STUDENT DETAILS (Reg Number OR Class/Level) --}}
+                <div id="create_student_wrap" style="display: none; background: white; border: 1px solid rgba(219, 87, 10, 0.15); border-radius: 0.75rem; overflow: hidden;">
                     <div style="padding: 0.6rem 1.25rem; background: rgba(219, 87, 10, 0.04); border-bottom: 1px solid rgba(219, 87, 10, 0.08);">
                         <span style="color: #1a1a2e; font-weight: 600; font-size: 0.9rem; display: flex; align-items: center; gap: 0.4rem;">
                             <i class="ti ti-school" style="color: #db570a;"></i> Student Details
                         </span>
                     </div>
 
-                    <div style="padding: 1.25rem;">
-                        <label style="display: block; font-size: 0.85rem; font-weight: 600; color: #1a1a2e; margin-bottom: 0.4rem;">
-                            Class / Level <span style="color: #dc2626;">*</span>
-                        </label>
-                        <input type="text" name="class_level" id="create_class_level" value="{{ old('class_level') }}"
-                               style="width: 100%; padding: 0.7rem 1rem; background: #faf8f5; border: 1px solid #e2e0db; border-radius: 0.5rem; color: #1a1a2e; outline: none; font-size: 0.875rem;"
-                               placeholder="e.g. Form 1, Year 2, Grade 5">
-                        @error('class_level')
-                            <p style="color: #dc2626; font-size: 0.75rem; margin-top: 0.25rem;">{{ $message }}</p>
-                        @enderror
+                    <div style="padding: 1.25rem; display: flex; flex-direction: column; gap: 1rem;">
+
+                        {{-- Login type toggle --}}
+                        <div>
+                            <label style="display: block; font-size: 0.85rem; font-weight: 600; color: #1a1a2e; margin-bottom: 0.5rem;">Login Type</label>
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem;">
+                                <label id="login_type_reg_label" style="display: flex; align-items: center; gap: 0.5rem; padding: 0.7rem 1rem; background: #faf8f5; border: 1.5px solid #e2e0db; border-radius: 0.5rem; cursor: pointer; transition: all 0.2s;">
+                                    <input type="radio" name="login_type" value="reg_number" id="login_type_reg" {{ old('login_type', $usesRegNumbers ? 'reg_number' : 'name') == 'reg_number' ? 'checked' : '' }} style="accent-color: #db570a;">
+                                    <div>
+                                        <div style="font-weight: 600; font-size: 0.85rem; color: #1a1a2e;">Registration Number</div>
+                                        <div style="font-size: 0.7rem; color: #6b7280;">Uses reg number for login</div>
+                                    </div>
+                                </label>
+                                <label id="login_type_name_label" style="display: flex; align-items: center; gap: 0.5rem; padding: 0.7rem 1rem; background: #faf8f5; border: 1.5px solid #e2e0db; border-radius: 0.5rem; cursor: pointer; transition: all 0.2s;">
+                                    <input type="radio" name="login_type" value="name" id="login_type_name" {{ old('login_type', $usesRegNumbers ? 'reg_number' : 'name') == 'name' ? 'checked' : '' }} style="accent-color: #db570a;">
+                                    <div>
+                                        <div style="font-weight: 600; font-size: 0.85rem; color: #1a1a2e;">First Name + Last Name</div>
+                                        <div style="font-size: 0.7rem; color: #6b7280;">Uses name for login</div>
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
+
+                        {{-- Reg Number field (shown when login_type = reg_number) --}}
+                        <div id="create_reg_number_wrap" style="display: none;">
+                            <label style="display: block; font-size: 0.85rem; font-weight: 600; color: #1a1a2e; margin-bottom: 0.4rem;">
+                                Registration Number <span style="color: #dc2626;">*</span>
+                            </label>
+                            <input type="text" name="reg_number" id="create_reg_number" value="{{ old('reg_number') }}"
+                                   style="width: 100%; padding: 0.7rem 1rem; background: #faf8f5; border: 1px solid #e2e0db; border-radius: 0.5rem; color: #1a1a2e; outline: none; font-size: 0.875rem; font-family: monospace;"
+                                   placeholder="e.g. 2024/1547">
+                            <p style="color: #6b7280; font-size: 0.7rem; margin-top: 0.35rem;">
+                                Login will be <code style="background: #f3f4f6; padding: 0.1rem 0.3rem; border-radius: 0.25rem;">{{ $institution->institution_code }}/<span id="reg_preview">2024/1547</span></code>
+                            </p>
+                            @error('reg_number')
+                                <p style="color: #dc2626; font-size: 0.75rem; margin-top: 0.25rem;">{{ $message }}</p>
+                            @enderror
+                        </div>
+
+                        {{-- Class/Level field (shown when login_type = name) --}}
+                        <div id="create_class_level_wrap" style="display: none;">
+                            <label style="display: block; font-size: 0.85rem; font-weight: 600; color: #1a1a2e; margin-bottom: 0.4rem;">
+                                Class / Level <span style="color: #dc2626;">*</span>
+                            </label>
+                            <input type="text" name="class_level" id="create_class_level" value="{{ old('class_level') }}"
+                                   style="width: 100%; padding: 0.7rem 1rem; background: #faf8f5; border: 1px solid #e2e0db; border-radius: 0.5rem; color: #1a1a2e; outline: none; font-size: 0.875rem;"
+                                   placeholder="e.g. Form 1, Year 2, Grade 5">
+                            <p style="color: #6b7280; font-size: 0.7rem; margin-top: 0.35rem;">
+                                Login will be <code style="background: #f3f4f6; padding: 0.1rem 0.3rem; border-radius: 0.25rem;">{{ $institution->institution_code }}/firstname/lastname</code>
+                            </p>
+                            @error('class_level')
+                                <p style="color: #dc2626; font-size: 0.75rem; margin-top: 0.25rem;">{{ $message }}</p>
+                            @enderror
+                        </div>
                     </div>
                 </div>
 
@@ -202,10 +260,6 @@
         background: white !important;
         color: #1a1a2e !important;
     }
-    div[style*="background: white; border"] { transition: all 0.2s ease; }
-    div[style*="background: white; border"]:hover {
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
-    }
     @media (max-width: 768px) {
         div[style*="padding: 1.25rem"] { padding: 1rem !important; }
         div[style*="display: flex; gap: 1rem; padding-top: 0.5rem;"] { flex-direction: column !important; }
@@ -217,34 +271,80 @@
 </style>
 
 <script>
-    const roleSelect = document.getElementById('create_role');
-    const classWrap = document.getElementById('create_class_level_wrap');
-    const classInput = document.getElementById('create_class_level');
-    const posWrap = document.getElementById('create_position_wrap');
+    document.addEventListener('DOMContentLoaded', function () {
+        const roleSelect = document.getElementById('create_role');
+        const studentWrap = document.getElementById('create_student_wrap');
+        const posWrap = document.getElementById('create_position_wrap');
+        const loginTypeReg = document.getElementById('login_type_reg');
+        const loginTypeName = document.getElementById('login_type_name');
+        const regWrap = document.getElementById('create_reg_number_wrap');
+        const classWrap = document.getElementById('create_class_level_wrap');
+        const regInput = document.getElementById('create_reg_number');
+        const classInput = document.getElementById('create_class_level');
+        const regPreview = document.getElementById('reg_preview');
 
-    function toggleByRole() {
-        if (!roleSelect) return;
-        const role = roleSelect.value;
+        function updateLoginTypeVisual() {
+            const regLabel = document.getElementById('login_type_reg_label');
+            const nameLabel = document.getElementById('login_type_name_label');
+            if (!regLabel || !nameLabel) return;
 
-        const isStudent = role === 'user';
-        const isInstructor = role === 'instructor';
-
-        // Class/Level: only for students
-        if (classWrap) {
-            classWrap.style.display = isStudent ? 'block' : 'none';
-            if (classInput) classInput.required = isStudent;
+            if (loginTypeReg.checked) {
+                regLabel.style.borderColor = '#db570a';
+                regLabel.style.background = '#fff8f0';
+                nameLabel.style.borderColor = '#e2e0db';
+                nameLabel.style.background = '#faf8f5';
+            } else {
+                nameLabel.style.borderColor = '#db570a';
+                nameLabel.style.background = '#fff8f0';
+                regLabel.style.borderColor = '#e2e0db';
+                regLabel.style.background = '#faf8f5';
+            }
         }
 
-        // Position: only for instructors
-        if (posWrap) {
-            posWrap.style.display = isInstructor ? 'block' : 'none';
-        }
-    }
+        function toggleByLoginType() {
+            const isReg = loginTypeReg && loginTypeReg.checked;
 
-    if (roleSelect) {
-        roleSelect.addEventListener('change', toggleByRole);
-        toggleByRole(); // run once on page load
-    }
+            if (regWrap) regWrap.style.display = isReg ? 'block' : 'none';
+            if (classWrap) classWrap.style.display = isReg ? 'none' : 'block';
+
+            // Never set required in the DOM — backend enforces which field is needed
+            if (regInput) regInput.required = false;
+            if (classInput) classInput.required = false;
+
+            updateLoginTypeVisual();
+        }
+
+        function toggleByRole() {
+            if (!roleSelect) return;
+
+            const role = roleSelect.value;
+            const isStudent = role === 'user';
+            const isInstructor = role === 'instructor';
+
+            if (studentWrap) studentWrap.style.display = isStudent ? 'block' : 'none';
+            if (posWrap) posWrap.style.display = isInstructor ? 'block' : 'none';
+
+            if (!isStudent) {
+                if (regInput) regInput.value = '';
+                if (classInput) classInput.value = '';
+                if (regWrap) regWrap.style.display = 'none';
+                if (classWrap) classWrap.style.display = 'none';
+            } else {
+                toggleByLoginType();
+            }
+        }
+
+        if (regInput && regPreview) {
+            regInput.addEventListener('input', function () {
+                regPreview.textContent = this.value || '2024/1547';
+            });
+        }
+
+        if (loginTypeReg) loginTypeReg.addEventListener('change', toggleByLoginType);
+        if (loginTypeName) loginTypeName.addEventListener('change', toggleByLoginType);
+        if (roleSelect) roleSelect.addEventListener('change', toggleByRole);
+
+        toggleByRole();
+    });
 </script>
-
 @endsection

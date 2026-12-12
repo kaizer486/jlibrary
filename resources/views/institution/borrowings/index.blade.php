@@ -121,10 +121,10 @@
                             <tr style="transition: background 0.2s; border-bottom: 1px solid #f0ede8;">
                                 <td style="padding: 0.75rem 1rem;">
                                     <div style="display: flex; align-items: center; gap: 0.5rem;">
-                                        <span style="font-weight: 500; color: #1a1a2e;">{{ Str::limit($borrowing->book->title, 30) }}</span>
+                                       <span style="font-weight: 500; color: #1a1a2e;">{{ Str::limit($borrowing->book?->title ?? '(Deleted Book)', 30) }}</span>
                                     </div>
                                 </td>
-                                <td style="padding: 0.75rem 1rem; color: #4b5563;">{{ $borrowing->user->full_name }}</td>
+                                <td style="padding: 0.75rem 1rem; color: #4b5563;">{{ $borrowing->user?->full_name ?? 'Unknown User' }}</td>
                                 <td style="padding: 0.75rem 1rem; color: #6b7280;">{{ $borrowing->borrowed_at->format('M d, Y') }}</td>
                                 <td style="padding: 0.75rem 1rem;">
                                     <span style="{{ $borrowing->isOverdue() ? 'color: #dc2626; font-weight: 700;' : 'color: #6b7280;' }}">

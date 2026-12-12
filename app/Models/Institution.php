@@ -121,6 +121,21 @@ class Institution extends Model
         return $this->hasOne(InstitutionWallet::class);
     }
 
+    public function programmes()
+    {
+        return $this->hasMany(\App\Models\Programme::class);
+    }
+
+    public function subjects()
+    {
+        return $this->hasMany(\App\Models\Subject::class);
+    }
+
+        public function usesProgrammeHierarchy(): bool
+    {
+        return in_array($this->type, ['university', 'college'], true);
+    }
+
     public function createWallet()
     {
         if ($this->wallet) {

@@ -152,18 +152,33 @@ class MemberController extends Controller
         return view('institution.members.create', compact('institution', 'assignableRoles'));
     }
 
-        public function store(Request $request, \App\Services\InstitutionEnrollmentService $enrollment)
+          public function store(Request $request, \App\Services\InstitutionEnrollmentService $enrollment)
     {
         $institution = $this->getAuthInstitution();
         $this->authorize('create', User::class);
 
-        $request->validate([
+        $rules = [
             'full_name' => 'required|string|max:255',
             'email' => 'nullable|email|unique:users,email',
             'role' => 'required|in:' . implode(',', self::ASSIGNABLE_ROLES),
             'position' => 'nullable|in:teacher,lecturer,professor',
-            'class_level' => 'required_unless:role,institution_admin,librarian|string|max:50',
-        ]);
+            'reg_number' => 'nullable|string|max:50',
+            'class_level' => 'nullable|string|max:50',
+            'programme_id' => 'nullable|exists:programmes,id',
+            'current_semester' => 'nullable|in:I,II',
+            'login_type' => 'nullable|in:reg_number,name',
+        ];
+
+        // Conditional requirement based on role + login_type
+        if ($request->input('role') === 'user') {
+            if ($request->input('login_type') === 'reg_number') {
+                $rules['reg_number'] = 'required|string|max:50';
+            } else {
+                $rules['class_level'] = 'required|string|max:50';
+            }
+        }
+
+        $request->validate($rules);
 
         $actor = auth()->user();
 
@@ -178,7 +193,10 @@ class MemberController extends Controller
             $request->email ?: null,
             $request->role,
             $request->position,
-            $request->class_level
+            $request->class_level,
+            $request->reg_number,
+            $request->programme_id,
+            $request->current_semester
         );
 
         if ($status !== 'created') {
@@ -186,7 +204,7 @@ class MemberController extends Controller
         }
 
         // Build flash data so admin can see/copy credentials
-              $creds = [
+        $creds = [
             'name' => $user->full_name,
             'login' => $user->loginIdentity(),
             'password' => $tempPassword,
@@ -225,15 +243,19 @@ class MemberController extends Controller
         $this->assertMemberBelongsToInstitution($member, $institution);
         $this->authorize('update', $member);
 
-        if (request()->ajax()) {
+            if (request()->ajax()) {
             return response()->json([
                 'success' => true,
                 'member' => [
                     'id' => $member->id,
                     'full_name' => $member->full_name,
-                    'email' => $member->email,
+                    'email' => $member->email_is_placeholder ? null : $member->email,
                     'role' => $member->roleInInstitution($institution->id) ?? 'user',
                     'position' => $member->position,
+                    'class_level' => $member->class_level,
+                    'reg_number' => $member->reg_number,
+                    'programme_id' => $member->programme_id,
+'current_semester' => $member->current_semester,
                 ]
             ]);
         }
@@ -250,7 +272,7 @@ class MemberController extends Controller
     /**
      * Get member data for AJAX edit modal.
      */
-    public function editJson($id)
+       public function editJson($id)
     {
         $institution = $this->getAuthInstitution();
 
@@ -260,17 +282,19 @@ class MemberController extends Controller
 
         return response()->json([
             'success' => true,
-                    'member' => [
+            'member' => [
                 'id' => $member->id,
                 'full_name' => $member->full_name,
                 'email' => $member->email_is_placeholder ? null : $member->email,
                 'role' => $member->roleInInstitution($institution->id) ?? 'user',
                 'position' => $member->position,
                 'class_level' => $member->class_level,
+                'reg_number' => $member->reg_number,
+                'programme_id' => $member->programme_id,
+'current_semester' => $member->current_semester,
             ]
         ]);
     }
-
     // ==========================================
     // UPDATE
     // ==========================================
@@ -298,6 +322,8 @@ class MemberController extends Controller
             'role' => 'required|in:' . implode(',', self::ASSIGNABLE_ROLES),
             'position' => 'nullable|in:teacher,lecturer,professor',
             'class_level' => 'nullable|string|max:50',
+            'programme_id' => 'nullable|exists:programmes,id',
+'current_semester' => 'nullable|in:I,II',
         ]);
 
         $actor = auth()->user();
@@ -320,6 +346,9 @@ class MemberController extends Controller
             'class_level' => $request->class_level,
             'position' => $request->role === 'instructor' ? $request->position : null,
             'is_institution_admin' => ($request->role === 'institution_admin'),
+            'reg_number' => $request->reg_number ?: null,
+            'programme_id' => $request->programme_id ?: null,
+'current_semester' => $request->current_semester ?: null,
         ]);
 
         $member->syncRoles([$request->role]);
@@ -383,6 +412,87 @@ class MemberController extends Controller
             'new_role' => $request->role,
             'new_badge' => $this->getRoleBadge($request->role),
         ]);
+    }
+
+        /**
+     * Reset a member's password to a new auto-generated temporary password.
+     * Requires institution admin authorization per the existing role matrix.
+     * Sets must_change_password = true so they're forced to change it on next login.
+     */
+    public function resetPassword(User $member)
+    {
+        $institution = $this->getAuthInstitution();
+        $this->assertMemberBelongsToInstitution($member, $institution);
+
+        // Authorization: same rules as update/delete
+        if (!$this->getActor()->canManageUser($member, $institution->id)) {
+            return redirect()->back()
+                ->with('error', 'You do not have permission to reset this member\'s password.');
+        }
+
+        // Cannot reset own password (use profile settings)
+        if ($member->id === auth()->id()) {
+            return redirect()->back()
+                ->with('error', 'You cannot reset your own password here. Use Profile Settings instead.');
+        }
+
+        // Cannot reset the founder/owner password
+        if ($member->isInstitutionOwnerOf($institution->id)) {
+            return redirect()->back()
+                ->with('error', 'The institution owner\'s password cannot be reset by anyone except themselves.');
+        }
+
+        // Generate a strong temporary password
+        $tempPassword = $this->generateTemporaryPassword();
+
+        $member->update([
+            'password' => \Hash::make($tempPassword),
+            'must_change_password' => true,
+        ]);
+
+        \Log::info('Institution admin reset member password', [
+            'actor_id' => auth()->id(),
+            'actor_email' => auth()->user()->email,
+            'member_id' => $member->id,
+            'member_email' => $member->email,
+            'institution_id' => $institution->id,
+            'at' => now()->toIso8601String(),
+        ]);
+
+        $creds = [
+            'name' => $member->full_name,
+            'login' => $member->loginIdentity(),
+            'password' => $tempPassword,
+            'email' => $member->email_is_placeholder ? null : $member->email,
+        ];
+
+        return redirect()->route('institution.members.index')
+            ->with('success', 'Password reset. Give the new password to ' . $member->full_name . '.')
+            ->with('password_reset_credentials', $creds);
+    }
+
+    /**
+     * Generate a strong 8-char readable temporary password.
+     * Uses uppercase letters, numbers, and no ambiguous characters (0/O, 1/I/l).
+     */
+    private function generateTemporaryPassword(): string
+    {
+        $chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O/1/I/l
+        $password = '';
+        for ($i = 0; $i < 8; $i++) {
+            $password .= $chars[random_int(0, strlen($chars) - 1)];
+        }
+        return $password;
+    }
+
+    /**
+     * Get the actor or fail. Used by resetPassword for inline checks.
+     */
+    private function getActor(): User
+    {
+        $actor = auth()->user();
+        abort_unless($actor, 401);
+        return $actor;
     }
 
     // ==========================================

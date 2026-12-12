@@ -12,27 +12,25 @@ use Illuminate\Support\Str;
 
 class InstitutionEnrollmentService
 {
-    /**
-     * Enroll a single person.
-     * Returns [status, reason, user|null, temp_password|null].
-     * $status is one of: created | skipped | failed.
-     */
     public function enrollOne(
         Institution $institution,
         string $fullName,
         ?string $email,
         string $role,
         ?string $position = null,
-        ?string $classLevel = null
+        ?string $classLevel = null,
+        ?string $regNumber = null,
+        ?int $programmeId = null,
+        ?string $currentSemester = null
     ): array {
         $fullName = trim($fullName);
         $email = $email ? strtolower(trim($email)) : null;
+        $regNumber = $regNumber ? trim($regNumber) : null;
 
         if ($fullName === '') {
             return ['failed', 'Full name is required', null, null];
         }
 
-        // Enforce unique full name within institution (case-insensitive)
         $nameTaken = User::where('institution_id', $institution->id)
             ->whereRaw('LOWER(TRIM(full_name)) = ?', [strtolower($fullName)])
             ->exists();
@@ -46,7 +44,21 @@ class InstitutionEnrollmentService
             ];
         }
 
-        // If a real email was given, it must be unique
+        if ($regNumber) {
+            $regTaken = User::where('institution_id', $institution->id)
+                ->where('reg_number', $regNumber)
+                ->exists();
+
+            if ($regTaken) {
+                return [
+                    'failed',
+                    'A student with registration number "' . $regNumber . '" already exists in this institution.',
+                    null,
+                    null,
+                ];
+            }
+        }
+
         if ($email) {
             if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
                 return ['failed', 'Invalid email address', null, null];
@@ -60,7 +72,6 @@ class InstitutionEnrollmentService
         $tempPassword = $this->generatePassword();
         $emailIsPlaceholder = false;
 
-        // If no email provided, generate a non-routable placeholder so the UNIQUE constraint passes
         if (!$email) {
             $email = $this->generatePlaceholderEmail($institution, $fullName);
             $emailIsPlaceholder = true;
@@ -68,7 +79,9 @@ class InstitutionEnrollmentService
 
         try {
             $user = DB::transaction(function () use (
-                $institution, $fullName, $email, $role, $position, $classLevel, $tempPassword, $emailIsPlaceholder
+                $institution, $fullName, $email, $role, $position,
+                $classLevel, $regNumber, $tempPassword, $emailIsPlaceholder,
+                $programmeId, $currentSemester
             ) {
                 $user = User::create([
                     'full_name' => $fullName,
@@ -79,6 +92,9 @@ class InstitutionEnrollmentService
                     'role' => $role,
                     'position' => $role === 'instructor' ? $position : null,
                     'class_level' => $classLevel,
+                    'current_semester' => $currentSemester,
+                    'reg_number' => $regNumber,
+                    'programme_id' => $programmeId,
                     'institution_id' => $institution->id,
                     'wallet_balance' => 0,
                     'referral_code' => User::generateReferralCode(),
@@ -101,7 +117,6 @@ class InstitutionEnrollmentService
             return ['failed', 'Unexpected error while creating the user', null, null];
         }
 
-        // Send welcome email only if a real email was provided
         if (!$emailIsPlaceholder) {
             try {
                 \Mail::to($user->email)->send(
@@ -115,9 +130,6 @@ class InstitutionEnrollmentService
         return ['created', 'Enrolled successfully', $user, $tempPassword];
     }
 
-    /**
-     * Bulk enroll from an array of rows (each row: full_name, email?, class_level?).
-     */
     public function bulkEnroll(
         Institution $institution,
         User $uploader,
@@ -137,16 +149,30 @@ class InstitutionEnrollmentService
         ]);
 
         $created = $skipped = $failed = 0;
+
         foreach ($rows as $row) {
-         [$status, $reason, $user, $tempPassword] = $this->enrollOne(
-    $institution,
-    $row['full_name'] ?? '',
-    $row['email'] ?? null,
-    $role,
-    $row['position'] ?? $position,   // per-row position wins, fallback to form
-    $row['class_level'] ?? $defaultClassLevel
-);
-                     $batch->rows()->create([
+            // Resolve programme_code → programme_id (if CSV column present)
+            $programmeId = null;
+            if (!empty($row['programme_code'])) {
+                $programme = \App\Models\Programme::where('institution_id', $institution->id)
+                    ->where('code', strtoupper(trim($row['programme_code'])))
+                    ->first();
+                $programmeId = $programme?->id;
+            }
+
+            [$status, $reason, $user, $tempPassword] = $this->enrollOne(
+                $institution,
+                $row['full_name'] ?? '',
+                $row['email'] ?? null,
+                $role,
+                $row['position'] ?? $position,
+                $row['class_level'] ?? $defaultClassLevel,
+                $row['reg_number'] ?? null,
+                $programmeId,
+                $row['current_semester'] ?? null
+            );
+
+            $batch->rows()->create([
                 'email' => !empty($row['email']) ? $row['email'] : null,
                 'full_name' => $row['full_name'] ?? null,
                 'status' => $status,
@@ -171,18 +197,11 @@ class InstitutionEnrollmentService
         return $batch->fresh('rows');
     }
 
-    /**
-     * Generate a 6-char temp password that is easy to read/type.
-     */
     private function generatePassword(): string
     {
         return strtoupper(Str::random(6));
     }
 
-    /**
-     * Generate a non-routable placeholder email so the DB unique constraint passes.
-     * Format: placeholder+{slug}+{random}@no-email.local
-     */
     private function generatePlaceholderEmail(Institution $institution, string $fullName): string
     {
         do {

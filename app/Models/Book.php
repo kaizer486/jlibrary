@@ -32,6 +32,8 @@ class Book extends Model
         'published_date',
         'slug',
 
+        'book_code',
+'quantity',
         // Media
         'cover_image',
         'file_path',
@@ -994,5 +996,32 @@ public function hasInstitution(): bool
     {
         return !empty($this->institution_id);
     }
+
+   
+
+/**
+ * The number part of the book code: "LIB-7-0002" => "2", "BK-3" => "BK-3".
+ */
+public function getBookNumberAttribute(): ?string
+{
+    if (empty($this->book_code)) {
+        return null;
+    }
+
+    if (preg_match('/^LIB-\d+-0*(\d+)$/', $this->book_code, $m)) {
+        return $m[1];
+    }
+
+    return $this->book_code;
+}
+
+/**
+ * "2/8" = book number 2 out of 8 copies.
+ */
+public function getCopyLabelAttribute(): string
+{
+    return ($this->book_number ?? '—') . '/' . (int) ($this->quantity ?? 1);
+}
+    
 
 }
