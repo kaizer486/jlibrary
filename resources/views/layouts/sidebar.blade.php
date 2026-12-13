@@ -74,30 +74,9 @@
 {{--     <span>AI Assistant</span> --}}
 {{-- </a> --}}
 
-{{-- My Borrowings --}}
-<a href="{{ route('my.borrowings') }}" class="nav-item {{ request()->routeIs('my.borrowings') ? 'active' : '' }}">
-    <i class="ti ti-book-2 text-indigo-400 text-xl"></i>
-    <span>My Borrowings</span>
-    @php
-        try {
-            $myActiveBorrowings = \App\Models\Borrowing::where('user_id', Auth::id())
-                ->where('status', 'borrowed')
-                ->count();
-        } catch (\Exception $e) {
-            $myActiveBorrowings = 0;
-        }
-    @endphp
-    @if($myActiveBorrowings > 0)
-        <span class="ml-auto bg-indigo-500 text-white text-xs px-2 py-0.5 rounded-full flex-shrink-0">
-            {{ $myActiveBorrowings }}
-        </span>
-    @endif
-</a>
 
-        <!-- ========================================== -->
-        <!-- INSTITUTION SECTION - PERSISTENT STATE     -->
-        <!-- ========================================== -->
-        <!-- ========================================== -->
+
+
 <!-- REGISTER INSTITUTION                       -->
 <!-- ========================================== -->
 <a href="{{ route('institution.create-request') }}" 
@@ -157,10 +136,7 @@
             <span>Community</span>
         </a>
 
-        <a href="{{ route('converter.index') }}" class="nav-item {{ request()->routeIs('converter.*') ? 'active' : '' }}">
-            <i class="ti ti-arrows-exchange text-orange-400 text-xl"></i>
-            <span>File Converter</span>
-        </a>
+       
 
         <a href="{{ route('certificates.index') }}" class="nav-item {{ request()->routeIs('certificates.*') ? 'active' : '' }}">
             <i class="ti ti-certificate text-yellow-400 text-xl"></i>

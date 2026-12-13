@@ -367,6 +367,129 @@
     .shelf-bay .book-spines-container {
         min-height: 70px !important;
     }
+
+    /* ════════════════════════════════════════════════════════════
+       MOBILE-ONLY FIXES
+       ════════════════════════════════════════════════════════════ */
+    
+    /* 1. Fix Heading Text Cutting & Padding */
+    .library-hero .hero-content { padding: 20px 16px !important; }
+    .library-hero h1 { font-size: 1.3rem !important; line-height: 1.2 !important; margin-bottom: 8px !important; }
+    .library-hero p { font-size: 0.8rem !important; white-space: normal !important; }
+
+    /* 2. The Layout Grid: Precise Flex distribution */
+    .library-hero form {
+        display: grid !important;
+        /* Search bar gets 1.5x space, Shelves 1x, Categories 1.2x, Button fixed at 36px */
+        grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1.2fr) 36px !important;
+        gap: 6px !important;
+        align-items: center !important;
+        width: 100% !important;
+    }
+
+    /* Row 1: Browse Notes spans all columns */
+    .library-hero form > a.btn-library { 
+        grid-column: 1 / -1 !important;
+        width: 100% !important;
+        display: flex !important;
+        justify-content: center !important;
+        padding: 10px !important;
+        font-size: 0.85rem !important;
+        margin-bottom: 2px !important;
+    }
+
+    /* Row 2, Item 1: Search Input */
+    .library-hero form > .flex-1 { 
+        width: 100% !important;
+        min-width: 0 !important; 
+        position: relative !important;
+    }
+    
+    .library-hero form input.search-bar { 
+        padding: 8px 6px 8px 26px !important; 
+        font-size: 0.72rem !important;
+        width: 100% !important;
+        height: 36px !important;
+        border-radius: 8px !important;
+        color: #111827 !important;
+    }
+
+    /* Darken the placeholder text */
+    .library-hero form input.search-bar::placeholder {
+        color: #4b5563 !important; /* Dark gray, very visible */
+        opacity: 1 !important;
+    }
+    
+    /* Magnifying glass icon inside input */
+    .library-hero form > .flex-1::before {
+        content: '\ea96'; 
+        font-family: 'tabler-icons' !important;
+        position: absolute;
+        left: 8px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: #4b5563 !important; 
+        font-size: 0.9rem;
+        pointer-events: none;
+    }
+
+    /* Row 2, Items 2 & 3: Dropdowns */
+    .library-hero form > div:has(select) { 
+        width: 100% !important; 
+        min-width: 0 !important; /* Forces the wrapper to allow shrinking */
+    }
+    
+    .library-hero form select.search-bar {
+        width: 100% !important;
+        padding: 8px 16px 8px 6px !important;
+        font-size: 0.68rem !important; 
+        height: 36px !important;
+        border-radius: 8px !important;
+        text-overflow: ellipsis !important; /* Adds "..." if text is too long */
+        white-space: nowrap !important;
+        overflow: hidden !important;
+        background-position: right 4px center !important; 
+        color: #111827 !important;
+    }
+
+    /* Row 2, Item 4: Search Button */
+    .library-hero form > button.btn-library { 
+        width: 36px !important; 
+        height: 36px !important;
+        padding: 0 !important;
+        display: flex !important;
+        justify-content: center !important;
+        align-items: center !important;
+        border-radius: 8px !important;
+    }
+    .library-hero form > button.btn-library { font-size: 0 !important; }
+    .library-hero form > button.btn-library i { font-size: 1rem !important; margin: 0 !important; }
+
+    /* 3. Make Profile Dropdown clickable and obvious on Mobile */
+    #profile-dropdown {
+        position: absolute !important;
+        top: 100% !important;
+        right: 0 !important;
+        width: 280px !important;
+        margin-top: 10px !important;
+        box-shadow: 0 10px 40px rgba(0,0,0,0.2) !important;
+        border: 2px solid rgba(234, 88, 12, 0.2) !important;
+    }
+    .mobile-menu-btn {
+        padding: 8px !important;
+        border-radius: 8px !important;
+        background: rgba(249, 115, 22, 0.1) !important;
+        color: #EA580C !important;
+    }
+
+    /* 4. Shrink shelf rack padding */
+    .bookshelf-rack { padding: 16px 10px 8px !important; }
+    .shelf-bay { padding: 0 6px 8px !important; height: 220px !important; }
+    .shelf-bay-code { font-size: 0.85rem !important; }
+    .shelf-bay-name { font-size: 0.65rem !important; }
+    .shelf-bay-count { font-size: 0.55rem !important; }
+    
+    .section-title { font-size: 1.05rem !important; margin-bottom: 0.75rem !important; }
 }
 </style>
 

@@ -256,6 +256,200 @@ class BorrowingController extends Controller
         abort_unless($institution, 403, 'You do not belong to any institution.');
         return $institution;
     }
+    /**
+     * ─────────────────────────────────────────────────────────────
+     * MY BORROWINGS (Member-facing view)
+     * ─────────────────────────────────────────────────────────────
+     * Shows ONLY the authenticated user's own borrowings, scoped to
+     * the institution they belong to. Separate from admin index().
+     */
+    public function myBorrowings(Request $request)
+    {
+        $user        = auth()->user();
+        $institution = $user->institution;
 
+        if (!$institution) {
+            abort(403, 'You do not belong to any institution.');
+        }
+
+        $query = Borrowing::where('user_id', $user->id)
+            ->where('institution_id', $institution->id)
+            ->with(['book', 'book.institution']);
+
+        // Status filter
+        if ($request->filled('status')) {
+            if ($request->status === 'overdue') {
+                $query->where('status', 'borrowed')
+                      ->where('due_date', '<', now());
+            } elseif ($request->status === 'active') {
+                $query->where('status', 'borrowed')
+                      ->where('due_date', '>=', now());
+            } else {
+                $query->where('status', $request->status);
+            }
+        }
+
+        // Search filter
+        if ($request->filled('search')) {
+            $search = $request->search;
+            $query->whereHas('book', function ($q) use ($search) {
+                $q->where('title', 'LIKE', "%{$search}%")
+                  ->orWhere('author', 'LIKE', "%{$search}%");
+            });
+        }
+
+        $borrowings = $query->latest('borrowed_at')
+            ->paginate(20)
+            ->appends($request->query());
+
+        // Member-scoped stats
+        $activeCount = Borrowing::where('user_id', $user->id)
+            ->where('institution_id', $institution->id)
+            ->where('status', 'borrowed')
+            ->count();
+
+        $overdueCount = Borrowing::where('user_id', $user->id)
+            ->where('institution_id', $institution->id)
+            ->where('status', 'borrowed')
+            ->where('due_date', '<', now())
+            ->count();
+
+        $dueThisWeek = Borrowing::where('user_id', $user->id)
+            ->where('institution_id', $institution->id)
+            ->where('status', 'borrowed')
+            ->whereBetween('due_date', [now(), now()->addDays(7)])
+            ->count();
+
+        $returnedCount = Borrowing::where('user_id', $user->id)
+            ->where('institution_id', $institution->id)
+            ->where('status', 'returned')
+            ->count();
+
+        // Borrowing-related messages
+        $rawMessages = \App\Models\Notification::where('user_id', $user->id)
+            ->whereIn('type', [
+                'borrow_request_message',
+                'borrow_request_extended',
+                'borrow_request_approved',
+                'borrow_request_rejected',
+                'borrow_request_cancelled',
+                'borrowing_return_requested',
+            ])
+            ->latest()
+            ->limit(30)
+            ->get();
+
+        $messages = $rawMessages->map(function ($msg) use ($institution) {
+            $data = $msg->data ?? [];
+
+            $instName = $institution->name;
+            if (!empty($data['institution_id'])) {
+                $instName = \App\Models\Institution::find($data['institution_id'])?->name ?? $instName;
+            }
+
+            $senderName = $data['sender_name'] ?? null;
+            if (!$senderName && !empty($data['sender_id'])) {
+                $senderName = \App\Models\User::find($data['sender_id'])?->full_name;
+            }
+
+            return (object) [
+                'id'               => $msg->id,
+                'type'             => $msg->type,
+                'title'            => $msg->title,
+                'message'          => $msg->message,
+                'is_read'          => $msg->is_read,
+                'created_at'       => $msg->created_at,
+                'institution_name' => $instName,
+                'sender_name'      => $senderName ?? 'Library Staff',
+                'sender_role'      => $data['sender_role'] ?? 'Librarian',
+            ];
+        });
+
+        $unreadMessageCount = $messages->where('is_read', false)->count();
+
+        return view('institution.my-borrowings', compact(
+            'borrowings',
+            'institution',
+            'activeCount',
+            'overdueCount',
+            'dueThisWeek',
+            'returnedCount',
+            'messages',
+            'unreadMessageCount'
+        ));
+    }
+
+    /**
+     * Member requests to return a book — notifies institution librarians & admins.
+     */
+    public function requestReturn($borrowingId)
+    {
+        $user        = auth()->user();
+        $institution = $user->institution;
+
+        if (!$institution) {
+            abort(403, 'You do not belong to any institution.');
+        }
+
+        $borrowing = Borrowing::where('user_id', $user->id)
+            ->where('institution_id', $institution->id)
+            ->findOrFail($borrowingId);
+
+        if ($borrowing->status !== 'borrowed') {
+            return back()->with('error', 'This book is not currently on loan.');
+        }
+
+        $recipients = \App\Models\User::where('institution_id', $institution->id)
+            ->where(function ($q) {
+                $q->whereHas('roles', fn ($r) => $r->where('name', 'librarian'))
+                  ->orWhere('is_institution_admin', 1);
+            })
+            ->get();
+
+        foreach ($recipients as $recipient) {
+            \App\Models\Notification::create([
+                'user_id' => $recipient->id,
+                'type'    => 'borrowing_return_requested',
+                'title'   => 'Return Request',
+                'message' => "{$user->full_name} requested to return \"{$borrowing->book->title}\"",
+                'link'    => route('institution.borrowings.index'),
+                'data'    => json_encode([
+                    'type'           => 'borrowing_return_requested',
+                    'borrowing_id'   => $borrowing->id,
+                    'book_id'        => $borrowing->book_id,
+                    'institution_id' => $institution->id,
+                    'sender_id'      => $user->id,
+                    'sender_name'    => $user->full_name,
+                    'sender_role'    => 'Member',
+                ]),
+                'is_read' => false,
+            ]);
+        }
+
+        return back()->with('success', 'Return request sent. The librarian will confirm once received.');
+    }
+
+    /**
+     * Mark borrowing-related messages as read.
+     */
+    public function markMessagesRead()
+    {
+        \App\Models\Notification::where('user_id', auth()->id())
+            ->whereIn('type', [
+                'borrow_request_message',
+                'borrow_request_extended',
+                'borrow_request_approved',
+                'borrow_request_rejected',
+                'borrow_request_cancelled',
+                'borrowing_return_requested',
+            ])
+            ->where('is_read', false)
+            ->update([
+                'is_read' => true,
+                'read_at' => now(),
+            ]);
+
+        return back()->with('success', 'Messages marked as read.');
+    }
     
 }

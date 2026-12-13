@@ -168,18 +168,6 @@
         cursor: pointer;
     }
 
-    @media (max-width: 768px) {
-        .library-topbar .nav-links {
-            display: none;
-        }
-        .mobile-menu-btn {
-            display: block;
-        }
-        .library-topbar {
-            padding: 12px 16px;
-        }
-    }
-
     /* ========================================== */
     /* FULL-BLEED PAGE                           */
     /* ========================================== */
@@ -1052,10 +1040,6 @@
             min-width: 200px;
             right: -10px;
         }
-        .notifications-dropdown {
-            width: 320px;
-            right: -60px;
-        }
     }
 
     /* ========================================== */
@@ -1493,6 +1477,187 @@
         background-clip: text;
         font-weight: 700;
     }
+
+    /* ================================================================ */
+    /* RESPONSIVE HEADER (desktop + mobile)                             */
+    /* Desktop: logo | Library, bell, profile dropdown                  */
+    /* Mobile : logo | Library, bell, avatar (not clickable), hamburger */
+    /* ================================================================ */
+
+    /* Desktop defaults */
+    .mobile-topbar-icons { display: none; }
+
+    /* Notifications dropdown lives directly in the header (shared) */
+    .library-topbar > .notifications-dropdown {
+        right: 24px;
+        top: calc(100% + 8px);
+    }
+
+    @media (min-width: 769px) {
+        .library-topbar .mobile-menu { display: none !important; }
+    }
+
+    @keyframes mobileMenuIn {
+        from { opacity: 0; transform: translateY(-8px); }
+        to   { opacity: 1; transform: translateY(0); }
+    }
+
+    @media (max-width: 768px) {
+
+        .library-topbar {
+            padding: 10px 14px;
+            gap: 8px;
+        }
+
+        /* Logo + word on the left */
+        .library-topbar .logo {
+            gap: 8px;
+            min-width: 0;
+        }
+        .library-topbar .logo img {
+            height: 28px;
+        }
+        .library-topbar .logo span {
+            font-size: 1.05rem;
+            letter-spacing: 0;
+            white-space: nowrap;
+        }
+
+        /* Hide desktop-only nav for logged-in users */
+        .library-topbar .auth-links {
+            display: none !important;
+        }
+
+        /* Guests: keep Login / Get Started visible, compact */
+        .library-topbar .guest-links {
+            gap: 10px;
+        }
+        .library-topbar .guest-links a { font-size: 0.8rem; }
+        .library-topbar .guest-links .btn-library-nav {
+            padding: 6px 14px;
+            font-size: 0.75rem;
+        }
+
+        /* Right cluster: Library | bell | avatar | hamburger */
+        .mobile-topbar-icons {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
+        .mobile-library-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: #1f2937;
+        }
+        .mobile-library-label i {
+            color: #EA580C;
+            font-size: 1rem;
+        }
+
+        .mobile-topbar-icons .notification-bell {
+            padding: 6px;
+        }
+        .mobile-topbar-icons .notification-bell i {
+            font-size: 1.1rem;
+        }
+
+        /* Avatar: display only, not clickable */
+        .mobile-topbar-icons .profile-avatar {
+            width: 32px;
+            height: 32px;
+            font-size: 0.8rem;
+            pointer-events: none;
+            user-select: none;
+            cursor: default;
+        }
+
+        .mobile-menu-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 36px;
+            height: 36px;
+            padding: 0;
+            border-radius: 10px;
+            background: rgba(249, 115, 22, 0.1);
+            border: 2px solid rgba(234, 88, 12, 0.2);
+            color: #EA580C;
+            font-size: 1.25rem;
+            cursor: pointer;
+        }
+        .mobile-menu-btn:active {
+            background: rgba(249, 115, 22, 0.2);
+        }
+
+        /* Hamburger menu panel */
+        .library-topbar .profile-dropdown.mobile-menu {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            width: 100%;
+            min-width: 0;
+            max-height: calc(100vh - 64px);
+            max-height: calc(100dvh - 64px);
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            border: none;
+            border-bottom: 2px solid #EA580C;
+            border-radius: 0 0 16px 16px;
+            box-shadow: 0 16px 40px rgba(0, 0, 0, 0.15);
+        }
+        .library-topbar .profile-dropdown.mobile-menu.open {
+            display: block;
+            animation: mobileMenuIn 0.2s ease;
+        }
+
+        .mobile-menu .dropdown-header {
+            padding: 14px 16px;
+        }
+        .mobile-menu .dropdown-header .user-name  { font-size: 0.9rem; }
+        .mobile-menu .dropdown-header .user-email {
+            font-size: 0.72rem;
+            word-break: break-all;
+        }
+
+        /* Bigger tap targets, compact text */
+        .mobile-menu .dropdown-item {
+            padding: 13px 16px;
+            font-size: 0.88rem;
+            min-height: 46px;
+        }
+        .mobile-menu .dropdown-item i {
+            font-size: 1.15rem;
+        }
+        /* Hide the little role pills on mobile to save space */
+        .mobile-menu .dropdown-item > span.ml-auto {
+            display: none;
+        }
+        .mobile-menu .dropdown-item.logout button {
+            padding: 13px 16px;
+            font-size: 0.88rem;
+        }
+
+        /* Notifications: full-width card under the header */
+        .library-topbar > .notifications-dropdown {
+            left: 8px;
+            right: 8px;
+            width: auto;
+            max-width: none;
+            top: calc(100% + 6px);
+        }
+    }
+
+    /* Very small phones: icon-only "Library" label */
+    @media (max-width: 400px) {
+        .mobile-library-label span { display: none; }
+        .library-topbar .logo span { font-size: 0.95rem; }
+    }
 </style>
 </head>
 <body>
@@ -1502,197 +1667,209 @@
 <!-- ========================================== -->
 <div class="library-bg">
     <div class="content-wrapper">
-        
+
+        {{-- ================================================================
+             USER MENU CONTENT (defined once, printed twice:
+             desktop profile dropdown + mobile hamburger menu)
+             ================================================================ --}}
+        @auth
+            @php ob_start(); @endphp
+
+            @php
+                $u = auth()->user();
+                $isSuperAdmin        = $u->isSuperAdmin();
+                $isAdmin             = $u->isAdmin();
+                $isMediaTeam         = $u->isMediaTeam();
+                $isAuthorOrSeller    = $u->hasRole('author') || $u->hasRole('bookseller') || $u->hasRole('seller');
+                $isInstitutionAdmin  = $u->isInstitutionAdmin();
+                $isLibrarian         = $u->hasRole('librarian');
+                $isInstructor        = $u->hasRole('instructor');
+                $hasInstitution      = (bool) $u->institution_id;
+                $hasReturnPanel      = $isSuperAdmin || $isAdmin || $isMediaTeam || $isAuthorOrSeller || $isInstitutionAdmin || $isLibrarian || $isInstructor;
+                $showBackToDashboard = !$hasReturnPanel && !$hasInstitution;
+            @endphp
+
+            <div class="dropdown-header">
+                <p class="user-name">{{ $u->full_name }}</p>
+                <p class="user-email">{{ $u->email }}</p>
+                <span class="user-role">
+                    @if($u->isSuperAdmin())
+                        👑 Super Admin
+                    @elseif($u->isMediaTeam())
+                        🎨 Media Team
+                    @elseif($u->isAdmin())
+                        🛡️ Admin
+                    @elseif($u->isAnyInstitutionAdmin())
+                        🏢 {{ $u->getRoleLabel() }}
+                    @elseif($u->hasRole('librarian'))
+                        📚 Librarian
+                    @elseif($u->hasRole('instructor'))
+                        👨‍🏫 Instructor
+                    @elseif($u->hasRole('author') || $u->hasRole('seller'))
+                        ✍️ Author & Seller
+                    @else
+                        👤 Member
+                    @endif
+                </span>
+            </div>
+
+            {{-- PLATFORM ROLES --}}
+            @if($isSuperAdmin)
+                <a href="{{ route('super-admin.dashboard') }}" class="dropdown-item" style="border-left: 3px solid #dc2626; background: rgba(220,38,38,0.06);">
+                    <i class="ti ti-crown" style="color: #dc2626;"></i> Super Admin Panel
+                    <span class="ml-auto text-[10px] bg-red-500/20 text-red-300 px-2 py-0.5 rounded-full">Super</span>
+                </a>
+            @elseif($isMediaTeam)
+                <a href="{{ route('super-admin.media.dashboard') }}" class="dropdown-item" style="border-left: 3px solid #7c3aed; background: rgba(124,58,237,0.06);">
+                    <i class="ti ti-palette" style="color: #7c3aed;"></i> Media Panel
+                    <span class="ml-auto text-[10px] bg-purple-500/20 text-purple-300 px-2 py-0.5 rounded-full">Media</span>
+                </a>
+            @elseif($isAdmin)
+                <a href="{{ route('admin.dashboard') }}" class="dropdown-item" style="border-left: 3px solid #7c3aed; background: rgba(124,58,237,0.06);">
+                    <i class="ti ti-shield" style="color: #7c3aed;"></i> Admin Panel
+                    <span class="ml-auto text-[10px] bg-purple-500/20 text-purple-300 px-2 py-0.5 rounded-full">Admin</span>
+                </a>
+            @elseif($isAuthorOrSeller)
+                <a href="{{ route('author.dashboard') }}" class="dropdown-item" style="border-left: 3px solid #7c3aed; background: rgba(124,58,237,0.06);">
+                    <i class="ti ti-edit" style="color: #7c3aed;"></i> Author Studio
+                    <span class="ml-auto text-[10px] bg-purple-500/20 text-purple-300 px-2 py-0.5 rounded-full">Studio</span>
+                </a>
+            {{-- INSTITUTION STAFF ROLES --}}
+            @elseif($isInstitutionAdmin)
+                <a href="{{ route('institution.dashboard') }}" class="dropdown-item" style="border-left: 3px solid #2563eb; background: rgba(37,99,235,0.06);">
+                    <i class="ti ti-building" style="color: #2563eb;"></i> Institution Panel
+                    <span class="ml-auto text-[10px] bg-blue-500/20 text-blue-300 px-2 py-0.5 rounded-full">Admin</span>
+                </a>
+            @elseif($isLibrarian)
+                <a href="{{ route('librarian.dashboard') }}" class="dropdown-item" style="border-left: 3px solid #d97706; background: rgba(217,119,6,0.06);">
+                    <i class="ti ti-library" style="color: #d97706;"></i> Librarian Panel
+                    <span class="ml-auto text-[10px] bg-amber-500/20 text-amber-300 px-2 py-0.5 rounded-full">Librarian</span>
+                </a>
+            @elseif($isInstructor)
+                <a href="{{ route('instructor.dashboard') }}" class="dropdown-item" style="border-left: 3px solid #0891b2; background: rgba(8,145,178,0.06);">
+                    <i class="ti ti-school" style="color: #0891b2;"></i> Instructor Panel
+                    <span class="ml-auto text-[10px] bg-cyan-500/20 text-cyan-300 px-2 py-0.5 rounded-full">Instructor</span>
+                </a>
+            @elseif($showBackToDashboard)
+                <a href="{{ route('dashboard') }}" class="dropdown-item" style="border-left: 3px solid #a855f7; background: rgba(168,85,247,0.06);">
+                    <i class="ti ti-arrow-left" style="color: #a855f7;"></i> Back to Dashboard
+                </a>
+            @endif
+
+            {{-- Notes + My Borrowings — institution members only --}}
+            @if($u->institution_id)
+                <a href="{{ route('institution.notes.index') }}" class="dropdown-item" style="border-left: 3px solid #10b981; background: rgba(16,185,129,0.06);">
+                    <i class="ti ti-file-text" style="color: #10b981;"></i> Browse Notes
+                    <span class="ml-auto text-[10px] bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded-full">Notes</span>
+                </a>
+
+                <a href="{{ route('institution.my-borrowings') }}" class="dropdown-item" style="border-left: 3px solid #f59e0b; background: rgba(245,158,11,0.06);">
+                    <i class="ti ti-books" style="color: #f59e0b;"></i> My Borrowings
+                    <span class="ml-auto text-[10px] bg-amber-500/20 text-amber-300 px-2 py-0.5 rounded-full">Borrowings</span>
+                </a>
+            @endif
+
+            <div class="dropdown-divider"></div>
+
+            {{-- LOGOUT --}}
+            <form method="POST" action="{{ route('logout') }}" class="dropdown-item logout" style="padding: 0;">
+                @csrf
+                <button type="submit" class="w-full flex items-center gap-3 px-5 py-3 text-left" style="color: inherit;">
+                    <i class="ti ti-logout"></i> Logout
+                </button>
+            </form>
+
+            @php $userMenuHtml = ob_get_clean(); @endphp
+        @endauth
+
         <!-- TOP BAR -->
         <header class="library-topbar">
+
             <a href="{{ route('home') ?? '/' }}" class="logo">
                 <img src="{{ asset('images/logo.jpeg') }}" alt="JLIBRARY" class="h-8 w-auto rounded-lg">
                 <span>JLIBRARY</span>
             </a>
-            
-            <div class="nav-links">
-                @auth
+
+            @auth
+                {{-- ============ DESKTOP (hidden on mobile) ============ --}}
+                <div class="nav-links auth-links">
                     <span class="text-white font-medium">
                         <i class="ti ti-library"></i> Library
                     </span>
-                    
-                    <!-- Notification Bell -->
+
                     <div class="relative">
-                        <button id="notification-bell" class="notification-bell" onclick="toggleNotifications()">
+                        <button id="notification-bell" class="notification-bell" onclick="toggleNotifications()" aria-label="Notifications">
                             <i class="ti ti-bell text-xl"></i>
                             <span id="notification-badge" class="badge hidden">0</span>
                         </button>
-                        
-                        <div id="notifications-dropdown" class="notifications-dropdown">
-                            <div class="dropdown-header">
-                                <h4>🔔 Notifications</h4>
-                                <a href="{{ route('notifications.index') }}">View All</a>
+                    </div>
+
+                    <div class="profile-wrapper">
+                        <button class="profile-btn" onclick="toggleProfileDropdown()">
+                            <div class="profile-avatar">
+                                {{ strtoupper(substr(auth()->user()->full_name ?? 'U', 0, 1)) }}
                             </div>
-                            <div id="notifications-list" class="dropdown-body">
-                                <div class="notification-empty">
-                                    <i class="ti ti-loader-2 animate-spin"></i>
-                                    Loading...
-                                </div>
-                            </div>
+                            <span class="profile-name">{{ auth()->user()->full_name ?? 'User' }}</span>
+                            <i class="ti ti-chevron-down profile-chevron" id="profile-chevron"></i>
+                        </button>
+
+                        <div class="profile-dropdown" id="profile-dropdown">
+                            {!! $userMenuHtml !!}
                         </div>
                     </div>
-                    
-                    <!-- Profile Dropdown -->
-                   <!-- Profile Dropdown -->
-<div class="profile-wrapper">
-    <button class="profile-btn" onclick="toggleProfileDropdown()">
-        <div class="profile-avatar">
-            {{ strtoupper(substr(auth()->user()->full_name ?? 'U', 0, 1)) }}
-        </div>
-        <span class="profile-name">{{ auth()->user()->full_name ?? 'User' }}</span>
-        <i class="ti ti-chevron-down profile-chevron" id="profile-chevron"></i>
-    </button>
-    
-    <div class="profile-dropdown" id="profile-dropdown">
-        <div class="dropdown-header">
-            <p class="user-name">{{ auth()->user()->full_name }}</p>
-            <p class="user-email">{{ auth()->user()->email }}</p>
-        <span class="user-role">
-    @if(auth()->user()->isSuperAdmin())
-        👑 Super Admin
-    @elseif(auth()->user()->isMediaTeam())
-        🎨 Media Team
-    @elseif(auth()->user()->isAdmin())
-        🛡️ Admin
-    @elseif(auth()->user()->isAnyInstitutionAdmin())
-        🏢 {{ auth()->user()->getRoleLabel() }}
-    @elseif(auth()->user()->hasRole('librarian'))
-        📚 Librarian
-    @elseif(auth()->user()->hasRole('instructor'))
-        👨‍🏫 Instructor
-    @elseif(auth()->user()->hasRole('author') || auth()->user()->hasRole('seller'))
-        ✍️ Author & Seller
-    @else
-        👤 Member
-    @endif
-</span>    
-        </div>
-        
- @auth
-    @php
-        $u = auth()->user();
+                </div>
 
-        // Role checks in priority order
-        $isSuperAdmin        = $u->isSuperAdmin();
-        $isAdmin             = $u->isAdmin();
-        $isMediaTeam         = $u->isMediaTeam();
-        $isAuthorOrSeller    = $u->hasRole('author') || $u->hasRole('bookseller') || $u->hasRole('seller');
-        $isInstitutionAdmin  = $u->isInstitutionAdmin();
-        $isLibrarian         = $u->hasRole('librarian');
-        $isInstructor        = $u->hasRole('instructor');
-        $hasInstitution      = (bool) $u->institution_id;
+                {{-- ============ MOBILE (hidden on desktop) ============ --}}
+                <div class="mobile-topbar-icons">
+                    <span class="mobile-library-label">
+                        <i class="ti ti-library"></i><span>Library</span>
+                    </span>
 
-        // "Has a working panel to return to" — true for platform + institution staff
-        $hasReturnPanel = $isSuperAdmin
-            || $isAdmin
-            || $isMediaTeam
-            || $isAuthorOrSeller
-            || $isInstitutionAdmin
-            || $isLibrarian
-            || $isInstructor;
+                    <div class="relative">
+                        <button id="mobile-notification-bell" class="notification-bell" onclick="toggleNotifications()" aria-label="Notifications">
+                            <i class="ti ti-bell text-xl"></i>
+                            <span id="mobile-notification-badge" class="badge hidden">0</span>
+                        </button>
+                    </div>
 
-        // Plain user with no institution gets "Back to Dashboard"
-        $showBackToDashboard = !$hasReturnPanel && !$hasInstitution;
-    @endphp
+                    {{-- Plain div = not clickable --}}
+                    <div class="profile-avatar" aria-hidden="true">
+                        {{ strtoupper(substr(auth()->user()->full_name ?? 'U', 0, 1)) }}
+                    </div>
 
-    {{-- ────────────────────────────────────── --}}
-    {{-- PLATFORM ROLES                        --}}
-    {{-- ────────────────────────────────────── --}}
-    @if($isSuperAdmin)
-        <a href="{{ route('super-admin.dashboard') }}" class="dropdown-item" style="border-left: 3px solid #dc2626; background: rgba(220,38,38,0.06);">
-            <i class="ti ti-crown" style="color: #dc2626;"></i> Super Admin Panel
-            <span class="ml-auto text-[10px] bg-red-500/20 text-red-300 px-2 py-0.5 rounded-full">Super</span>
-        </a>
-    @elseif($isMediaTeam)
-        <a href="{{ route('super-admin.media.dashboard') }}" class="dropdown-item" style="border-left: 3px solid #7c3aed; background: rgba(124,58,237,0.06);">
-            <i class="ti ti-palette" style="color: #7c3aed;"></i>  Media Panel
-            <span class="ml-auto text-[10px] bg-purple-500/20 text-purple-300 px-2 py-0.5 rounded-full">Media</span>
-        </a>
-    @elseif($isAdmin)
-        <a href="{{ route('admin.dashboard') }}" class="dropdown-item" style="border-left: 3px solid #7c3aed; background: rgba(124,58,237,0.06);">
-            <i class="ti ti-shield" style="color: #7c3aed;"></i> Admin Panel
-            <span class="ml-auto text-[10px] bg-purple-500/20 text-purple-300 px-2 py-0.5 rounded-full">Admin</span>
-        </a>
-    @elseif($isAuthorOrSeller)
-        <a href="{{ route('author.dashboard') }}" class="dropdown-item" style="border-left: 3px solid #7c3aed; background: rgba(124,58,237,0.06);">
-            <i class="ti ti-edit" style="color: #7c3aed;"></i>  Author Studio
-            <span class="ml-auto text-[10px] bg-purple-500/20 text-purple-300 px-2 py-0.5 rounded-full">Studio</span>
-        </a>
+                    <button id="mobile-menu-btn" class="mobile-menu-btn" onclick="toggleMobileMenu()"
+                            aria-label="Open menu" aria-expanded="false" aria-controls="mobile-menu">
+                        <i class="ti ti-menu-2"></i>
+                    </button>
+                </div>
 
-    {{-- ────────────────────────────────────── --}}
-    {{-- INSTITUTION STAFF ROLES               --}}
-    {{-- They live inside the institution but  --}}
-    {{-- have their own working panel          --}}
-    {{-- ────────────────────────────────────── --}}
-    @elseif($isInstitutionAdmin)
-        <a href="{{ route('institution.dashboard') }}" class="dropdown-item" style="border-left: 3px solid #2563eb; background: rgba(37,99,235,0.06);">
-            <i class="ti ti-building" style="color: #2563eb;"></i>Institution Panel
-            <span class="ml-auto text-[10px] bg-blue-500/20 text-blue-300 px-2 py-0.5 rounded-full">Admin</span>
-        </a>
-    @elseif($isLibrarian)
-        <a href="{{ route('librarian.dashboard') }}" class="dropdown-item" style="border-left: 3px solid #d97706; background: rgba(217,119,6,0.06);">
-            <i class="ti ti-library" style="color: #d97706;"></i> Librarian Panel
-            <span class="ml-auto text-[10px] bg-amber-500/20 text-amber-300 px-2 py-0.5 rounded-full">Librarian</span>
-        </a>
-    @elseif($isInstructor)
-        <a href="{{ route('instructor.dashboard') }}" class="dropdown-item" style="border-left: 3px solid #0891b2; background: rgba(8,145,178,0.06);">
-            <i class="ti ti-school" style="color: #0891b2;"></i> Instructor Panel
-            <span class="ml-auto text-[10px] bg-cyan-500/20 text-cyan-300 px-2 py-0.5 rounded-full">Instructor</span>
-        </a>
+                {{-- ============ SHARED NOTIFICATIONS DROPDOWN (desktop + mobile) ============ --}}
+                <div id="notifications-dropdown" class="notifications-dropdown">
+                    <div class="dropdown-header">
+                        <h4>🔔 Notifications</h4>
+                        <a href="{{ route('notifications.index') }}">View All</a>
+                    </div>
+                    <div id="notifications-list" class="dropdown-body">
+                        <div class="notification-empty">
+                            <i class="ti ti-loader-2 animate-spin"></i>
+                            Loading...
+                        </div>
+                    </div>
+                </div>
 
-    {{-- ────────────────────────────────────── --}}
-    {{-- PLAIN USER WITH NO INSTITUTION        --}}
-    {{-- ────────────────────────────────────── --}}
-    @elseif($showBackToDashboard)
-        <a href="{{ route('dashboard') }}" class="dropdown-item" style="border-left: 3px solid #a855f7; background: rgba(168,85,247,0.06);">
-            <i class="ti ti-arrow-left" style="color: #a855f7;"></i> Back to Dashboard
-        </a>
-    @endif
-    
-    {{-- Notes link — always visible for institution members --}}
-    @if($u->institution_id)
-        <a href="{{ route('institution.notes.index') }}" class="dropdown-item" style="border-left: 3px solid #10b981; background: rgba(16,185,129,0.06);">
-            <i class="ti ti-file-text" style="color: #10b981;"></i> Browse Notes
-            <span class="ml-auto text-[10px] bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded-full">Notes</span>
-        </a>
-    @endif
+                {{-- ============ MOBILE HAMBURGER MENU ============ --}}
+                <div class="profile-dropdown mobile-menu" id="mobile-menu">
+                    {!! $userMenuHtml !!}
+                </div>
 
-    <div class="dropdown-divider"></div>
-@endauth
-        
-        
-        <div class="dropdown-divider"></div>
-        
-        {{-- ========================================== --}}
-        {{-- LOGOUT                                    --}}
-        {{-- ========================================== --}}
-        <form method="POST" action="{{ route('logout') }}" class="dropdown-item logout" style="padding: 0;">
-            @csrf
-            <button type="submit" class="w-full flex items-center gap-3 px-5 py-3 text-left" style="color: inherit;">
-                <i class="ti ti-logout"></i> Logout
-            </button>
-        </form>
-    </div>
-</div>
-
-
-                    
-                @else
+            @else
+                <div class="nav-links guest-links">
                     <a href="{{ route('login') }}"><i class="ti ti-login"></i> Login</a>
                     <a href="{{ route('register') }}" class="btn-library-nav">Get Started</a>
-                @endauth
-            </div>
-            
-            <button class="mobile-menu-btn" onclick="toggleMobileMenu()">
-                <i class="ti ti-menu-2"></i>
-            </button>
+                </div>
+            @endauth
         </header>
-        
+
         <!-- PAGE CONTENT -->
         <div class="container mx-auto px-4 py-6 max-w-7xl">
             @yield('content')
@@ -1710,55 +1887,90 @@
 <!-- JAVASCRIPT                                 -->
 <!-- ========================================== -->
 <script>
+    const notifDropdown   = document.getElementById('notifications-dropdown');
+    const profileDropdown = document.getElementById('profile-dropdown');
+    const profileChevron  = document.getElementById('profile-chevron');
+    const mobileMenu      = document.getElementById('mobile-menu');
+    const mobileMenuBtn   = document.getElementById('mobile-menu-btn');
+    const badges = [
+        document.getElementById('notification-badge'),
+        document.getElementById('mobile-notification-badge'),
+    ].filter(Boolean);
+
+    /* ---------- Badges (desktop + mobile stay in sync) ---------- */
+    function setBadge(count) {
+        badges.forEach(b => {
+            if (count > 0) {
+                b.textContent = count > 9 ? '9+' : count;
+                b.classList.remove('hidden');
+            } else {
+                b.classList.add('hidden');
+            }
+        });
+    }
+
+    /* ---------- Close helpers ---------- */
+    function closeProfile() {
+        if (profileDropdown) profileDropdown.classList.remove('open');
+        if (profileChevron) profileChevron.classList.remove('rotated');
+    }
+
+    function closeNotifications() {
+        if (notifDropdown) notifDropdown.classList.remove('open');
+    }
+
+    function closeMobileMenu() {
+        if (!mobileMenu) return;
+        mobileMenu.classList.remove('open');
+        if (mobileMenuBtn) {
+            mobileMenuBtn.setAttribute('aria-expanded', 'false');
+            const icon = mobileMenuBtn.querySelector('i');
+            if (icon) { icon.classList.remove('ti-x'); icon.classList.add('ti-menu-2'); }
+        }
+    }
+
+    /* ---------- Toggles ---------- */
     function toggleMobileMenu() {
-        const nav = document.querySelector('.library-topbar .nav-links');
-        if (nav) {
-            nav.style.display = nav.style.display === 'flex' ? 'none' : 'flex';
-        }
-    }
-    
-    function toggleProfileDropdown() {
-        const dropdown = document.getElementById('profile-dropdown');
-        const chevron = document.getElementById('profile-chevron');
-        dropdown.classList.toggle('open');
-        if (chevron) {
-            chevron.classList.toggle('rotated');
-        }
-    }
-    
-    document.addEventListener('click', function(e) {
-        const dropdown = document.getElementById('profile-dropdown');
-        const wrapper = document.querySelector('.profile-wrapper');
-        if (wrapper && dropdown && !wrapper.contains(e.target)) {
-            dropdown.classList.remove('open');
-            const chevron = document.getElementById('profile-chevron');
-            if (chevron) {
-                chevron.classList.remove('rotated');
+        if (!mobileMenu) return;
+        closeNotifications();
+        const isOpen = mobileMenu.classList.toggle('open');
+        if (mobileMenuBtn) {
+            mobileMenuBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+            const icon = mobileMenuBtn.querySelector('i');
+            if (icon) {
+                icon.classList.toggle('ti-menu-2', !isOpen);
+                icon.classList.toggle('ti-x', isOpen);
             }
         }
-    });
-    
-    const bell = document.getElementById('notification-bell');
-    const notifDropdown = document.getElementById('notifications-dropdown');
-    const badge = document.getElementById('notification-badge');
-    
-    function toggleNotifications() {
-        notifDropdown.classList.toggle('open');
-        if (!notifDropdown.classList.contains('open')) {
-            return;
-        }
-        loadNotifications();
     }
-    
+
+    function toggleProfileDropdown() {
+        if (!profileDropdown) return;
+        closeNotifications();
+        profileDropdown.classList.toggle('open');
+        if (profileChevron) profileChevron.classList.toggle('rotated');
+    }
+
+    function toggleNotifications() {
+        if (!notifDropdown) return;
+        closeMobileMenu();
+        closeProfile();
+        const isOpen = notifDropdown.classList.toggle('open');
+        if (isOpen) loadNotifications();
+    }
+
+    /* ---------- Notifications ---------- */
     function loadNotifications() {
         const list = document.getElementById('notifications-list');
+        if (!list) return;
+
         list.innerHTML = `
             <div class="notification-empty">
                 <i class="ti ti-loader-2 animate-spin"></i>
                 Loading...
             </div>
         `;
-        
+
         fetch('{{ route("notifications.latest") }}')
             .then(response => response.json())
             .then(data => {
@@ -1769,9 +1981,10 @@
                             No notifications
                         </div>
                     `;
+                    setBadge(data.unread_count || 0);
                     return;
                 }
-                
+
                 list.innerHTML = data.notifications.map(n => `
                     <a href="${n.link || '#'}" class="notification-item ${n.is_read ? '' : 'unread'}">
                         <div class="flex items-start gap-3">
@@ -1786,13 +1999,8 @@
                         </div>
                     </a>
                 `).join('');
-                
-                if (data.unread_count > 0) {
-                    badge.textContent = data.unread_count > 9 ? '9+' : data.unread_count;
-                    badge.classList.remove('hidden');
-                } else {
-                    badge.classList.add('hidden');
-                }
+
+                setBadge(data.unread_count || 0);
             })
             .catch(() => {
                 list.innerHTML = `
@@ -1803,20 +2011,34 @@
                 `;
             });
     }
-    
+
+    @auth
     fetch('{{ route("notifications.unread-count") }}')
         .then(response => response.json())
-        .then(data => {
-            if (data.count > 0) {
-                badge.textContent = data.count > 9 ? '9+' : data.count;
-                badge.classList.remove('hidden');
-            }
-        });
-    
-    document.addEventListener('click', function(e) {
-        if (notifDropdown && !notifDropdown.contains(e.target) && !bell.contains(e.target)) {
-            notifDropdown.classList.remove('open');
+        .then(data => setBadge(data.count || 0))
+        .catch(() => {});
+    @endauth
+
+    /* ---------- Click outside closes everything ---------- */
+    document.addEventListener('click', function (e) {
+        const t = e.target;
+        if (!t.closest('.profile-wrapper'))                            closeProfile();
+        if (!t.closest('#notifications-dropdown, .notification-bell')) closeNotifications();
+        if (!t.closest('#mobile-menu, #mobile-menu-btn'))              closeMobileMenu();
+    });
+
+    /* ---------- Escape key ---------- */
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') {
+            closeProfile();
+            closeNotifications();
+            closeMobileMenu();
         }
+    });
+
+    /* ---------- Resizing to desktop closes the mobile menu ---------- */
+    window.matchMedia('(min-width: 769px)').addEventListener('change', function (e) {
+        if (e.matches) closeMobileMenu();
     });
 </script>
 

@@ -874,6 +874,15 @@ Route::prefix('enrollment')->name('enrollment.')->group(function () {
 Route::get('/borrowings', [InstitutionBorrowingController::class, 'index'])->name('borrowings.index');
 Route::get('/borrowings/create', [InstitutionBorrowingController::class, 'create'])->name('borrowings.create');
 
+    // ─── My Borrowings (institution member view) ───
+    Route::get('/my-borrowings', [InstitutionBorrowingController::class, 'myBorrowings'])
+        ->name('my-borrowings');
+    Route::post('/my-borrowings/mark-messages-read', [InstitutionBorrowingController::class, 'markMessagesRead'])
+        ->name('my-borrowings.mark-messages-read');
+    Route::post('/my-borrowings/{borrowing}/request-return', [InstitutionBorrowingController::class, 'requestReturn'])
+        ->whereNumber('borrowing')
+        ->name('my-borrowings.request-return');
+
 // ⚠️ Static routes MUST come before /{borrowing} wildcard
 Route::get('/borrowings/print-bulk', [InstitutionBorrowingController::class, 'printBulk'])->name('borrowings.print-bulk');
 
