@@ -108,8 +108,9 @@
                 <table style="width: 100%; font-size: 0.875rem; border-collapse: collapse;">
                     <thead>
                         <tr style="background: rgba(91, 33, 182, 0.04); text-align: left; border-bottom: 1px solid #e2e0db;">
-                            <th style="padding: 0.75rem 1rem; font-size: 0.65rem; font-weight: 600; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em;">Book</th>
+                                                    <th style="padding: 0.75rem 1rem; font-size: 0.65rem; font-weight: 600; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em;">Book</th>
                             <th style="padding: 0.75rem 1rem; font-size: 0.65rem; font-weight: 600; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em;">Borrower</th>
+                            <th style="padding: 0.75rem 1rem; font-size: 0.65rem; font-weight: 600; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em;">Class / Level</th>
                             <th style="padding: 0.75rem 1rem; font-size: 0.65rem; font-weight: 600; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em;">Borrowed</th>
                             <th style="padding: 0.75rem 1rem; font-size: 0.65rem; font-weight: 600; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em;">Due Date</th>
                             <th style="padding: 0.75rem 1rem; font-size: 0.65rem; font-weight: 600; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em;">Status</th>
@@ -119,12 +120,26 @@
                     <tbody style="border-top: 1px solid #e2e0db;">
                         @foreach($borrowings as $borrowing)
                             <tr style="transition: background 0.2s; border-bottom: 1px solid #f0ede8;">
-                                <td style="padding: 0.75rem 1rem;">
-                                    <div style="display: flex; align-items: center; gap: 0.5rem;">
+                                                               <td style="padding: 0.75rem 1rem;">
+                                    <div style="display: flex; flex-direction: column; gap: 0.15rem;">
                                        <span style="font-weight: 500; color: #1a1a2e;">{{ Str::limit($borrowing->book?->title ?? '(Deleted Book)', 30) }}</span>
+                                       @if($borrowing->handed_over_by)
+                                           <span style="font-size: 0.7rem; color: #6b7280;">
+                                               <i class="ti ti-user-check" style="font-size: 0.7rem;"></i>
+                                      Handed over by: <strong style="color: #1a1a2e;">{{ $borrowing->handed_over_by }}</strong>
+                                           </span>
+                                       @endif
                                     </div>
                                 </td>
                                 <td style="padding: 0.75rem 1rem; color: #4b5563;">{{ $borrowing->user?->full_name ?? 'Unknown User' }}</td>
+                                <td style="padding: 0.75rem 1rem; color: #4b5563; font-size: 0.8rem;">
+                                    @php
+                                        $enr = $borrowing->user?->enrollmentRow;
+                                        $classLabel = $enr?->class_level
+                                            ?? ($enr ? trim(($enr->year_of_study ? 'Year ' . $enr->year_of_study : '') . ($enr->semester ? ' · Sem ' . $enr->semester : ''), ' ·') : null);
+                                    @endphp
+                                    {{ $classLabel ?: '—' }}
+                                </td>
                                 <td style="padding: 0.75rem 1rem; color: #6b7280;">{{ $borrowing->borrowed_at->format('M d, Y') }}</td>
                                 <td style="padding: 0.75rem 1rem;">
                                     <span style="{{ $borrowing->isOverdue() ? 'color: #dc2626; font-weight: 700;' : 'color: #6b7280;' }}">

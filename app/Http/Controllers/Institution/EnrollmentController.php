@@ -128,21 +128,16 @@ class EnrollmentController extends Controller
             fputcsv($handle, ['John Smith', 'john@example.com', 'lecturer']);
             fputcsv($handle, ['Mary Jones', '', 'teacher']);
         } elseif ($usesRegNumbers) {
-            // University/college template — reg number column
-            fputcsv($handle, ['full_name', 'email', 'reg_number', 'class_level']);
-            fputcsv($handle, ['Jane Doe', 'jane@example.com', '2024/1547', 'Year 1']);
-            fputcsv($handle, ['Baraka Samwel', '', '2024/1548', 'Year 1']);
-            fputcsv($handle, ['Amina Hassan', '', '2024/1549', 'Year 2']);
-            fputcsv($handle, ['full_name', 'email', 'reg_number', 'programme_code', 'current_semester', 'class_level']);
-            fputcsv($handle, ['Josiah Nashon', 'josiah@example.com', '2024/1547', 'BSC-CS', 'I', 'Year 1']);
+                      // University/college template — reg number column
+            fputcsv($handle, ['full_name', 'email', 'reg_number', 'programme_code', 'year_of_study', 'current_semester', 'class_level']);
+            fputcsv($handle, ['Josiah Nashon', 'josiah@example.com', '2024/1547', 'BSC-CS', '1', 'I', 'Year 1']);
+            fputcsv($handle, ['Amina Hassan', 'amina@example.com', '2024/1548', 'BSC-CS', '2', 'I', 'Year 2']);
 
         } else {
-            // School/library/bookstore template — name-based
+                       // School/library/bookstore template — name-based
             fputcsv($handle, ['full_name', 'email', 'class_level']);
             fputcsv($handle, ['Jane Doe', 'jane@example.com', 'Form 1']);
             fputcsv($handle, ['Baraka Samwel', '', 'Form 2']);
-            fputcsv($handle, ['full_name', 'email', 'current_semester', 'class_level']);
-            fputcsv($handle, ['josiah nashon', 'josiah@example.com', 'I', 'Form 1']);
         }
 
         fclose($handle);
@@ -168,8 +163,9 @@ private function parseCsv(string $path): array
     $classIdx    = array_search('class_level', $header);
     $positionIdx = array_search('position', $header);
     $regIdx      = array_search('reg_number', $header);
-    $programmeIdx = array_search('programme_code', $header);
-$semesterIdx  = array_search('current_semester', $header);
+       $programmeIdx = array_search('programme_code', $header);
+    $semesterIdx  = array_search('current_semester', $header);
+    $yearIdx      = array_search('year_of_study', $header);
 
     if ($nameIdx === false) {
         fclose($handle);
@@ -186,8 +182,9 @@ $semesterIdx  = array_search('current_semester', $header);
             'class_level' => $classIdx !== false ? (trim($data[$classIdx] ?? '') ?: null) : null,
             'position'    => $positionIdx !== false ? (trim($data[$positionIdx] ?? '') ?: null) : null,
             'reg_number'  => $regIdx !== false ? (trim($data[$regIdx] ?? '') ?: null) : null,
-            'programme_code'   => $programmeIdx !== false ? (trim($data[$programmeIdx] ?? '') ?: null) : null,
-'current_semester' => $semesterIdx !== false ? (trim($data[$semesterIdx] ?? '') ?: null) : null,
+                       'programme_code'   => $programmeIdx !== false ? (trim($data[$programmeIdx] ?? '') ?: null) : null,
+            'current_semester' => $semesterIdx !== false ? (trim($data[$semesterIdx] ?? '') ?: null) : null,
+            'year_of_study'    => $yearIdx !== false ? (trim($data[$yearIdx] ?? '') ?: null) : null,
         ];
     }
     fclose($handle);

@@ -12,7 +12,7 @@ use Illuminate\Support\Str;
 
 class InstitutionEnrollmentService
 {
-    public function enrollOne(
+       public function enrollOne(
         Institution $institution,
         string $fullName,
         ?string $email,
@@ -21,7 +21,8 @@ class InstitutionEnrollmentService
         ?string $classLevel = null,
         ?string $regNumber = null,
         ?int $programmeId = null,
-        ?string $currentSemester = null
+        ?string $currentSemester = null,
+        ?int $yearOfStudy = null
     ): array {
         $fullName = trim($fullName);
         $email = $email ? strtolower(trim($email)) : null;
@@ -79,9 +80,9 @@ class InstitutionEnrollmentService
 
         try {
             $user = DB::transaction(function () use (
-                $institution, $fullName, $email, $role, $position,
+                              $institution, $fullName, $email, $role, $position,
                 $classLevel, $regNumber, $tempPassword, $emailIsPlaceholder,
-                $programmeId, $currentSemester
+                $programmeId, $currentSemester, $yearOfStudy
             ) {
                 $user = User::create([
                     'full_name' => $fullName,
@@ -91,10 +92,11 @@ class InstitutionEnrollmentService
                     'must_change_password' => true,
                     'role' => $role,
                     'position' => $role === 'instructor' ? $position : null,
-                    'class_level' => $classLevel,
+                                        'class_level' => $classLevel,
                     'current_semester' => $currentSemester,
                     'reg_number' => $regNumber,
                     'programme_id' => $programmeId,
+                    'year_of_study' => $yearOfStudy,
                     'institution_id' => $institution->id,
                     'wallet_balance' => 0,
                     'referral_code' => User::generateReferralCode(),
@@ -151,13 +153,19 @@ class InstitutionEnrollmentService
         $created = $skipped = $failed = 0;
 
         foreach ($rows as $row) {
-            // Resolve programme_code → programme_id (if CSV column present)
-            $programmeId = null;
+                        $programmeId = null;
             if (!empty($row['programme_code'])) {
                 $programme = \App\Models\Programme::where('institution_id', $institution->id)
                     ->where('code', strtoupper(trim($row['programme_code'])))
                     ->first();
                 $programmeId = $programme?->id;
+            }
+
+            $yearOfStudy = null;
+            if (!empty($row['year_of_study'])) {
+                $yearOfStudy = (int) $row['year_of_study'];
+            } elseif (!empty($row['class_level']) && preg_match('/Year\s*(\d+)/i', $row['class_level'], $m)) {
+                $yearOfStudy = (int) $m[1];
             }
 
             [$status, $reason, $user, $tempPassword] = $this->enrollOne(
@@ -169,7 +177,8 @@ class InstitutionEnrollmentService
                 $row['class_level'] ?? $defaultClassLevel,
                 $row['reg_number'] ?? null,
                 $programmeId,
-                $row['current_semester'] ?? null
+                $row['current_semester'] ?? null,
+                $yearOfStudy
             );
 
             $batch->rows()->create([
@@ -179,8 +188,11 @@ class InstitutionEnrollmentService
                 'reason' => $reason,
                 'temp_password' => $status === 'created' ? $tempPassword : null,
                 'user_id' => $user?->id,
+                'programme_id' => $programmeId,
+                'year_of_study' => $yearOfStudy,
+                'semester' => $row['current_semester'] ?? null,
+                'class_level' => $row['class_level'] ?? $defaultClassLevel,
             ]);
-
             match ($status) {
                 'created' => $created++,
                 'skipped' => $skipped++,

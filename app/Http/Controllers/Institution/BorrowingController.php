@@ -18,9 +18,8 @@ class BorrowingController extends Controller
         if (!$institution) {
             abort(403, 'You do not belong to any institution.');
         }
-
         $query = Borrowing::where('institution_id', $institution->id)
-            ->with(['book', 'user']);
+            ->with(['book', 'user.enrollmentRow.programme']);
 
         if ($request->filled('status')) {
             if ($request->status === 'overdue') {
@@ -149,7 +148,7 @@ class BorrowingController extends Controller
             abort(403, 'This borrowing does not belong to your institution.');
         }
 
-        $borrowing->load(['book', 'user', 'borrowedBy', 'returnedTo']);
+                $borrowing->load(['book', 'user.enrollmentRow.programme', 'borrowedBy', 'returnedTo']);
 
         return view('institution.borrowings.show', compact('borrowing'));
     }

@@ -765,5 +765,81 @@ class MemberController extends Controller
         if (!$user->institution_id) {
             $user->update(['institution_id' => $institution->id]);
         }
+        }
+
+            /**
+     * List students with missing academic info.
+     */
+    public function completeAcademic(Request $request)
+    {
+        $institution = auth()->user()->institution;
+        abort_unless($institution, 403);
+
+        $query = \App\Models\User::where('institution_id', $institution->id)
+            ->where(function ($q) {
+                $q->whereHas('roles', fn ($r) => $r->where('name', 'user'))
+                  ->orWhere('role', 'user');
+            })
+            ->with('enrollmentRow.programme');
+
+        // Filter: only those with missing info
+        if ($request->input('filter') !== 'all') {
+            $query->where(function ($q) use ($institution) {
+                if ($institution->usesProgrammeHierarchy()) {
+                    $q->whereNull('programme_id')
+                      ->orWhereNull('year_of_study')
+                      ->orWhereNull('current_semester');
+                } else {
+                    $q->whereNull('class_level');
+                }
+            });
+        }
+
+        $students = $query->orderBy('full_name')->paginate(30)->appends($request->query());
+
+        $programmes = \App\Models\Programme::where('institution_id', $institution->id)
+            ->where('is_active', true)
+            ->orderBy('name')
+            ->get();
+
+        return view('institution.members.complete-academic', compact('institution', 'students', 'programmes'));
+    }
+
+    /**
+     * Save academic info for one student.
+     */
+    public function saveAcademic(Request $request, int $userId)
+    {
+        $institution = auth()->user()->institution;
+        abort_unless($institution, 403);
+
+        $user = \App\Models\User::where('institution_id', $institution->id)->findOrFail($userId);
+
+        $rules = $institution->usesProgrammeHierarchy()
+            ? [
+                'programme_id'     => 'required|exists:programmes,id',
+                'year_of_study'    => 'required|integer|min:1|max:10',
+                'current_semester' => 'required|in:I,II',
+            ]
+            : [
+                'class_level' => 'required|string|max:50',
+            ];
+
+        $validated = $request->validate($rules);
+
+        $user->update($validated);
+
+        // Also sync to enrollment row (so student notes view can find them via either)
+        $row = \App\Models\InstitutionEnrollmentRow::where('user_id', $user->id)->latest()->first();
+        if ($row) {
+            $row->update([
+                'programme_id'   => $user->programme_id,
+                'year_of_study'  => $user->year_of_study,
+                'semester'       => $user->current_semester,
+                'class_level'    => $user->class_level,
+            ]);
+        }
+
+        return back()->with('success', "Academic info saved for {$user->full_name}.");
     }
 }

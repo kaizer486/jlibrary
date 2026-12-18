@@ -58,9 +58,18 @@
                         </h3>
                     </div>
                     <div style="padding: 1rem 1.25rem;">
-                        <div style="display: flex; justify-content: space-between; padding: 0.5rem 0; border-bottom: 1px solid #f0ede8;">
+                                              <div style="display: flex; justify-content: space-between; padding: 0.5rem 0; border-bottom: 1px solid #f0ede8;">
                             <span style="color: #6b7280; font-size: 0.85rem;">Borrower</span>
                             <span style="color: #1a1a2e; font-weight: 500; font-size: 0.85rem;">{{ $borrowing->user->full_name }}</span>
+                        </div>
+                        @php
+                            $enr = $borrowing->user?->enrollmentRow;
+                            $classLabel = $enr?->class_level
+                                ?? ($enr ? trim(($enr->year_of_study ? 'Year ' . $enr->year_of_study : '') . ($enr->semester ? ' · Sem ' . $enr->semester : ''), ' ·') : null);
+                        @endphp
+                        <div style="display: flex; justify-content: space-between; padding: 0.5rem 0; border-bottom: 1px solid #f0ede8;">
+                            <span style="color: #6b7280; font-size: 0.85rem;">Class / Level</span>
+                            <span style="color: #1a1a2e; font-weight: 500; font-size: 0.85rem;">{{ $classLabel ?: '—' }}</span>
                         </div>
                         <div style="display: flex; justify-content: space-between; padding: 0.5rem 0; border-bottom: 1px solid #f0ede8;">
                             <span style="color: #6b7280; font-size: 0.85rem;">Email</span>
@@ -83,10 +92,16 @@
                             <span style="color: #6b7280; font-size: 0.85rem;">Status</span>
                             <span>{!! $borrowing->status_badge !!}</span>
                         </div>
-                        @if($borrowing->notes)
+                                             @if($borrowing->notes)
                             <div style="display: flex; justify-content: space-between; padding: 0.5rem 0;">
                                 <span style="color: #6b7280; font-size: 0.85rem;">Notes</span>
                                 <span style="color: #1a1a2e; font-weight: 500; font-size: 0.85rem; text-align: right; max-width: 60%;">{{ $borrowing->notes }}</span>
+                            </div>
+                        @endif
+                        @if($borrowing->handed_over_by)
+                            <div style="display: flex; justify-content: space-between; padding: 0.5rem 0;">
+                        <span style="color: #6b7280; font-size: 0.85rem;">Handed over by</span>
+                                <span style="color: #1a1a2e; font-weight: 600; font-size: 0.85rem;">{{ $borrowing->handed_over_by }}</span>
                             </div>
                         @endif
                     </div>

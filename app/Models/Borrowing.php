@@ -21,6 +21,7 @@ class Borrowing extends Model
         'notes',
         'borrowed_by',
         'returned_to',
+        'handed_over_by',
     ];
 
     protected $casts = [

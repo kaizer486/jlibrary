@@ -428,6 +428,15 @@ public function orders()
         return $query->where('institution_id', $institutionId);
     }
 
+        /**
+     * Books that belong to the global / author catalogue — i.e. NOT owned by
+     * an institution. These are the only books Super Admin may see.
+     */
+    public function scopeGlobalOnly($query)
+    {
+        return $query->whereNull('institution_id');
+    }
+
     public function scopeAvailable($query)
     {
         return $query->where('availability', 'available')

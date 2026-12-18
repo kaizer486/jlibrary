@@ -96,8 +96,14 @@
                 <a href="{{ route('institution.members.create') }}" style="display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.6rem 1.25rem; background: #db570a; color: white; border: none; border-radius: 0.5rem; font-weight: 600; font-size: 0.875rem; transition: all 0.2s; text-decoration: none; cursor: pointer;">
                     <i class="ti ti-plus"></i> Add Member
                 </a>
+
+                <a href="{{ route('institution.members.complete-academic') }}"
+   style="display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.6rem 1rem; background: #fef3c7; color: #92400e; border: 1px solid #fde68a; border-radius: 0.5rem; font-weight: 600; font-size: 0.85rem; text-decoration: none;">
+    <i class="ti ti-school"></i> Complete Academic Info
+</a>
             @endcan
         </div>
+        
     </div>
 
     <!-- Stats -->

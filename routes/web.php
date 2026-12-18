@@ -485,11 +485,19 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/pesapal/initiate', [MultiPaymentController::class, 'initiatePesapalPayment'])->name('pesapal.initiate');
     });
 
+    
+
       // ---- Notes (institution-wide browse) ----
     Route::prefix('institution')->name('institution.')->group(function () {
         Route::get('/notes', [\App\Http\Controllers\Institution\NoteController::class, 'index'])->name('notes.index');
         Route::get('/notes/{note}', [\App\Http\Controllers\Institution\NoteController::class, 'show'])->name('notes.show');
         Route::get('/notes/{note}/download', [\App\Http\Controllers\Institution\NoteController::class, 'download'])->name('notes.download');
+    });
+
+        Route::prefix('institution')->name('institution.')->group(function () {
+        Route::get('/notes/my', [\App\Http\Controllers\Institution\NoteController::class, 'myNotes'])->name('notes.my');
+        Route::get('/notes/my/{note}', [\App\Http\Controllers\Institution\NoteController::class, 'showStudentNote'])->whereNumber('note')->name('notes.my.show');
+        Route::get('/notes/my/{note}/file/{fileId}', [\App\Http\Controllers\Institution\NoteController::class, 'downloadStudentFile'])->whereNumber(['note','fileId'])->name('notes.my.file');
     });
     // ---- Referrals ----
     Route::prefix('referrals')->name('referrals.')->group(function () {
@@ -797,7 +805,9 @@ Route::middleware(['auth', 'author.seller'])->prefix('marketplace')->name('marke
 
 Route::middleware(['auth'])->prefix('instructor')->name('instructor.')->group(function () {
     Route::get('/dashboard', [InstructorDashboardController::class, 'index'])->name('dashboard');
+    Route::post('/notes/upload-file', [\App\Http\Controllers\Instructor\NoteController::class, 'uploadFile'])->name('notes.upload-file');
     Route::resource('notes', \App\Http\Controllers\Instructor\NoteController::class); 
+    
     Route::post('notes/{note}/toggle-publish', [\App\Http\Controllers\Instructor\NoteController::class, 'togglePublish'])->name('notes.toggle-publish');
     Route::resource('courses', InstructorCourseController::class);
     Route::post('/courses/{course}/lessons', [InstructorCourseController::class, 'addLesson'])->name('courses.lessons.store');
@@ -825,9 +835,11 @@ Route::middleware(['auth', 'institution'])->prefix('institution')->name('institu
     // Shelves
     Route::resource('shelves', InstitutionShelfController::class);
 
+    Route::get('/members/complete-academic', [App\Http\Controllers\Institution\MemberController::class, 'completeAcademic'])->name('members.complete-academic');
+    Route::post('/members/{user}/save-academic', [App\Http\Controllers\Institution\MemberController::class, 'saveAcademic'])->name('members.save-academic');
+
     // Members
-    // ⚠️ Static routes MUST come before Route::resource() to avoid being
-    //    shadowed by the /members/{member} wildcard.
+    
     Route::get('/members/directory', [InstitutionMemberController::class, 'directory'])->name('members.directory');
     Route::get('/members/export', [InstitutionMemberController::class, 'export'])->name('members.export');
     Route::get('/members/trashed', [InstitutionMemberController::class, 'trashed'])->name('members.trashed');

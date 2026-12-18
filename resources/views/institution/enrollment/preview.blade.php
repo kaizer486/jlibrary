@@ -29,8 +29,11 @@
                         <th style="padding: 0.6rem 1rem; color: #6b7280; font-weight: 600; font-size: 0.7rem; text-transform: uppercase;">#</th>
                         <th style="padding: 0.6rem 1rem; color: #6b7280; font-weight: 600; font-size: 0.7rem; text-transform: uppercase;">Full Name</th>
                                                <th style="padding: 0.6rem 1rem; color: #6b7280; font-weight: 600; font-size: 0.7rem; text-transform: uppercase;">Email</th>
-                        @if($role === 'user')
+                                               @if($role === 'user')
                             <th style="padding: 0.6rem 1rem; color: #6b7280; font-weight: 600; font-size: 0.7rem; text-transform: uppercase;">Reg Number</th>
+                            <th style="padding: 0.6rem 1rem; color: #6b7280; font-weight: 600; font-size: 0.7rem; text-transform: uppercase;">Programme</th>
+                            <th style="padding: 0.6rem 1rem; color: #6b7280; font-weight: 600; font-size: 0.7rem; text-transform: uppercase;">Year</th>
+                            <th style="padding: 0.6rem 1rem; color: #6b7280; font-weight: 600; font-size: 0.7rem; text-transform: uppercase;">Sem</th>
                         @endif
                         <th style="padding: 0.6rem 1rem; color: #6b7280; font-weight: 600; font-size: 0.7rem; text-transform: uppercase;">{{ $role === 'instructor' ? 'Position' : 'Class / Level' }}</th>
                     </tr>
@@ -41,8 +44,11 @@
                             <td style="padding: 0.6rem 1rem; color: #9ca3af;">{{ $i + 1 }}</td>
                             <td style="padding: 0.6rem 1rem; color: #1f2937;">{{ $row['full_name'] ?: '—' }}</td>
                                                      <td style="padding: 0.6rem 1rem; color: #1f2937; font-family: monospace;">{{ $row['email'] ?? '—' }}</td>
-                            @if($role === 'user')
+                                                      @if($role === 'user')
                                 <td style="padding: 0.6rem 1rem; color: #4b5563; font-family: monospace;">{{ $row['reg_number'] ?? '—' }}</td>
+                                <td style="padding: 0.6rem 1rem; color: #4b5563; font-family: monospace;">{{ $row['programme_code'] ?? '—' }}</td>
+                                <td style="padding: 0.6rem 1rem; color: #4b5563;">{{ $row['year_of_study'] ?? '—' }}</td>
+                                <td style="padding: 0.6rem 1rem; color: #4b5563;">{{ $row['current_semester'] ?? '—' }}</td>
                             @endif
                             <td style="padding: 0.6rem 1rem; color: #4b5563;">{{ $row['class_level'] ?? $row['position'] ?? '—' }}</td>
                         </tr>

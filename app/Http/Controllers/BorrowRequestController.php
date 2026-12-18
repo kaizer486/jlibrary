@@ -210,6 +210,13 @@ class BorrowRequestController extends Controller
             return back()->with('error', "Book '{$book->title}' is no longer available for borrowing.");
         }
 
+             $request->validate([
+            'handed_over_by' => 'required|string|min:2|max:120',
+              ], [
+            'handed_over_by.required' => 'Enter the name of the person who handed over the book.',
+            'handed_over_by.min'      => 'The name must be at least 2 characters.',
+        ]);
+
         try {
             DB::beginTransaction();
 
@@ -222,12 +229,13 @@ class BorrowRequestController extends Controller
                 'status'         => 'borrowed',
                 'notes'          => $borrowRequest->reason,
                 'borrowed_by'    => auth()->id(),
+                'handed_over_by' => trim($request->input('handed_over_by')),
             ]);
 
             $borrowRequest->update([
                 'status'      => 'approved',
                 'approved_at' => now(),
-                'admin_notes' => $request->input('admin_notes'),
+                'admin_notes' => $request->input('admin_notes') ?: trim($request->input('handed_over_by')),
             ]);
 
             $book->update(['availability' => 'borrowed']);
@@ -555,8 +563,8 @@ public function message(Request $request, $id)
         $count = 0;
         foreach ($requests as $r) {
             try {
-                match ($request->action) {
-                    'approve' => $r->isPending() ? $this->approveOne($r) : null,
+                               match ($request->action) {
+                    'approve' => $r->isPending() ? $this->approveOne($r, $request->input('handed_over_by', 'Bulk approval')) : null,
                     'reject'  => $r->isPending() ? $r->update(['status' => 'rejected', 'rejected_at' => now(), 'admin_notes' => $request->input('admin_notes', 'Bulk rejected')]) : null,
                     'delete'  => in_array($r->status, ['rejected', 'cancelled']) ? $r->delete() : null,
                 };
@@ -572,7 +580,7 @@ public function message(Request $request, $id)
     /**
      * Approve helper for bulk.
      */
-    protected function approveOne(BorrowRequest $borrowRequest): void
+        protected function approveOne(BorrowRequest $borrowRequest, ?string $handedOverBy = null): void
     {
         $book = $borrowRequest->book;
         if (!$book || !$book->isAvailableToBorrow()) return;
@@ -586,9 +594,10 @@ public function message(Request $request, $id)
                 'borrowed_at'    => now(),
                 'due_date'       => now()->addDays($borrowRequest->duration_days),
                 'status'         => 'borrowed',
-                'borrowed_by'    => auth()->id(),
+                              'borrowed_by'    => auth()->id(),
+                'handed_over_by' => $handedOverBy,
             ]);
-            $borrowRequest->update(['status' => 'approved', 'approved_at' => now()]);
+            $borrowRequest->update(['status' => 'approved', 'approved_at' => now(), 'admin_notes' => $handedOverBy]);
             $book->update(['availability' => 'borrowed']);
             DB::commit();
         } catch (\Throwable $e) {

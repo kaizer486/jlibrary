@@ -168,9 +168,19 @@
                                 <td>
                                     <div class="flex items-center gap-2">
                                         <div class="br-avatar">{{ strtoupper(substr($r->user?->full_name ?? $r->user?->name ?? '?', 0, 1)) }}</div>
-                                        <div class="min-w-0">
+                                                                             <div class="min-w-0">
                                             <p class="font-medium truncate" style="max-width:160px;">{{ $r->user?->full_name ?? $r->user?->name ?? 'Unknown' }}</p>
                                             <p class="text-xs" style="color:var(--warm-text-soft);">{{ $r->user?->email }}</p>
+                                            @php
+                                                $enr = $r->user?->enrollmentRow;
+                                                $classLabel = $enr?->class_level
+                                                    ?? ($enr ? trim(($enr->year_of_study ? 'Year ' . $enr->year_of_study : '') . ($enr->semester ? ' · Sem ' . $enr->semester : ''), ' ·') : null);
+                                            @endphp
+                                            @if($classLabel)
+                                                <p class="text-xs" style="color:var(--warm-terra);font-weight:600;">
+                                                    <i class="ti ti-school" style="font-size:0.7rem;"></i> {{ $classLabel }}
+                                                </p>
+                                            @endif
                                         </div>
                                     </div>
                                 </td>
@@ -244,8 +254,15 @@
             <form method="POST" id="form-{{ $key }}">
                 @csrf
                 <div class="br-modal-body">
-                    @if($key === 'approve')
+                                      @if($key === 'approve')
                         <p style="color:var(--warm-text-soft);font-size:.9rem;">Approve this request? A borrowing record will be created and the book marked as borrowed.</p>
+                        <label class="block text-sm font-semibold mt-3 mb-1">Handed over by <span style="color:#DC2626;">*</span></label>
+                        <input type="text" name="handed_over_by" class="br-input" required maxlength="120"
+                               placeholder="Enter the name of the person who handed over the book"
+                               value="{{ old('handed_over_by') }}">
+                        <p style="color:var(--warm-text-soft);font-size:.75rem;margin-top:4px;">
+                            <i class="ti ti-info-circle"></i> Required. This name will appear on the borrowing record.
+                        </p>
                         <label class="block text-sm font-semibold mt-3 mb-1">Admin Notes (optional)</label>
                         <textarea name="admin_notes" rows="3" class="br-input"></textarea>
                     @elseif($key === 'reject')

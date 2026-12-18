@@ -52,6 +52,7 @@ class User extends Authenticatable
         'institution_id',
         'position',
         'programme_id',
+        'year_of_study',
         'class_level',
         'current_semester',
         'reg_number',
@@ -471,6 +472,11 @@ public static function findByInstitutionLogin(string $code, string $firstName, ?
     public function institution(): BelongsTo
     {
         return $this->belongsTo(Institution::class);
+    }
+    public function enrollmentRow(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(\App\Models\InstitutionEnrollmentRow::class, 'user_id')
+            ->latestOfMany();
     }
 
     public function institutions()

@@ -183,9 +183,9 @@ class BookController extends Controller
         ]
     ];
 
-    public function index(Request $request)
+      public function index(Request $request)
     {
-        $query = Book::with('uploader', 'institution');
+        $query = Book::globalOnly()->with('uploader', 'institution');
         
         // Search
         if ($request->search) {
@@ -199,11 +199,7 @@ class BookController extends Controller
         if ($request->status && $request->status !== 'all') {
             $query->where('status', $request->status);
         }
-        
-        // Filter by institution
-        if ($request->institution_id && $request->institution_id !== 'all') {
-            $query->where('institution_id', $request->institution_id);
-        }
+              // Institution filter removed — Super Admin scope is global-only books.
         
         // Filter by price type
         if ($request->price_type && $request->price_type !== 'all') {
@@ -257,14 +253,14 @@ class BookController extends Controller
         
         $books = $query->paginate(24);
         
-        // Stats
-        $totalBooks = Book::count();
-        $approvedBooks = Book::where('status', 'approved')->count();
-        $pendingBooks = Book::where('status', 'pending')->count();
-        $paidBooks = Book::where('is_paid', 1)->count();
-        $freeBooks = Book::where('is_paid', 0)->count();
-        $featuredBooks = Book::where('is_featured', true)->count();
-        $trendingBooks = Book::where('is_trending', true)->count();
+              // Stats (global-only — Super Admin never sees institution-private books)
+        $totalBooks    = Book::globalOnly()->count();
+        $approvedBooks = Book::globalOnly()->where('status', 'approved')->count();
+        $pendingBooks  = Book::globalOnly()->where('status', 'pending')->count();
+        $paidBooks     = Book::globalOnly()->where('is_paid', 1)->count();
+        $freeBooks     = Book::globalOnly()->where('is_paid', 0)->count();
+        $featuredBooks = Book::globalOnly()->where('is_featured', true)->count();
+        $trendingBooks = Book::globalOnly()->where('is_trending', true)->count();
         $institutions = Institution::where('status', 'approved')->get();
         $categories = array_keys($this->categories);
         
@@ -358,8 +354,13 @@ class BookController extends Controller
         return redirect()->route('super-admin.books.index')->with('success', 'Book added successfully!');
     }
     
-    public function show(Book $book)
+      public function show(Book $book)
     {
+        // Institution-private books are not visible to Super Admin
+        if ($book->institution_id !== null) {
+            abort(403, 'This book belongs to an institution and is not visible at the system level.');
+        }
+
         $book->load(['uploader', 'institution', 'ratings.user', 'reviews.user']);
         $book->loadCount(['ratings', 'reviews', 'bookmarks']);
         
@@ -368,6 +369,9 @@ class BookController extends Controller
     
     public function edit(Book $book)
     {
+            if ($book->institution_id !== null) {
+            abort(403, 'This book belongs to an institution and cannot be managed by Super Admin.');
+        }
         $institutions = Institution::where('status', 'approved')->get();
         $categories = $this->categories;
         return view('super-admin.books.edit', compact('book', 'institutions', 'categories'));
@@ -455,6 +459,9 @@ class BookController extends Controller
     
     public function destroy(Book $book)
     {
+                if ($book->institution_id !== null) {
+            abort(403, 'This book belongs to an institution and cannot be managed by Super Admin.');
+        }
         if ($book->file_path && Storage::disk('public')->exists($book->file_path)) {
             Storage::disk('public')->delete($book->file_path);
         }
@@ -470,6 +477,9 @@ class BookController extends Controller
     
     public function toggleStatus(Book $book)
     {
+                if ($book->institution_id !== null) {
+            abort(403, 'This book belongs to an institution and cannot be managed by Super Admin.');
+        }
         $book->status = $book->status === 'approved' ? 'rejected' : 'approved';
         $book->save();
         
@@ -478,6 +488,10 @@ class BookController extends Controller
     
     public function toggleFeatured(Book $book)
     {
+        if ($book->institution_id !== null) {
+            abort(403, 'This book belongs to an institution and cannot be managed by Super Admin.');
+        }
+
         $book->is_featured = !$book->is_featured;
         $book->save();
         
@@ -486,6 +500,9 @@ class BookController extends Controller
     
     public function toggleTrending(Book $book)
     {
+                if ($book->institution_id !== null) {
+            abort(403, 'This book belongs to an institution and cannot be managed by Super Admin.');
+        }
         $book->is_trending = !$book->is_trending;
         $book->save();
         
@@ -495,10 +512,16 @@ class BookController extends Controller
     public function bulkAction(Request $request)
     {
         $action = $request->action;
-        $ids = $request->ids;
+              $ids = $request->ids;
         
         if (!$ids || !is_array($ids)) {
             return response()->json(['success' => false, 'message' => 'No books selected']);
+        }
+
+        // Refuse to touch institution-private books
+        $ids = Book::globalOnly()->whereIn('id', $ids)->pluck('id')->toArray();
+        if (empty($ids)) {
+            return response()->json(['success' => false, 'message' => 'No eligible books selected.']);
         }
         
         try {
