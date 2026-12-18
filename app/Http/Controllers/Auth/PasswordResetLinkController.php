@@ -21,9 +21,20 @@ class PasswordResetLinkController extends Controller
             'email' => ['required', 'email'],
         ]);
 
-        $status = Password::sendResetLink(
-            $request->only('email')
-        );
+        try {
+            $status = Password::sendResetLink(
+                $request->only('email')
+            );
+        } catch (\Throwable $e) {
+            // Log the real error, show the user a friendly message
+            report($e);
+
+            return back()
+                ->withInput($request->only('email'))
+                ->withErrors([
+                    'email' => 'We could not send the email right now. Please try again later.',
+                ]);
+        }
 
         return $status == Password::RESET_LINK_SENT
             ? back()->with('status', __($status))

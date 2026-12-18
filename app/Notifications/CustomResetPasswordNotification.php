@@ -24,19 +24,25 @@ class CustomResetPasswordNotification extends Notification
 
     public function toMail($notifiable)
     {
-        $email = $notifiable->getEmailForPasswordReset();
-        $name  = $notifiable->name ?? $notifiable->full_name ?? 'User';
+        $email  = $notifiable->getEmailForPasswordReset();
+        $name   = $notifiable->name ?? $notifiable->full_name ?? 'User';
+        $expire = config('auth.passwords.' . config('auth.defaults.passwords') . '.expire', 60);
 
         $url = url(route('password.reset', [
             'token' => $this->token,
             'email' => $email,
         ], false));
 
+        $data = [
+            'url'    => $url,
+            'name'   => $name,
+            'expire' => $expire,
+        ];
+
+        // HTML version + plain-text version (multipart/alternative)
         return (new MailMessage)
             ->subject('Reset Your JLIBRARY Password')
-            ->view('emails.reset-password', [
-                'url'  => $url,
-                'name' => $name,
-            ]);
+            ->view('emails.reset-password', $data)
+            ->text('emails.reset-password-text', $data);
     }
 }
