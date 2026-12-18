@@ -35,24 +35,27 @@ class InstitutionCreationRequest extends Model
 {
     use SoftDeletes;
 
-    protected $fillable = [
-        'user_id',
-        'name',
-        'type',
-        'email',
-        'phone',
-        'city',
-        'region',
-        'address',
-        'description',
-        'website',
-        'motivation',
-        'document_path',
-        'status',
-        'rejection_reason',
-        'approved_by',
-        'approved_at',
-    ];
+   protected $fillable = [
+    'user_id',
+    'name',
+    'institution_code',
+    'type',
+    'email',
+    'phone',
+    'city',
+    'region',
+    'address',
+    'description',
+    'website',
+    'motivation',
+    'document_path',
+    'status',
+    'rejection_reason',
+    'approved_by',
+    'approved_at',
+    'max_users',
+    'max_books',
+];
 
     protected $casts = [
         'approved_at' => 'datetime',
