@@ -175,6 +175,20 @@
                 <textarea name="description" rows="5" 
                           class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">{{ old('description') }}</textarea>
             </div>
+            {{-- Copyright confirmation --}}
+<div class="mt-5 p-4 bg-amber-50 border border-amber-200 rounded-xl">
+    <label class="flex items-start gap-3 cursor-pointer">
+        <input type="checkbox" name="rights_confirmed" value="1"
+               {{ old('rights_confirmed', $book->rights_confirmed ?? false) ? 'checked' : '' }}
+               class="mt-1 w-4 h-4 text-amber-600 rounded focus:ring-amber-500">
+        <span class="text-sm text-gray-700">
+            <strong>I confirm that I own the rights to this book</strong>, or I have the legal permission from the copyright holder to distribute it through JLIBRARY. I understand that uploading a book without proper rights may result in account suspension and legal action.
+        </span>
+    </label>
+    @error('rights_confirmed')
+        <p class="text-red-500 text-xs mt-2">{{ $message }}</p>
+    @enderror
+</div>
 
             <!-- Form Actions -->
             <div class="flex gap-3 mt-8 pt-6 border-t border-gray-200">

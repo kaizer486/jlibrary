@@ -10,18 +10,22 @@ use App\Models\User;
 use App\Services\CommissionService;
 use App\Services\PesapalService;
 use App\Services\SubscriptionPaymentService;
+use App\Mail\PurchaseConfirmationMail;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
+use App\Services\BookPinService;
 
 class BookPurchaseController extends Controller
 {
-    public function __construct(
-        protected CommissionService $commissionService,
-        protected PesapalService $pesapal
-    ) {}
+  public function __construct(
+    protected CommissionService $commissionService,
+    protected PesapalService $pesapal,
+    protected BookPinService $pins
+) {}
 
     private function findBook($bookId)
     {
@@ -56,7 +60,6 @@ class BookPurchaseController extends Controller
     {
         $payment = Payment::where('user_id', Auth::id())->findOrFail($paymentId);
 
-        // Give it one more chance to finalize right now, in case IPN/callback landed just after last check
         if ($payment->status !== 'completed' && $payment->order_tracking_id) {
             $this->finalize($payment);
             $payment->refresh();
@@ -106,7 +109,6 @@ class BookPurchaseController extends Controller
         try {
             $lockedUser = User::where('id', $user->id)->lockForUpdate()->first();
 
-            // Re-check under the lock: the balance may have changed since the check above.
             if ($lockedUser->wallet_balance < $book->price) {
                 DB::rollBack();
                 return redirect()->back()->with('error', 'Insufficient wallet balance.');
@@ -146,6 +148,8 @@ class BookPurchaseController extends Controller
             $this->addToLibrary($lockedUser, $book);
 
             DB::commit();
+
+            $this->ensurePinAndNotify($lockedUser, $book, $payment);
 
             return redirect()->route('book.purchase.success', $payment->id);
         } catch (\Exception $e) {
@@ -190,10 +194,7 @@ class BookPurchaseController extends Controller
         return redirect()->away($result['redirect_url']);
     }
 
-    /**
-     * Browser redirect back from Pesapal.
-     * The tracking id in the URL is NOT trusted: finalize() always uses the one we stored.
-     */
+    /** Browser redirect back from Pesapal. */
     public function pesapalCallback(Request $request, $paymentId)
     {
         $payment = Payment::findOrFail($paymentId);
@@ -206,10 +207,7 @@ class BookPurchaseController extends Controller
         return view('book.purchase-confirming', ['payment' => $payment]);
     }
 
-    /**
-     * Server-to-server IPN. PesapalService registers ONE ipn id (the book URL) for every
-     * order, so subscription payments also arrive here and are handed to their own service.
-     */
+    /** Server-to-server IPN. */
     public function pesapalIpn(Request $request)
     {
         $orderTrackingId = $request->query('OrderTrackingId');
@@ -246,7 +244,7 @@ class BookPurchaseController extends Controller
 
     /**
      * Single source of truth for completing a Pesapal purchase. Idempotent.
-     * Always verifies the tracking id WE stored for this payment, never one supplied in a request.
+     * Sends the confirmation email only when the payment actually transitions to completed.
      */
     private function finalize(Payment $payment): void
     {
@@ -257,7 +255,6 @@ class BookPurchaseController extends Controller
         $status = $this->pesapal->getOrderStatus($orderTrackingId);
         if (!$status['success'] || strtoupper($status['status']) !== 'COMPLETED') return;
 
-        // Never complete a purchase that was paid for with less than the price.
         $paidAmount = (float) ($status['amount'] ?? 0);
         if ($paidAmount > 0 && $paidAmount + 0.01 < (float) $payment->amount) {
             Log::error('Pesapal paid amount is lower than expected', [
@@ -268,7 +265,9 @@ class BookPurchaseController extends Controller
             return;
         }
 
-        DB::transaction(function () use ($payment, $status) {
+        $wasCompleted = false;
+
+        DB::transaction(function () use ($payment, $status, &$wasCompleted) {
             $locked = Payment::where('id', $payment->id)->lockForUpdate()->first();
 
             if ($locked->status === 'completed' || $locked->webhook_processed_at !== null) return;
@@ -302,20 +301,38 @@ class BookPurchaseController extends Controller
                     $this->commissionService->processCommission($author, $user, $book, $locked->amount);
                 }
             }
+
+            $wasCompleted = true;
         });
+
+     if ($wasCompleted) {
+    $payment->refresh();
+    $book = $this->findBook($payment->payable_id);
+    $user = User::find($payment->user_id);
+    if ($book && $user) {
+        $this->ensurePinAndNotify($user, $book, $payment);
+    }
+}
+    }
+public function purchaseSuccess($paymentId)
+{
+    $payment = Payment::where('user_id', Auth::id())
+        ->where('id', $paymentId)
+        ->where('status', 'completed')
+        ->firstOrFail();
+
+    $book = $this->findBook($payment->payable_id);
+
+    $pin = null;
+    if ($book) {
+        $access = \App\Models\BookAccess::where('user_id', Auth::id())
+            ->where('book_id', $book->id)
+            ->first();
+        $pin = $access?->pin;
     }
 
-    public function purchaseSuccess($paymentId)
-    {
-        $payment = Payment::where('user_id', Auth::id())
-            ->where('id', $paymentId)
-            ->where('status', 'completed')
-            ->firstOrFail();
-
-        $book = $this->findBook($payment->payable_id);
-
-        return view('book.purchase-success', compact('payment', 'book'));
-    }
+    return view('book.purchase-success', compact('payment', 'book', 'pin'));
+}
 
     public function purchaseHistory()
     {
@@ -334,10 +351,17 @@ class BookPurchaseController extends Controller
         $book = $this->findBook($bookId);
         if (!$book) abort(404, 'Book not found.');
 
+        // ---- DRM: paid books cannot be downloaded ----
+if ($book->isPaidItem()) {
+    return redirect()->route('library.read', $book->id)
+        ->with('error', 'This book is online reading only. Downloading is not allowed.');
+}
+
         $isFree = !$book->isPaidItem();
         if (!$isFree && !$user->hasPurchasedBook($book->id)) {
             return redirect()->back()->with('error', 'You need to purchase this book to download it.');
         }
+        
 
         if (!$book->file_path) {
             return redirect()->back()->with('error', 'No file available for download.');
@@ -360,6 +384,37 @@ class BookPurchaseController extends Controller
             $book->id => ['purchased_at' => now(), 'status' => 'want_to_read']
         ]);
     }
+
+private function sendPurchaseConfirmationEmail(User $user, $book, Payment $payment): void
+{
+    $this->ensurePinAndNotify($user, $book, $payment);
+}
+
+    private function ensurePinAndNotify(User $user, $book, Payment $payment): void
+{
+    try {
+        // Create PIN if not yet created
+        $access = $this->pins->ensurePinForPurchase($user, $book, $payment);
+
+        // Send purchase confirmation email with PIN
+        Mail::to($user->email)->send(new PurchaseConfirmationMail(
+            $user->full_name,
+            $book->title,
+            $book->author ?? 'Unknown Author',
+            (float) $payment->amount,
+            $payment->reference,
+            $book->id,
+            $access->pin
+        ));
+    } catch (\Throwable $e) {
+        Log::error('PIN/email step failed', [
+            'user_id' => $user->id,
+            'book_id' => $book->id,
+            'payment_id' => $payment->id,
+            'error' => $e->getMessage(),
+        ]);
+    }
+}
 
     /** Unique even when the same user double-clicks within one second. */
     private function newReference(int $userId, int $bookId): string

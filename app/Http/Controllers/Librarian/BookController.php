@@ -10,6 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Schema;
 use App\Helpers\LibraryNotificationHelper;
+use App\Services\NewBookNotifier;
 
 class BookController extends Controller
 {
@@ -125,12 +126,15 @@ class BookController extends Controller
             'cover_image' => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
             'file' => 'nullable|file|mimes:pdf|max:10240',
             'total_pages' => 'nullable|integer|min:1',
+            'rights_confirmed' => ['accepted'],
         ]);
 
         // Prepare data
         $data = [
             'institution_id' => $institution->id,
             'uploaded_by' => auth()->id(),
+            'rights_confirmed'    => true,
+             'rights_confirmed_at' => now(),
             'title' => $validated['title'],
             'author' => $validated['author'] ?? null,
             'category' => $validated['category'] ?? null,
@@ -145,6 +149,7 @@ class BookController extends Controller
             'floor' => $validated['floor'] ?? null,
             'section' => $validated['section'] ?? null,
             'total_pages' => $validated['total_pages'] ?? 0,
+            
         ];
 
         // Handle cover image
@@ -177,6 +182,10 @@ class BookController extends Controller
             $book,
             auth()->user()
         );
+
+        if ($book->status === 'approved') {
+    app(NewBookNotifier::class)->notify($book);
+}
 
         return redirect()->route('librarian.books.index')
             ->with('success', 'Book created successfully!');
@@ -242,6 +251,7 @@ class BookController extends Controller
             'cover_image' => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
             'file' => 'nullable|file|mimes:pdf|max:10240',
             'total_pages' => 'nullable|integer|min:1',
+            'rights_confirmed' => ['nullable', 'boolean'],
         ]);
 
         // Prepare data
@@ -299,7 +309,10 @@ class BookController extends Controller
                 }
             }
         }
-
+if ($request->has('rights_confirmed')) {
+    $data['rights_confirmed']    = (bool) $request->rights_confirmed;
+    $data['rights_confirmed_at'] = now();
+}
         $book->update($data);
 
         return redirect()->route('librarian.books.index')
@@ -362,6 +375,7 @@ class BookController extends Controller
             $book,
             auth()->user()
         );
+app(NewBookNotifier::class)->notify($book);
 
         return redirect()->back()
             ->with('success', 'Book approved successfully!');

@@ -33,7 +33,10 @@ class Book extends Model
         'slug',
 
         'book_code',
-'quantity',
+         'quantity',
+
+         'rights_confirmed',
+         'rights_confirmed_at',
         // Media
         'cover_image',
         'file_path',
@@ -41,6 +44,7 @@ class Book extends Model
         // Pricing
         'is_paid',
         'price',
+        'subscription_price',
 
         // Institution
         'institution_id',
@@ -98,6 +102,9 @@ class Book extends Model
         'is_featured' => 'boolean',
         'is_trending' => 'boolean',
         'published_date' => 'date',
+        'subscription_price' => 'decimal:2',
+        'rights_confirmed'    => 'boolean',
+        'rights_confirmed_at' => 'datetime',
     ];
 
     // ==========================================
@@ -279,6 +286,45 @@ class Book extends Model
 public function isPaidItem(): bool
 {
     return (bool) $this->is_paid && $this->price > 0;
+}
+
+/**
+ * Base subscription price for 30 days.
+ * - Uses `subscription_price` if set
+ * - Otherwise 30% of the book's softcopy price (min 500 TSh), or 0 if free
+ */
+public function getSubscriptionBasePrice(): float
+{
+    $sub = $this->subscription_price;
+
+    if ($sub !== null && (float) $sub > 0) {
+        return (float) $sub;
+    }
+
+    $base = $this->effectiveSoftcopyPrice();
+    if ($base > 0) {
+        return max(500.0, round($base * 0.30, 2));
+    }
+
+    return 0.0;
+}
+
+/**
+ * Period multiplier for the per-book subscription cart.
+ * weekly  = base * 7/30
+ * monthly = base
+ * yearly  = base * 11 (1 month free)
+ */
+public function subscriptionPriceForPeriod(string $period): float
+{
+    $base = $this->getSubscriptionBasePrice();
+
+    return match ($period) {
+        'weekly'  => round($base * 7 / 30, 2),
+        'monthly' => $base,
+        'yearly'  => round($base * 11, 2),
+        default   => $base,
+    };
 }
 
 public function completedPayments()

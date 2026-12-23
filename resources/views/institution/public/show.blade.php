@@ -617,6 +617,7 @@
                                             class="btn-primary-glass" style="padding: 14px 32px; font-size: 0.95rem;">
                                         <i class="ti ti-shopping-cart"></i> Purchase — TSh {{ number_format($book->price) }}
                                     </button>
+                                    @include('partials.sub-cart-button')
                                 @else
                                     <a href="{{ route('login') }}" class="btn-primary-glass" style="padding: 14px 32px; font-size: 0.95rem;">
                                         <i class="ti ti-login"></i> Login to Read
@@ -861,6 +862,9 @@
                         @endforelse
                     </div>
                 </section>
+                <div class="mt-8 text-center">
+    @include('partials.copyright-report-button', ['book' => $book])
+</div>
             </div>
 
             {{-- SIDEBAR --}}
@@ -905,6 +909,7 @@
                         <button onclick="showPurchaseModal({{ $book->id }}, {{ (float) $book->price }}, @js($book->title))" class="btn-primary-glass w-full">
                             <i class="ti ti-shopping-cart"></i> Purchase Now
                         </button>
+                        @include('partials.sub-cart-button')
                     </div>
                 @endif
 

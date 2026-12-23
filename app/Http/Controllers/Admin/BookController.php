@@ -8,7 +8,7 @@ use App\Models\Institution;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
-
+use App\Services\NewBookNotifier;
 class BookController extends Controller
 {
     // Define all categories with sub-categories (same as SuperAdmin)
@@ -293,6 +293,7 @@ class BookController extends Controller
             'is_featured' => 'boolean',
             'is_trending' => 'boolean',
             'published_date' => 'nullable|date',
+            'rights_confirmed' => ['accepted'],
         ]);
         
         $bookPath = $request->file('book_file')->store('books', 'public');
@@ -302,7 +303,7 @@ class BookController extends Controller
             $coverPath = $request->file('cover_image')->store('book-covers', 'public');
         }
         
-        Book::create([
+        $book = Book::create([
             'title' => $request->title,
             'author' => $request->author,
             'description' => $request->description,
@@ -319,8 +320,11 @@ class BookController extends Controller
             'is_featured' => $request->is_featured ?? false,
             'is_trending' => $request->is_trending ?? false,
             'published_date' => $request->published_date,
+            'rights_confirmed'    => true,
+'rights_confirmed_at' => now(),
         ]);
         
+        app(NewBookNotifier::class)->notify($book);
         return redirect()->route('admin.books.index')->with('success', 'Book added successfully!');
     }
     
@@ -355,6 +359,7 @@ class BookController extends Controller
             'is_trending' => 'boolean',
             'published_date' => 'nullable|date',
             'status' => 'nullable|in:pending,approved,rejected',
+            'rights_confirmed' => ['nullable', 'boolean'],
         ]);
         
         $book->update([
@@ -372,6 +377,12 @@ class BookController extends Controller
             'published_date' => $request->published_date,
             'status' => $request->status ?? $book->status,
         ]);
+
+        if ($request->has('rights_confirmed')) {
+    $book->rights_confirmed    = (bool) $request->rights_confirmed;
+    $book->rights_confirmed_at = now();
+    $book->save();
+}
         
         if ($request->hasFile('cover_image')) {
             if ($book->cover_image) {

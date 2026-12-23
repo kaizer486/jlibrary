@@ -13,6 +13,7 @@ use App\Models\Certificate;
 use App\Mail\CertificateEarnedMail;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
+use App\Services\NewBookNotifier;
 
 class BookController extends Controller
 {
@@ -141,6 +142,7 @@ class BookController extends Controller
         'book_code' => ['nullable', 'string', 'max:30', 'regex:/^[A-Za-z0-9\-_\/]*$/'],
         'published_date' => 'nullable|date',
         'quantity' => 'nullable|integer|min:1|max:1000',
+        'rights_confirmed' => ['accepted'],
     ], [
         'book_code.regex' => 'Book Number can only contain letters, numbers, dashes, underscores, and slashes.',
         'book_code.max' => 'Book Number cannot be longer than 30 characters.',
@@ -211,6 +213,9 @@ class BookController extends Controller
             $shelf->increment('current_count');
         }
     }
+    if ($book->status === 'approved') {
+    app(NewBookNotifier::class)->notify($book);
+}
 
     return redirect()->route('institution.books.index')
         ->with('success', 'Book created successfully!');
@@ -323,6 +328,7 @@ class BookController extends Controller
             'book_code' => ['nullable', 'string', 'max:30', 'regex:/^[A-Za-z0-9\-_\/]*$/'],
             'published_date' => 'nullable|date',
             'quantity' => 'nullable|integer|min:1',
+            'rights_confirmed' => ['nullable', 'boolean'],
         ], [
             'book_code.regex' => 'Book Number can only contain letters, numbers, dashes, underscores, and slashes.',
             'book_code.max' => 'Book Number cannot be longer than 30 characters.',
@@ -350,6 +356,8 @@ class BookController extends Controller
             'stock_quantity' => $validated['stock_quantity'] ?? 0,
             'published_date' => $validated['published_date'] ?? null,
             'quantity' => $validated['quantity'] ?? 1,
+            'rights_confirmed'    => true,
+            'rights_confirmed_at' => now(),
         ];
 
         if ($institution->type !== 'bookstore') {
@@ -444,6 +452,7 @@ class BookController extends Controller
         $book = $bookModel::where('institution_id', $institution->id)->findOrFail($id);
 
         $book->update(['status' => 'approved']);
+        app(NewBookNotifier::class)->notify($book);
 
         return redirect()->route('institution.books.index')
             ->with('success', 'Book approved successfully!');
@@ -562,11 +571,13 @@ public function updateProgress(Request $request, $bookId)
                     Storage::disk('public')->delete($book->file_path);
                 }
                 $book->delete();
-            } else {
-                $book->update(['status' => $request->action]);
-            }
+        } else {
+    $book->update(['status' => $request->action]);
+    if ($request->action === 'approve') {
+        app(NewBookNotifier::class)->notify($book->fresh());
+    }
+}
         }
-
         $message = $request->action === 'delete'
             ? 'Selected books deleted successfully!'
             : 'Selected books ' . $request->action . 'ed successfully!';

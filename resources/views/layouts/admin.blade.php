@@ -371,6 +371,19 @@
                     @endif
                 </a>
 
+ <!-- Copyright Reports -->
+<a href="{{ route('admin.copyright-reports.index') }}"
+   class="nav-item {{ request()->routeIs('admin.copyright-reports.*') ? 'active' : '' }}">
+    <i class="ti ti-flag text-red-400 text-xl"></i>
+    <span>Copyright Reports</span>
+    @php
+        $pendingReports = \App\Models\CopyrightReport::where('status', 'pending')->count();
+    @endphp
+    @if($pendingReports > 0)
+        <span class="ml-auto bg-red-500 text-white text-xs px-2 py-0.5 rounded-full">{{ $pendingReports }}</span>
+    @endif
+</a>
+
                 <!-- Quotes -->
                 <a href="{{ route('admin.quotes.index') }}" class="nav-item {{ request()->routeIs('admin.quotes.*') ? 'active' : '' }}">
                     <i class="ti ti-quote text-purple-400 text-xl"></i>

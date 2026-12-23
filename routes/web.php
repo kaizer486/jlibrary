@@ -152,6 +152,13 @@ Route::get('/whoami', function () {
 // ==========================================
 
 Route::get('/media/{path}', function ($path) {
+    if (str_starts_with($path, 'books/') && str_ends_with(strtolower($path), '.pdf')) {
+        $book = \App\Models\Book::where('file_path', $path)->first();
+        if ($book && $book->isPaidItem()) {
+            abort(404);
+        }
+    }
+
     $fullPath = storage_path('app/public/' . $path);
     if (!file_exists($fullPath)) abort(404);
     return response()->file($fullPath, [
@@ -161,6 +168,13 @@ Route::get('/media/{path}', function ($path) {
 })->where('path', '.*');
 
 Route::get('/storage/{path}', function ($path) {
+    if (str_starts_with($path, 'books/') && str_ends_with(strtolower($path), '.pdf')) {
+        $book = \App\Models\Book::where('file_path', $path)->first();
+        if ($book && $book->isPaidItem()) {
+            abort(404);
+        }
+    }
+
     $fullPath = storage_path('app/public/' . $path);
     if (!file_exists($fullPath)) abort(404);
     return response()->file($fullPath, [
@@ -279,6 +293,9 @@ Route::prefix('institution')->name('institution.public.')->group(function () {
     
     // Read book (NEW)
     Route::get('/{institutionId}/library/{book}/read', [PublicController::class, 'read'])->name('read');
+
+    Route::get('/{institutionId}/library/{book}/pdf', [PublicController::class, 'servePdf'])
+    ->name('pdf');
     
     // Download book (NEW - with explicit ID binding)
     Route::get('/{institutionId}/library/{book}/download', [PublicController::class, 'download'])->name('download');
@@ -301,6 +318,9 @@ Route::prefix('institution')->name('institution.public.')->group(function () {
     // Search
     Route::get('/{institutionId}/search', [PublicController::class, 'search'])->name('search');
 });
+
+Route::post('/books/{book}/report-copyright', [\App\Http\Controllers\CopyrightReportController::class, 'store'])
+    ->whereNumber('book')->name('books.report-copyright');
 
 // Public library
 Route::get('/library', [LibraryController::class, 'index'])->name('library.index');
@@ -409,33 +429,58 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/subscription/cancel', [UserSubscriptionController::class, 'cancel'])->name('subscription.cancel');
     });
 
-     // ---- Library (User) ----
-    Route::prefix('library')->name('library.')->group(function () {
-        Route::get('/', [LibraryController::class, 'index'])->name('index');
-        Route::get('/my-library', [LibraryController::class, 'myLibrary'])->name('my-library');
+    Route::prefix('user/subscription/cart')->name('user.subscription.cart.')->group(function () {
+    Route::get('/', [\App\Http\Controllers\User\SubscriptionCartController::class, 'index'])->name('index');
+    Route::post('/add/{book}', [\App\Http\Controllers\User\SubscriptionCartController::class, 'add'])->whereNumber('book')->name('add');
+    Route::post('/remove/{book}', [\App\Http\Controllers\User\SubscriptionCartController::class, 'remove'])->whereNumber('book')->name('remove');
+    Route::post('/clear', [\App\Http\Controllers\User\SubscriptionCartController::class, 'clear'])->name('clear');
+    Route::post('/checkout', [\App\Http\Controllers\User\SubscriptionCartController::class, 'checkout'])->name('checkout');
+  });
 
-        Route::get('/{book}', [LibraryController::class, 'show'])
-            ->whereNumber('book')->name('show');
-        Route::get('/{book}/read', [LibraryController::class, 'read'])
-            ->whereNumber('book')->name('read');
-        Route::get('/{book}/pdf', [LibraryController::class, 'servePdf'])
-            ->whereNumber('book')->name('pdf');
-        Route::get('/{book}/download', [LibraryController::class, 'download'])
-            ->whereNumber('book')->name('download');
-        Route::post('/{book}/progress', [LibraryController::class, 'updateProgress'])
-            ->whereNumber('book')->name('progress');
-        Route::post('/{book}/add-to-library', [LibraryController::class, 'addToLibrary'])
-            ->whereNumber('book')->name('add-to-library');
+   Route::prefix('library')->name('library.')->group(function () {
+    Route::get('/', [LibraryController::class, 'index'])->name('index');
+    Route::get('/my-library', [LibraryController::class, 'myLibrary'])->name('my-library');
 
-        // Raw file streaming (was previously outside the auth group)
-        Route::get('/download/raw/{bookId}', [LibraryController::class, 'downloadRaw'])
-            ->whereNumber('bookId')
-            ->name('download.raw');
+    Route::get('/{book}', [LibraryController::class, 'show'])
+        ->whereNumber('book')->name('show');
 
-             // Hardcopy order placement   ← NEW
-        Route::post('/{book}/order', [\App\Http\Controllers\LibraryOrderController::class, 'store'])
-            ->whereNumber('book')->name('order.store');
-    });
+    Route::get('/{book}/page/{page}', [\App\Http\Controllers\BookPageController::class, 'show'])
+        ->whereNumber('book')->whereNumber('page')->name('page');
+    Route::get('/{book}/pages/meta', [\App\Http\Controllers\BookPageController::class, 'meta'])
+        ->whereNumber('book')->name('pages.meta');
+
+    Route::get('/{book}/devices', [\App\Http\Controllers\BookPinController::class, 'devices'])
+    ->whereNumber('book')->name('devices');
+ Route::get('/{book}/devices/limit', [\App\Http\Controllers\BookPinController::class, 'deviceLimit'])
+    ->whereNumber('book')->name('devices.limit');
+ Route::post('/{book}/devices/remove', [\App\Http\Controllers\BookPinController::class, 'removeDevice'])
+    ->whereNumber('book')->name('devices.remove');
+
+    // NEW — DRM PIN routes
+    Route::get('/{book}/pin', [\App\Http\Controllers\BookPinController::class, 'show'])
+        ->whereNumber('book')->name('pin');
+    Route::post('/{book}/pin', [\App\Http\Controllers\BookPinController::class, 'verify'])
+        ->whereNumber('book')->name('pin.verify');
+    Route::get('/{book}/stream', [LibraryController::class, 'stream'])
+    ->whereNumber('book')->name('stream');
+    Route::get('/{book}/read', [LibraryController::class, 'read'])
+        ->whereNumber('book')->name('read');
+    Route::get('/{book}/pdf', [LibraryController::class, 'servePdf'])
+        ->whereNumber('book')->name('pdf');
+    Route::get('/{book}/download', [LibraryController::class, 'download'])
+        ->whereNumber('book')->name('download');
+    Route::post('/{book}/progress', [LibraryController::class, 'updateProgress'])
+        ->whereNumber('book')->name('progress');
+    Route::post('/{book}/add-to-library', [LibraryController::class, 'addToLibrary'])
+        ->whereNumber('book')->name('add-to-library');
+
+    Route::get('/download/raw/{bookId}', [LibraryController::class, 'downloadRaw'])
+        ->whereNumber('bookId')
+        ->name('download.raw');
+
+    Route::post('/{book}/order', [\App\Http\Controllers\LibraryOrderController::class, 'store'])
+        ->whereNumber('book')->name('order.store');
+  });
 
     
        // ---- Buyer orders list ----
@@ -594,7 +639,7 @@ Route::middleware(['auth'])->group(function () {
 
     Route::post('/my-borrowings/{borrowing}/request-return', [LibrarianBorrowingController::class, 'requestReturn'])
     ->name('my.borrowings.request-return');
-Route::post('/my-borrowings/mark-messages-read', [App\Http\Controllers\Librarian\BorrowingController::class, 'markMessagesRead'])
+    Route::post('/my-borrowings/mark-messages-read', [App\Http\Controllers\Librarian\BorrowingController::class, 'markMessagesRead'])
     ->name('my.borrowings.mark-messages-read');
 
     // ---- Documents ----
@@ -995,7 +1040,12 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::post('/books/{book}/toggle-featured', [AdminBookController::class, 'toggleFeatured'])->name('books.toggle-featured');
     Route::post('/books/{book}/toggle-trending', [AdminBookController::class, 'toggleTrending'])->name('books.toggle-trending');
     Route::post('/books/bulk-action', [AdminBookController::class, 'bulkAction'])->name('books.bulk-action');
-
+Route::prefix('copyright-reports')->name('copyright-reports.')->group(function () {
+    Route::get('/', [\App\Http\Controllers\CopyrightReportController::class, 'index'])->name('index');
+    Route::get('/{id}', [\App\Http\Controllers\CopyrightReportController::class, 'show'])->whereNumber('id')->name('show');
+    Route::post('/{id}/resolve', [\App\Http\Controllers\CopyrightReportController::class, 'resolve'])->whereNumber('id')->name('resolve');
+    Route::post('/{id}/dismiss', [\App\Http\Controllers\CopyrightReportController::class, 'dismiss'])->whereNumber('id')->name('dismiss');
+});
     // Users
     Route::resource('users', AdminUserController::class);
     Route::post('/users/{user}/toggle-role', [AdminUserController::class, 'toggleRole'])->name('users.toggle-role');
@@ -1065,6 +1115,14 @@ Route::middleware(['auth', 'superadmin'])->prefix('super-admin')->name('super-ad
     Route::post('/books/{book}/toggle-status', [App\Http\Controllers\SuperAdmin\BookController::class, 'toggleStatus'])->name('books.toggle-status');
     Route::post('/books/{book}/toggle-featured', [App\Http\Controllers\SuperAdmin\BookController::class, 'toggleFeatured'])->name('books.toggle-featured');
     Route::post('/books/{book}/toggle-trending', [App\Http\Controllers\SuperAdmin\BookController::class, 'toggleTrending'])->name('books.toggle-trending');
+   
+    Route::prefix('copyright-reports')->name('copyright-reports.')->group(function () {
+    Route::get('/', [\App\Http\Controllers\CopyrightReportController::class, 'index'])->name('index');
+    Route::get('/{id}', [\App\Http\Controllers\CopyrightReportController::class, 'show'])->whereNumber('id')->name('show');
+    Route::post('/{id}/resolve', [\App\Http\Controllers\CopyrightReportController::class, 'resolve'])->whereNumber('id')->name('resolve');
+    Route::post('/{id}/dismiss', [\App\Http\Controllers\CopyrightReportController::class, 'dismiss'])->whereNumber('id')->name('dismiss');
+});
+    
     // Articles & Research
 Route::prefix('articles')->name('articles.')->group(function () {
     Route::get('/', [App\Http\Controllers\SuperAdmin\ArticleResearchController::class, 'index'])->name('index');

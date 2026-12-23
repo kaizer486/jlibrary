@@ -28,6 +28,7 @@ class User extends Authenticatable
     protected $fillable = [
         'full_name',
         'email',
+        'notify_new_books',
         'email_is_placeholder',
         'must_change_password',
         'password',
@@ -92,6 +93,7 @@ class User extends Authenticatable
         'is_institution_admin' => 'boolean',
                 'email_is_placeholder' => 'boolean',
         'must_change_password' => 'boolean',
+        'notify_new_books' => 'boolean',
     ];
 
     // ==========================================

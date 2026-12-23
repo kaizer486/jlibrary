@@ -52,6 +52,26 @@
             <span>Library</span>
         </a>
 
+        <!-- My Library -->
+<a href="{{ route('library.my-library') }}"
+   class="nav-item {{ request()->routeIs('library.my-library') ? 'active' : '' }}">
+    <i class="ti ti-books text-purple-400 text-xl"></i>
+    <span>My Library</span>
+    @php
+        $subCartCount = 0;
+        try {
+            $subCartCount = count(session(\App\Services\SubscriptionCartService::SESSION_KEY, []) ?? []);
+        } catch (\Throwable $e) {
+            $subCartCount = 0;
+        }
+    @endphp
+    @if($subCartCount > 0)
+        <span class="ml-auto bg-purple-500 text-white text-xs px-2 py-0.5 rounded-full flex-shrink-0">{{ $subCartCount }}</span>
+    @endif
+</a>
+
+
+
         <!-- My Orders (hardcopy orders + softcopy purchases) -->
         <a href="{{ route('library.orders.index') }}" class="nav-item {{ request()->routeIs('library.orders.index') || request()->routeIs('library.order.show') ? 'active' : '' }}">
             <i class="ti ti-truck-delivery text-orange-400 text-xl"></i>

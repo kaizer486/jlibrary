@@ -9,7 +9,7 @@ Your **{{ $planName }}** subscription is expiring in **{{ $daysLeft }} days** ({
 - If auto-renewal is disabled, your access will expire on {{ $expiryDate }}
 - You can renew manually at any time from your subscription settings
 
-<x-mail::button :url="route('subscriptions.index')">
+<x-mail::button :url="$actionUrl">
 Manage Subscription
 </x-mail::button>
 

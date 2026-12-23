@@ -404,7 +404,20 @@
                     </div>
                 </div>
                 @endif
-
+{{-- Copyright confirmation --}}
+<div class="mt-5 p-4 bg-amber-50 border border-amber-200 rounded-xl">
+    <label class="flex items-start gap-3 cursor-pointer">
+        <input type="checkbox" name="rights_confirmed" value="1"
+               {{ old('rights_confirmed', $book->rights_confirmed ?? false) ? 'checked' : '' }}
+               class="mt-1 w-4 h-4 text-amber-600 rounded focus:ring-amber-500">
+        <span class="text-sm text-gray-700">
+            <strong>I confirm that I own the rights to this book</strong>, or I have the legal permission from the copyright holder to distribute it through JLIBRARY. I understand that uploading a book without proper rights may result in account suspension and legal action.
+        </span>
+    </label>
+    @error('rights_confirmed')
+        <p class="text-red-500 text-xs mt-2">{{ $message }}</p>
+    @enderror
+</div>
                 <!-- 9. FORM ACTIONS -->
                 <div style="display: flex; gap: 1rem; padding-top: 0.5rem;">
                     <button type="submit" style="flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; padding: 0.8rem 2rem; background: #db570a; color: white; border: none; border-radius: 0.5rem; font-weight: 600; font-size: 0.95rem; transition: all 0.2s; cursor: pointer;">

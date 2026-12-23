@@ -89,6 +89,7 @@
                                     <i class="ti ti-shopping-cart"></i>
                                     Buy Softcopy @if($softPriceNum > 0)(TSh {{ number_format($softPriceNum, 0) }})@endif
                                 </button>
+                                @include('partials.sub-cart-button')
                             @endif
                         @else
                             <a href="{{ route('login') }}" class="block text-center bg-jlibrary-600 text-white px-4 py-2 rounded-lg hover:bg-jlibrary-700 transition text-sm">
@@ -299,6 +300,9 @@
                     @endforelse
                 </div>
             </div>
+            <div class="mt-8 text-center">
+    @include('partials.copyright-report-button', ['book' => $book])
+</div>
         </div>
     </div>
 </div>

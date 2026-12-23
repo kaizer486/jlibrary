@@ -16,48 +16,51 @@ class ProfileController extends Controller
         return view('profile.edit', compact('user'));
     }
     
-    public function update(Request $request)
-    {
-        $user = Auth::user();
-        
-        $request->validate([
-            'full_name' => 'required|string|max:255',
-            'email' => 'required|email|unique:users,email,' . $user->id,
-            'password' => 'nullable|min:8|confirmed',
-            'bio' => 'nullable|string|max:500',
-            'location' => 'nullable|string|max:100',
-            'occupation' => 'nullable|string|max:100',
-            'birth_date' => 'nullable|date|before:today',
-            'facebook_url' => 'nullable|url|max:255',
-            'twitter_url' => 'nullable|url|max:255',
-            'linkedin_url' => 'nullable|url|max:255',
-            'github_url' => 'nullable|url|max:255',
-            'instagram_url' => 'nullable|url|max:255',
-            'website_url' => 'nullable|url|max:255',
-        ]);
-        
-        $user->full_name = $request->full_name;
-        $user->email = $request->email;
-        
-        if ($request->filled('password')) {
-            $user->password = Hash::make($request->password);
-        }
-        
-        $user->bio = $request->bio;
-        $user->location = $request->location;
-        $user->occupation = $request->occupation;
-        $user->birth_date = $request->birth_date;
-        $user->facebook_url = $request->facebook_url;
-        $user->twitter_url = $request->twitter_url;
-        $user->linkedin_url = $request->linkedin_url;
-        $user->github_url = $request->github_url;
-        $user->instagram_url = $request->instagram_url;
-        $user->website_url = $request->website_url;
-        
-        $user->save();
-        
-        return redirect()->route('profile.edit')->with('success', 'Profile updated successfully!');
+   public function update(Request $request)
+{
+    $user = Auth::user();
+
+    $request->validate([
+        'full_name' => 'required|string|max:255',
+        'email' => 'required|email|unique:users,email,' . $user->id,
+        'password' => 'nullable|min:8|confirmed',
+        'bio' => 'nullable|string|max:500',
+        'location' => 'nullable|string|max:100',
+        'occupation' => 'nullable|string|max:100',
+        'birth_date' => 'nullable|date|before:today',
+        'facebook_url' => 'nullable|url|max:255',
+        'twitter_url' => 'nullable|url|max:255',
+        'linkedin_url' => 'nullable|url|max:255',
+        'github_url' => 'nullable|url|max:255',
+        'instagram_url' => 'nullable|url|max:255',
+        'website_url' => 'nullable|url|max:255',
+    ]);
+
+    $user->full_name = $request->full_name;
+    $user->email = $request->email;
+
+    if ($request->filled('password')) {
+        $user->password = Hash::make($request->password);
     }
+
+    $user->bio = $request->bio;
+    $user->location = $request->location;
+    $user->occupation = $request->occupation;
+    $user->birth_date = $request->birth_date;
+    $user->facebook_url = $request->facebook_url;
+    $user->twitter_url = $request->twitter_url;
+    $user->linkedin_url = $request->linkedin_url;
+    $user->github_url = $request->github_url;
+    $user->instagram_url = $request->instagram_url;
+    $user->website_url = $request->website_url;
+
+    // Checkbox: present = true, absent = false
+    $user->notify_new_books = $request->boolean('notify_new_books');
+
+    $user->save();
+
+    return redirect()->route('profile.edit')->with('success', 'Profile updated successfully!');
+}
     
     public function updateAvatar(Request $request)
     {

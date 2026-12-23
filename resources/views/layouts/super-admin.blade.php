@@ -419,6 +419,19 @@
             @endif
         </a>
 
+  <!-- Copyright Reports -->
+<a href="{{ route('super-admin.copyright-reports.index') }}"
+   class="nav-item {{ request()->routeIs('super-admin.copyright-reports.*') ? 'active' : '' }}">
+    <i class="ti ti-flag text-red-400 text-xl"></i>
+    <span>Copyright Reports</span>
+    @php
+        $pendingReports = \App\Models\CopyrightReport::where('status', 'pending')->count();
+    @endphp
+    @if($pendingReports > 0)
+        <span class="ml-auto bg-red-500 text-white text-xs px-2 py-0.5 rounded-full">{{ $pendingReports }}</span>
+    @endif
+</a>
+
         <!-- Payments -->
         <a href="{{ route('super-admin.payments.index') }}" class="nav-item {{ request()->routeIs('super-admin.payments.*') ? 'active' : '' }}">
             <i class="ti ti-wallet text-green-400 text-xl"></i>

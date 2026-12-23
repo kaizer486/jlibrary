@@ -14,27 +14,32 @@ class SendSubscriptionReminders extends Command
     protected $signature = 'subscription:send-reminders';
     protected $description = 'Send subscription expiry reminders to users and institutions';
 
-    public function handle()
+    /**
+     * Thresholds in descending order: days remaining => column.
+     * A reminder is sent for each threshold that has been reached
+     * (daysLeft <= threshold) and has not been sent yet.
+     */
+    private const REMINDER_THRESHOLDS = [
+        30 => 'reminder_30_sent_at',
+        15 => 'reminder_15_sent_at',
+        7  => 'reminder_7_sent_at',
+        3  => 'reminder_3_sent_at',
+        1  => 'reminder_1_sent_at',
+    ];
+
+    public function handle(): int
     {
         $this->info('Sending subscription reminders...');
 
-        // ==========================================
-        // INSTITUTION SUBSCRIPTIONS
-        // ==========================================
         $this->sendInstitutionReminders();
-
-        // ==========================================
-        // USER SUBSCRIPTIONS
-        // ==========================================
         $this->sendUserReminders();
 
         $this->info('Subscription reminders sent successfully!');
         return Command::SUCCESS;
     }
 
-    private function sendInstitutionReminders()
+    private function sendInstitutionReminders(): void
     {
-        // Get institutions with active subscriptions from subscriptions table
         $subscriptions = Subscription::where('subscribable_type', Institution::class)
             ->where('status', 'active')
             ->where('ends_at', '>', Carbon::now())
@@ -46,15 +51,13 @@ class SendSubscriptionReminders extends Command
         foreach ($subscriptions as $subscription) {
             $institution = $subscription->subscribable;
             if ($institution) {
-                $daysLeft = $subscription->daysRemaining();
-                $this->sendReminder($institution, $subscription, $daysLeft, 'institution');
+                $this->processSubscription($institution, $subscription, 'institution');
             }
         }
     }
 
-    private function sendUserReminders()
+    private function sendUserReminders(): void
     {
-        // Get users with active subscriptions
         $subscriptions = Subscription::where('subscribable_type', User::class)
             ->where('status', 'active')
             ->where('ends_at', '>', Carbon::now())
@@ -66,77 +69,75 @@ class SendSubscriptionReminders extends Command
         foreach ($subscriptions as $subscription) {
             $user = $subscription->subscribable;
             if ($user) {
-                $daysLeft = $subscription->daysRemaining();
-                $this->sendReminder($user, $subscription, $daysLeft, 'user');
+                $this->processSubscription($user, $subscription, 'user');
             }
         }
     }
 
-    private function sendReminder($subscribable, $subscription, int $daysLeft, string $type)
+    /**
+     * Send every unsent reminder threshold that has been reached for this subscription.
+     */
+    private function processSubscription($subscribable, Subscription $subscription, string $type): void
     {
-        // Get the admins or the user to notify
-        $notifiables = $this->getNotifiables($subscribable, $type);
+        $daysLeft = $subscription->daysRemaining();
 
-        foreach ($notifiables as $notifiable) {
-            // Check if we should send this reminder
-            $field = $this->getReminderField($daysLeft);
-            if ($field && $this->shouldSendReminder($subscribable, $field)) {
-                // Send notification
+        foreach (self::REMINDER_THRESHOLDS as $threshold => $field) {
+            if ($daysLeft > $threshold) {
+                // This threshold hasn't been reached yet.
+                continue;
+            }
+
+            if (!$this->shouldSendReminder($subscribable, $field)) {
+                // Already sent.
+                continue;
+            }
+
+            $notifiables = $this->getNotifiables($subscribable, $type);
+
+            foreach ($notifiables as $notifiable) {
                 try {
                     $notifiable->notify(new SubscriptionReminderNotification($subscription, $daysLeft, $type));
-                    $this->info("Sent reminder to: {$notifiable->name} ({$type}) - {$daysLeft} days left");
-                    
-                    // Mark reminder as sent
-                    $this->markReminderSent($subscribable, $field);
-                } catch (\Exception $e) {
+
+                    $displayName = $notifiable->full_name
+                        ?? $notifiable->name
+                        ?? $notifiable->email
+                        ?? 'Unknown';
+
+                    $this->info("Sent reminder to: {$displayName} ({$type}) - {$daysLeft} days left [threshold {$threshold}d]");
+                } catch (\Throwable $e) {
                     $this->error("Failed to send reminder: " . $e->getMessage());
                 }
             }
+
+            // Mark this threshold as sent for the owner (even if the email failed —
+            // avoid spamming on every run; check logs for failures).
+            $this->markReminderSent($subscribable, $field);
         }
     }
 
-    private function getNotifiables($subscribable, string $type)
+    private function getNotifiables($subscribable, string $type): array
     {
         if ($type === 'institution') {
-            // Notify all institution admins
             if (method_exists($subscribable, 'admins')) {
-                return $subscribable->admins()->get();
+                $admins = $subscribable->admins()->get();
+                if ($admins->isNotEmpty()) {
+                    return $admins->all();
+                }
             }
-            // Fallback: get the institution owner
-            return [$subscribable->user ?? $subscribable];
+
+            $owner = $subscribable->user ?? null;
+            return $owner ? [$owner] : [$subscribable];
         }
 
-        // Notify the user themselves
         return [$subscribable];
     }
 
     private function shouldSendReminder($subscribable, string $field): bool
     {
-        // Check if this reminder has already been sent
         return is_null($subscribable->$field);
     }
 
-    private function getReminderField(int $daysLeft): ?string
-    {
-        $reminders = [
-            30 => 'reminder_30_sent_at',
-            15 => 'reminder_15_sent_at',
-            7 => 'reminder_7_sent_at',
-            3 => 'reminder_3_sent_at',
-            1 => 'reminder_1_sent_at',
-        ];
-
-        // Find the closest reminder
-        foreach ($reminders as $days => $field) {
-            if ($daysLeft <= $days) {
-                return $field;
-            }
-        }
-
-        return null;
-    }
-
-    private function markReminderSent($subscribable, string $field)
+    private function markReminderSent($subscribable, string $field): void
     {
         $subscribable->update([$field => Carbon::now()]);
     }

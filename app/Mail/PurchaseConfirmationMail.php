@@ -18,21 +18,30 @@ class PurchaseConfirmationMail extends Mailable
     public $amount;
     public $transactionId;
     public $bookId;
+    public $pin;
 
-    public function __construct($userName, $bookTitle, $bookAuthor, $amount, $transactionId, $bookId)
-    {
+    public function __construct(
+        $userName,
+        $bookTitle,
+        $bookAuthor,
+        $amount,
+        $transactionId,
+        $bookId,
+        $pin = null
+    ) {
         $this->userName = $userName;
         $this->bookTitle = $bookTitle;
         $this->bookAuthor = $bookAuthor;
         $this->amount = $amount;
         $this->transactionId = $transactionId;
         $this->bookId = $bookId;
+        $this->pin = $pin;
     }
 
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: '✅ Purchase Confirmation - Thank You for Your Order!',
+            subject: 'Purchase Confirmation - Thank You for Your Order!',
         );
     }
 
@@ -47,7 +56,8 @@ class PurchaseConfirmationMail extends Mailable
                 'amount' => $this->amount,
                 'transactionId' => $this->transactionId,
                 'bookId' => $this->bookId,
-                'headerTitle' => 'Purchase Confirmed! 🛍️'
+                'pin' => $this->pin,
+                'headerTitle' => 'Purchase Confirmed! ',
             ]
         );
     }

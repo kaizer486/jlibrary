@@ -230,7 +230,7 @@ class SubscriptionPaymentService
      */
     protected function completePayment(SubscriptionPayment $payment, string $trackingId): SubscriptionPayment
     {
-        return DB::transaction(function () use ($payment, $trackingId) {
+       $result = DB::transaction(function () use ($payment, $trackingId) {
             $locked = SubscriptionPayment::whereKey($payment->id)->lockForUpdate()->first();
 
             if (!$locked || $locked->isPaid()) {
@@ -269,6 +269,33 @@ class SubscriptionPaymentService
 
             return $locked;
         });
+        
+    // Outside the transaction: activate per-book access if applicable
+    try {
+        $meta = $result->meta();
+
+        if (!empty($meta['book_ids']) && is_array($meta['book_ids'])) {
+            $subscription = Subscription::find($result->subscription_id);
+            if ($subscription) {
+                app(\App\Services\SubscriptionBookActivationService::class)
+                    ->activate($subscription, $meta['book_ids']);
+            }
+        } else {
+            // Plan-based subscription extended/renewed → extend existing subscription-book accesses
+            $subscription = Subscription::find($result->subscription_id);
+            if ($subscription) {
+                app(\App\Services\SubscriptionBookActivationService::class)
+                    ->extendAccess($subscription);
+            }
+        }
+    } catch (\Throwable $e) {
+        \Log::error('Subscription book activation failed', [
+            'payment_id' => $result->id,
+            'error' => $e->getMessage(),
+        ]);
+    }
+
+    return $result;
     }
 
     public function failPayment(SubscriptionPayment $payment, string $reason): SubscriptionPayment

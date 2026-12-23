@@ -31,17 +31,26 @@ class SubscriptionReminderNotification extends Notification implements ShouldQue
 
     public function toMail($notifiable)
     {
-        $subject = $this->getSubject();
-        $message = $this->getMessage();
-        $actionUrl = $this->getActionUrl();
+        $greetName = $notifiable->full_name ?? $notifiable->name ?? 'there';
+
+        $actionUrl = $this->type === 'institution'
+            ? route('institution.subscription.index')
+            : route('user.subscription.index');
+
+        $planName = $this->subscribable->plan ?? $this->plan;
+        $expiryDate = $this->subscribable->subscription_expires_at?->format('F j, Y')
+            ?? $this->subscribable->ends_at?->format('F j, Y')
+            ?? now()->addDays(max(0, $this->daysLeft))->format('F j, Y');
 
         return (new MailMessage)
-            ->subject($subject)
-            ->greeting('Hello ' . $notifiable->full_name . '!')
-            ->line($message)
-            ->action('Manage Subscription', $actionUrl)
-            ->line('If you have any questions, please contact our support team.')
-            ->line('Thank you for using JLIBRARY!');
+            ->subject($this->getSubject())
+            ->greeting('Hello ' . $greetName . '!')
+            ->markdown('emails.subscriptions.expiring', [
+                'planName'   => $planName,
+                'daysLeft'   => $this->daysLeft,
+                'expiryDate' => $expiryDate,
+                'actionUrl'  => $actionUrl,
+            ]);
     }
 
     public function toArray($notifiable)
@@ -60,24 +69,20 @@ class SubscriptionReminderNotification extends Notification implements ShouldQue
     private function getSubject(): string
     {
         $type = ucfirst($this->type);
-        $name = $this->subscribable->name ?? $this->subscribable->full_name ?? 'Your';
 
         if ($this->daysLeft <= 0) {
-            return "⚠️ Your {$type} Subscription Has Expired";
+            return " Your {$type} Subscription Has Expired";
         } elseif ($this->daysLeft === 1) {
-            return "⚠️ Your {$type} Subscription Expires TOMORROW!";
+            return " Your {$type} Subscription Expires TOMORROW!";
         } elseif ($this->daysLeft <= 7) {
-            return "⏰ Your {$type} Subscription Expires in {$this->daysLeft} Days";
+            return " Your {$type} Subscription Expires in {$this->daysLeft} Days";
         } else {
-            return "📅 Your {$type} Subscription Expires in {$this->daysLeft} Days";
+            return "Your {$type} Subscription Expires in {$this->daysLeft} Days";
         }
     }
 
     private function getMessage(): string
     {
-        $type = ucfirst($this->type);
-        $name = $this->subscribable->name ?? $this->subscribable->full_name ?? 'Your';
-
         if ($this->daysLeft <= 0) {
             return "Your {$this->plan} subscription has expired. Please renew to continue accessing premium features.";
         } elseif ($this->daysLeft === 1) {

@@ -13,10 +13,10 @@
 </head>
 <body class="bg-gradient-to-br from-gray-50 to-gray-100 py-12">
     <div class="max-w-2xl mx-auto">
-        
+
         <!-- Main Card -->
         <div class="bg-white rounded-2xl shadow-xl overflow-hidden">
-            
+
             <!-- Header Gradient -->
             <div class="bg-gradient-to-r from-purple-600 via-indigo-600 to-purple-700 px-8 py-10 text-center relative">
                 <div class="absolute inset-0 bg-black/10"></div>
@@ -27,12 +27,12 @@
                     <h2 class="text-xl font-semibold text-white mt-4">{{ $headerTitle ?? 'Welcome!' }}</h2>
                 </div>
             </div>
-            
+
             <!-- Content -->
             <div class="px-8 py-8">
-                {{ $slot }}
+                @yield('content')
             </div>
-            
+
             <!-- Footer -->
             <div class="border-t border-gray-100 px-8 py-6 bg-gray-50">
                 <div class="flex justify-center space-x-6 mb-4">
@@ -43,12 +43,12 @@
                 </div>
                 <p class="text-center text-gray-400 text-xs">
                     © {{ date('Y') }} JLIBRARY. All rights reserved.<br>
-                    <a href="#" class="text-purple-500 hover:underline">Unsubscribe</a> • 
+                    <a href="#" class="text-purple-500 hover:underline">Unsubscribe</a> •
                     <a href="#" class="text-purple-500 hover:underline">Privacy Policy</a>
                 </p>
             </div>
         </div>
-        
+
     </div>
 </body>
 </html>

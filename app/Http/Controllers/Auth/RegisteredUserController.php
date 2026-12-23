@@ -3,31 +3,26 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Mail\WelcomeMail;
 use App\Models\User;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\Rules;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class RegisteredUserController extends Controller
 {
-    /**
-     * Display the registration view.
-     */
     public function create(): View
     {
         return view('auth.register');
     }
 
-    /**
-     * Handle an incoming registration request.
-     *
-     * @throws ValidationException
-     */
     public function store(Request $request): RedirectResponse
     {
         $request->validate([
@@ -36,10 +31,8 @@ class RegisteredUserController extends Controller
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
         ]);
 
-        // Generate unique referral code for the new user
         $referralCode = User::generateReferralCode();
 
-        // Check if user came from a referral link
         $referredBy = null;
         if ($request->has('ref')) {
             $referrer = User::where('referral_code', $request->ref)->first();
@@ -55,10 +48,9 @@ class RegisteredUserController extends Controller
             'referral_code' => $referralCode,
             'referred_by' => $referredBy,
             'referral_earnings' => 0,
-            'role' => 'user', // ✅ This fixes the error
+            'role' => 'user',
         ]);
 
-        // If user was referred, create referral record
         if ($referredBy) {
             \App\Models\Referral::create([
                 'referrer_id' => $referredBy,
@@ -73,6 +65,16 @@ class RegisteredUserController extends Controller
         event(new Registered($user));
 
         Auth::login($user);
+
+        try {
+            Mail::to($user->email)->queue(new WelcomeMail($user->full_name));
+        } catch (\Throwable $e) {
+            Log::error('Welcome email queue failed', [
+                'user_id' => $user->id,
+                'email' => $user->email,
+                'error' => $e->getMessage(),
+            ]);
+        }
 
         return redirect(route('dashboard', absolute: false));
     }

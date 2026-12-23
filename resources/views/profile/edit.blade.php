@@ -251,7 +251,23 @@
                     </div>
                 </div>
             </div>
+<!-- Email Notifications -->
+<div class="bg-white rounded-xl shadow-sm p-6">
+    <h2 class="text-lg font-semibold text-gray-800 mb-4 flex items-center gap-2">
+        <i class="ti ti-bell text-purple-600"></i>
+        Email Notifications
+    </h2>
 
+    <label class="flex items-start gap-3 cursor-pointer">
+        <input type="checkbox" name="notify_new_books" value="1"
+               {{ old('notify_new_books', $user->notify_new_books ?? true) ? 'checked' : '' }}
+               class="mt-1 w-4 h-4 text-purple-600 rounded focus:ring-purple-500">
+        <span>
+            <span class="block text-sm font-medium text-gray-800">Notify me about new books</span>
+            <span class="block text-xs text-gray-500 mt-0.5">Get an email when a new book is added to JLIBRARY.</span>
+        </span>
+    </label>
+</div>
             <!-- Change Password Section -->
             <div class="bg-white rounded-xl shadow-sm p-6">
                 <h2 class="text-lg font-semibold text-gray-800 mb-4 flex items-center gap-2">

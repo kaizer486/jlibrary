@@ -82,7 +82,36 @@ class PublicController extends Controller
             'location'
         ));
     }
+public function servePdf($institutionId, $bookId)
+{
+    $institution = \App\Models\Institution::where('status', 'approved')->findOrFail($institutionId);
 
+    $book = \App\Models\Book::where('id', $bookId)
+        ->where('institution_id', $institution->id)
+        ->first();
+
+    if (!$book || !$book->file_path) {
+        abort(404, 'Book file not found.');
+    }
+
+    // DRM: paid institution books must not be streamed as raw PDF
+    if ($book->isPaidItem()) {
+        abort(403, 'This book is online reading only.');
+    }
+
+    // Free books — stream PDF
+    $filePath = storage_path('app/public/' . $book->file_path);
+    if (!file_exists($filePath)) {
+        // fallback: public/media
+        $filePath = public_path('media/' . $book->file_path);
+        if (!file_exists($filePath)) abort(404, 'File not found.');
+    }
+
+    return response()->file($filePath, [
+        'Content-Type' => 'application/pdf',
+        'Content-Disposition' => 'inline; filename="' . $book->title . '.pdf"',
+    ]);
+}
     /**
      * Display all books on a specific shelf (Public view).
      */

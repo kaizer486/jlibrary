@@ -8,6 +8,7 @@ use App\Models\Institution;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use App\Services\NewBookNotifier;
 
 class BookController extends Controller
 {
@@ -299,6 +300,7 @@ class BookController extends Controller
             'is_featured' => 'nullable|boolean',
             'is_trending' => 'nullable|boolean',
             'published_date' => 'nullable|date',
+            'rights_confirmed' => ['accepted'],
         ]);
         
         $bookPath = $request->file('book_file')->store('books', 'public');
@@ -349,8 +351,10 @@ class BookController extends Controller
             'is_bookstore_item' => 0,
             'sold_count' => 0,
             'sales_count' => 0,
+            'rights_confirmed'    => true,
+             'rights_confirmed_at' => now(),
         ]);
-        
+        app(NewBookNotifier::class)->notify($book);
         return redirect()->route('super-admin.books.index')->with('success', 'Book added successfully!');
     }
     
@@ -399,6 +403,7 @@ class BookController extends Controller
             'status' => 'nullable|in:pending,approved,rejected',
             'book_file' => 'nullable|file|mimes:pdf|max:20480',
             'cover_image' => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
+            'rights_confirmed' => ['nullable', 'boolean'],
         ]);
         
         // Properly handle checkbox values
@@ -422,6 +427,12 @@ class BookController extends Controller
             'published_date' => $request->published_date,
             'status' => $request->status ?? $book->status,
         ]);
+
+        if ($request->has('rights_confirmed')) {
+    $book->rights_confirmed    = (bool) $request->rights_confirmed;
+    $book->rights_confirmed_at = now();
+    $book->save();
+}
         
         // Update slug if title changed
         if ($request->title !== $book->getOriginal('title')) {
@@ -453,6 +464,9 @@ class BookController extends Controller
             $book->file_path = $request->file('book_file')->store('books', 'public');
             $book->save();
         }
+        if ($book->wasChanged('status') && $book->status === 'approved') {
+    app(NewBookNotifier::class)->notify($book->fresh());
+}
         
         return redirect()->route('super-admin.books.index')->with('success', 'Book updated successfully!');
     }
@@ -482,6 +496,9 @@ class BookController extends Controller
         }
         $book->status = $book->status === 'approved' ? 'rejected' : 'approved';
         $book->save();
+        if ($book->status === 'approved') {
+    app(NewBookNotifier::class)->notify($book);
+}
         
         return redirect()->back()->with('success', 'Book status updated!');
     }
@@ -543,10 +560,14 @@ class BookController extends Controller
                     }
                     $message = count($ids) . ' book(s) deleted successfully!';
                     break;
-                case 'approve':
-                    Book::whereIn('id', $ids)->update(['status' => 'approved']);
-                    $message = count($ids) . ' book(s) approved successfully!';
-                    break;
+               case 'approve':
+    $booksToNotify = Book::whereIn('id', $ids)->get();
+    Book::whereIn('id', $ids)->update(['status' => 'approved']);
+    foreach ($booksToNotify as $b) {
+        app(NewBookNotifier::class)->notify($b->fresh());
+    }
+    $message = count($ids) . ' book(s) approved successfully!';
+    break;
                 case 'reject':
                     Book::whereIn('id', $ids)->update(['status' => 'rejected']);
                     $message = count($ids) . ' book(s) rejected successfully!';

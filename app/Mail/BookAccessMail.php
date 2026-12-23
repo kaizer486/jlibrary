@@ -3,12 +3,13 @@
 namespace App\Mail;
 
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 
-class BookAccessMail extends Mailable
+class BookAccessMail extends Mailable implements ShouldQueue
 {
     use Queueable, SerializesModels;
 
@@ -19,9 +20,18 @@ class BookAccessMail extends Mailable
     public $bookDownloads;
     public $bookDescription;
     public $bookId;
+    public $bookCover;
 
-    public function __construct($userName, $bookTitle, $bookAuthor, $bookPages, $bookDownloads, $bookDescription, $bookId)
-    {
+    public function __construct(
+        $userName,
+        $bookTitle,
+        $bookAuthor,
+        $bookPages,
+        $bookDownloads,
+        $bookDescription,
+        $bookId,
+        $bookCover = null
+    ) {
         $this->userName = $userName;
         $this->bookTitle = $bookTitle;
         $this->bookAuthor = $bookAuthor;
@@ -29,6 +39,7 @@ class BookAccessMail extends Mailable
         $this->bookDownloads = $bookDownloads;
         $this->bookDescription = $bookDescription;
         $this->bookId = $bookId;
+        $this->bookCover = $bookCover;
     }
 
     public function envelope(): Envelope
@@ -50,7 +61,8 @@ class BookAccessMail extends Mailable
                 'bookDownloads' => $this->bookDownloads,
                 'bookDescription' => $this->bookDescription,
                 'bookId' => $this->bookId,
-                'headerTitle' => 'New Book Available! 📚'
+                'bookCover' => $this->bookCover,
+                'headerTitle' => 'New Book Available! ',
             ]
         );
     }

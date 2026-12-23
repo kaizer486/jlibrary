@@ -257,50 +257,60 @@ class LibraryController extends Controller
      * Read book online. Institution books redirect to institution reader.
      */
     public function read($bookId)
-    {
-        $user = auth()->user();
+{
+    $user = auth()->user();
 
-        $book = Book::find($bookId);
-        if (!$book) {
-            $book = BookshopBook::find($bookId);
+    $book = Book::find($bookId);
+    if (!$book) {
+        $book = BookshopBook::find($bookId);
+    }
+
+    if (!$book) {
+        abort(404, 'Book not found.');
+    }
+
+    // Institution book → redirect to institution reader
+    if (!empty($book->institution_id)) {
+        return redirect()->route('institution.public.read', [
+            'institutionId' => $book->institution_id,
+            'book' => $book->id,
+        ]);
+    }
+
+    // ---- DRM PIN gate for paid books ----
+  if ($book->isPaidItem()) {
+    if (!$user || !$book->userHasAccess($user->id)) {
+        return redirect()->route('library.show', $book->id)
+            ->with('error', 'You need to purchase this book to read it.');
+    }
+
+    $pinVerified = (bool) session("pin_verified.{$book->id}", false);
+    if (!$pinVerified) {
+        return redirect()->route('library.pin', $book->id);
+    }
+
+    $access = \App\Models\BookAccess::where('user_id', $user->id)
+        ->where('book_id', $book->id)
+        ->first();
+
+    if ($access && $access->isExpired()) {
+        session()->forget("pin_verified.{$book->id}");
+        return redirect()->route('library.show', $book->id)
+            ->with('error', 'Your access to this book has expired.');
+    }
+
+    // Phase 3: active-device enforcement
+    if ($access && $access->current_device_token) {
+        $token = app(\App\Services\DeviceTrackerService::class)->peekToken(request());
+        if ($token && $token !== $access->current_device_token) {
+            session()->forget("pin_verified.{$book->id}");
+            return redirect()->route('library.pin', $book->id)
+                ->with('error', 'Your session moved to another device. Please enter your PIN again.');
         }
-
-        if (!$book) {
-            abort(404, 'Book not found.');
-        }
-
-        // Institution book → redirect to institution reader
-        if (!empty($book->institution_id)) {
-            return redirect()->route('institution.public.read', [
-                'institutionId' => $book->institution_id,
-                'book' => $book->id,
-            ]);
-        }
-
-        if (!$book->isPaidItem()) {
-            $userBook = $user->books()->where('book_id', $book->id)->first();
-
-            if (!$userBook) {
-                $user->books()->attach($book->id, [
-                    'status' => 'reading',
-                    'progress_percent' => 0,
-                    'current_page' => 0,
-                    'created_at' => now(),
-                    'updated_at' => now()
-                ]);
-                $currentPage = 0;
-            } else {
-                $currentPage = $userBook->pivot->current_page ?? 0;
-            }
-
-            return view('library.reader', compact('book', 'currentPage'));
-        }
-
-        if (method_exists($book, 'userHasAccess') && !$book->userHasAccess($user->id)) {
-            return redirect()->route('library.show', $book->id)
-                ->with('error', 'You need to purchase this book to read it.');
-        }
-
+    }
+}
+    // ---- Free book path (unchanged) ----
+    if (!$book->isPaidItem()) {
         $userBook = $user->books()->where('book_id', $book->id)->first();
 
         if (!$userBook) {
@@ -308,7 +318,6 @@ class LibraryController extends Controller
                 'status' => 'reading',
                 'progress_percent' => 0,
                 'current_page' => 0,
-                'purchased_at' => now(),
                 'created_at' => now(),
                 'updated_at' => now()
             ]);
@@ -319,6 +328,26 @@ class LibraryController extends Controller
 
         return view('library.reader', compact('book', 'currentPage'));
     }
+
+    // ---- Paid book, PIN verified ----
+    $userBook = $user->books()->where('book_id', $book->id)->first();
+
+    if (!$userBook) {
+        $user->books()->attach($book->id, [
+            'status' => 'reading',
+            'progress_percent' => 0,
+            'current_page' => 0,
+            'purchased_at' => now(),
+            'created_at' => now(),
+            'updated_at' => now()
+        ]);
+        $currentPage = 0;
+    } else {
+        $currentPage = $userBook->pivot->current_page ?? 0;
+    }
+
+    return view('library.reader', compact('book', 'currentPage'));
+}
 
     public function updateProgress(Request $request, $bookId)
     {
@@ -355,35 +384,47 @@ class LibraryController extends Controller
     }
 
     public function myLibrary()
-    {
-        $userId = Auth::id();
+{
+    $userId = Auth::id();
 
-        $reading = UserBook::where('user_id', $userId)
-                          ->where('status', 'reading')
-                          ->with('book')
-                          ->get();
+    $reading = \App\Models\UserBook::where('user_id', $userId)
+        ->where('status', 'reading')
+        ->with('book')->get();
 
-        $completed = UserBook::where('user_id', $userId)
-                            ->where('status', 'completed')
-                            ->with('book')
-                            ->get();
+    $completed = \App\Models\UserBook::where('user_id', $userId)
+        ->where('status', 'completed')
+        ->with('book')->get();
 
-        $wantToRead = UserBook::where('user_id', $userId)
-                             ->where('status', 'want_to_read')
-                             ->with('book')
-                             ->get();
+    $wantToRead = \App\Models\UserBook::where('user_id', $userId)
+        ->where('status', 'want_to_read')
+        ->with('book')->get();
 
-        // Purchased GLOBAL books only (institution books are surfaced via institution routes)
-        $purchased = Book::whereNull('institution_id')
-            ->whereHas('payments', function ($q) use ($userId) {
-                $q->where('user_id', $userId)
-                  ->where('status', 'completed');
-            })
-            ->get();
+    $purchased = Book::whereNull('institution_id')
+        ->whereHas('payments', function ($q) use ($userId) {
+            $q->where('user_id', $userId)->where('status', 'completed');
+        })
+        ->get();
 
-        return view('library.my-library', compact('reading', 'completed', 'wantToRead', 'purchased'));
-    }
+    // Subscription-based access — active + expired
+    $subscriptionsActive = \App\Models\BookAccess::where('user_id', $userId)
+        ->where('type', 'subscription')
+        ->where('expires_at', '>', now())
+        ->with('book')
+        ->orderBy('expires_at')
+        ->get();
 
+    $subscriptionsExpired = \App\Models\BookAccess::where('user_id', $userId)
+        ->where('type', 'subscription')
+        ->where('expires_at', '<=', now())
+        ->with('book')
+        ->orderByDesc('expires_at')
+        ->get();
+
+    return view('library.my-library', compact(
+        'reading', 'completed', 'wantToRead', 'purchased',
+        'subscriptionsActive', 'subscriptionsExpired'
+    ));
+}
     public function servePdf($bookId)
     {
         $user = auth()->user();
@@ -408,6 +449,10 @@ class LibraryController extends Controller
                 'book' => $book->id,
             ]);
         }
+        // ---- DRM: paid books are not served as raw PDF ----
+if ($book->isPaidItem()) {
+    abort(403, 'This book is online reading only.');
+}
 
         if ($user->isSuperAdmin() || $user->isAdmin()) {
             return $this->returnPdfFile($book);
@@ -564,6 +609,17 @@ class LibraryController extends Controller
             ]);
         }
 
+        // ---- DRM: paid books cannot be downloaded ----
+if ($book->isPaidItem()) {
+    $msg = 'This book is online reading only. Downloading is not allowed.';
+
+    if (request()->ajax()) {
+        return response()->json(['error' => $msg], 403);
+    }
+
+    return redirect()->route('library.read', $book->id)->with('error', $msg);
+}
+
         $todayCount = $this->todaysDownloadCount($user->id);
 
         if ($todayCount >= self::DAILY_DOWNLOAD_LIMIT) {
@@ -635,6 +691,98 @@ class LibraryController extends Controller
         return response()->download($filePath, $book->title . '.pdf');
     }
 
+    /**
+ * Stream a PDF for PDF.js consumption.
+ * Paid books: auth + PIN + active-device checks.
+ * Free books: auth only.
+ * Supports HTTP Range requests so PDF.js can page-load efficiently.
+ */
+public function stream($bookId)
+{
+    $user = auth()->user();
+
+    $book = Book::find($bookId);
+    if (!$book) $book = BookshopBook::find($bookId);
+
+    if (!$book) abort(404, 'Book not found.');
+
+    // Institution book → redirect to institution reader (not handled here)
+    if (!empty($book->institution_id)) {
+        abort(403, 'Use the institution reader.');
+    }
+
+    // Paid books → enforce PIN + active device
+    if ($book->isPaidItem()) {
+        if (!$user || !$book->userHasAccess($user->id)) {
+            abort(403, 'Purchase required.');
+        }
+
+        if (!session("pin_verified.{$book->id}", false)) {
+            abort(403, 'PIN not verified.');
+        }
+
+        $access = \App\Models\BookAccess::where('user_id', $user->id)
+            ->where('book_id', $book->id)
+            ->first();
+
+        if ($access && $access->isExpired()) {
+            abort(403, 'Access expired.');
+        }
+
+        if ($access && $access->current_device_token) {
+            $token = app(\App\Services\DeviceTrackerService::class)->peekToken(request());
+            if ($token && $token !== $access->current_device_token) {
+                abort(403, 'Session moved to another device.');
+            }
+        }
+    }
+
+    // Resolve file path (storage first, then public/media)
+    $path = storage_path('app/public/' . $book->file_path);
+    if (!is_file($path)) {
+        $path = public_path('media/' . $book->file_path);
+    }
+    if (!is_file($path)) {
+        abort(404, 'Book file not found.');
+    }
+
+    // Stream with Range support
+    $size = filesize($path);
+    $start = 0;
+    $end   = $size - 1;
+
+    if (isset($_SERVER['HTTP_RANGE'])) {
+        if (preg_match('/bytes=(\d*)-(\d*)/', $_SERVER['HTTP_RANGE'], $m)) {
+            if ($m[1] !== '') $start = (int) $m[1];
+            if ($m[2] !== '') $end   = min((int) $m[2], $size - 1);
+        }
+
+        header('HTTP/1.1 206 Partial Content');
+        header("Content-Range: bytes {$start}-{$end}/{$size}");
+        header('Accept-Ranges: bytes');
+    } else {
+        header('Accept-Ranges: bytes');
+    }
+
+    header('Content-Type: application/pdf');
+    header('Content-Length: ' . ($end - $start + 1));
+    header('Content-Disposition: inline; filename="' . addslashes($book->title) . '.pdf"');
+    header('Cache-Control: private, no-store');
+
+    $fp = fopen($path, 'rb');
+    fseek($fp, $start);
+    $remaining = $end - $start + 1;
+
+    while (!feof($fp) && $remaining > 0 && !connection_aborted()) {
+        $chunk = min(8192, $remaining);
+        echo fread($fp, $chunk);
+        flush();
+        $remaining -= $chunk;
+    }
+
+    fclose($fp);
+    exit;
+}
     public function downloadRaw($bookId)
     {
         $user = auth()->user();
@@ -655,6 +803,10 @@ class LibraryController extends Controller
                 'book' => $book->id,
             ]);
         }
+        // ---- DRM: paid books cannot be downloaded ----
+if ($book->isPaidItem()) {
+    abort(403, 'This book is online reading only.');
+}
 
         if ($this->todaysDownloadCount($user->id) >= self::DAILY_DOWNLOAD_LIMIT
             && !session()->has('download_limit_remaining')) {

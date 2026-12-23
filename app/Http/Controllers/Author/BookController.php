@@ -216,6 +216,8 @@ class BookController extends Controller
         'is_trending' => 'boolean',
         'published_date' => 'nullable|date',
 
+        'rights_confirmed' => ['accepted'],
+
         // ── Format & pricing ──
         'book_type'       => 'required|in:softcopy,hardcopy,both',
         'softcopy_price'  => 'nullable|numeric|min:0|required_if:book_type,softcopy,both',
@@ -274,6 +276,9 @@ class BookController extends Controller
         // ── Legacy fields (auto-derived, still used by existing code) ──
         'is_paid' => $isPaid,
         'price'   => $legacyPrice,
+
+        'rights_confirmed'    => true,
+        'rights_confirmed_at' => now(),
     ]);
 
     return redirect()->route('author.books.index')->with('success', 'Book uploaded successfully and is now live!');
@@ -322,6 +327,7 @@ class BookController extends Controller
         'is_featured' => 'boolean',
         'is_trending' => 'boolean',
         'published_date' => 'nullable|date',
+        'rights_confirmed' => ['nullable', 'boolean'],
 
         // ── Format & pricing ──
         'book_type'       => 'required|in:softcopy,hardcopy,both',
@@ -365,6 +371,11 @@ class BookController extends Controller
         'is_paid' => $isPaid,
         'price'   => $legacyPrice,
     ]);
+
+    if ($request->has('rights_confirmed')) {
+    $data['rights_confirmed']    = (bool) $request->rights_confirmed;
+    $data['rights_confirmed_at'] = now();
+}
 
         if ($request->hasFile('cover_image')) {
             if ($book->cover_image) {

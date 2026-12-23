@@ -172,6 +172,26 @@ class Subscription extends Model
     }
 
     /**
+ * Expiry calculation for the per-book subscription cart.
+ * Supports: weekly (7 days), monthly (30 days), yearly (365 days).
+ * Falls back to monthly if unknown.
+ */
+public static function calculateExpiryForPeriod(string $period): \Illuminate\Support\Carbon
+{
+    return match ($period) {
+        'weekly'  => \Illuminate\Support\Carbon::now()->addDays(7),
+        'monthly' => \Illuminate\Support\Carbon::now()->addDays(30),
+        'yearly'  => \Illuminate\Support\Carbon::now()->addDays(365),
+        default   => \Illuminate\Support\Carbon::now()->addDays(30),
+    };
+}
+
+public function books()
+{
+    return $this->hasMany(\App\Models\SubscriptionBook::class, 'subscription_id');
+}
+
+    /**
      * Activate (used by admins and by the payment flow).
      */
     public function activate(): self

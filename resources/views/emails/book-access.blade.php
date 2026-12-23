@@ -15,9 +15,13 @@
 <!-- Book Details Card -->
 <div class="bg-white rounded-xl p-5 mb-6 border border-gray-200 shadow-sm">
     <div class="flex gap-4">
-        <div class="w-24 h-24 bg-gradient-to-br from-blue-500 to-cyan-500 rounded-xl flex items-center justify-center shadow-lg">
-            <i class="ti ti-book text-3xl text-white"></i>
-        </div>
+        @if($bookCover)
+            <img src="{{ $bookCover }}" alt="{{ $bookTitle }}" class="w-24 h-24 object-cover rounded-xl shadow-lg">
+        @else
+            <div class="w-24 h-24 bg-gradient-to-br from-blue-500 to-cyan-500 rounded-xl flex items-center justify-center shadow-lg">
+                <i class="ti ti-book text-3xl text-white"></i>
+            </div>
+        @endif
         <div class="flex-1">
             <h3 class="font-bold text-gray-800 text-lg">{{ $bookTitle }}</h3>
             <p class="text-gray-500 text-sm">by {{ $bookAuthor }}</p>
@@ -32,7 +36,6 @@
         </div>
     </div>
 </div>
-
 <!-- Book Description -->
 <div class="bg-gray-50 rounded-xl p-5 mb-6">
     <h3 class="font-semibold text-gray-800 mb-2 flex items-center gap-2">
