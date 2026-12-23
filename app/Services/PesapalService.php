@@ -58,7 +58,7 @@ protected function getOrRegisterBookIpnId(): ?string
     {
         return Cache::remember('pesapal_token_' . $this->environment, now()->addMinutes(4), function () {
             try {
-                $response = Http::timeout(30)->post($this->baseUrl . '/api/Auth/RequestToken', [
+               $response = Http::timeout(30)->acceptJson()->post($this->baseUrl . '/api/Auth/RequestToken', [
                     'consumer_key' => $this->consumerKey,
                     'consumer_secret' => $this->consumerSecret,
                 ]);
