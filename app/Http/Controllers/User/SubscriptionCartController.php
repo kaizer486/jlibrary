@@ -54,20 +54,20 @@ class SubscriptionCartController extends Controller
 
         $this->cart->add($bookModel->id);
 
-        return redirect()->route('user.subscription.cart')
+        return redirect()->route('user.subscription.cart.index')
             ->with('success', 'Book added to subscription cart.');
     }
 
     public function remove($book)
     {
         $this->cart->remove((int) $book);
-        return redirect()->route('user.subscription.cart')->with('success', 'Book removed.');
+        return redirect()->route('user.subscription.cart.index')->with('success', 'Book removed.');
     }
 
     public function clear()
     {
         $this->cart->clear();
-        return redirect()->route('user.subscription.cart')->with('success', 'Cart cleared.');
+        return redirect()->route('user.subscription.cart.index')->with('success', 'Cart cleared.');
     }
 
     public function checkout(Request $request)

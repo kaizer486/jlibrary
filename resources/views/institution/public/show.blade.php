@@ -617,7 +617,25 @@
                                             class="btn-primary-glass" style="padding: 14px 32px; font-size: 0.95rem;">
                                         <i class="ti ti-shopping-cart"></i> Purchase — TSh {{ number_format($book->price) }}
                                     </button>
-                                    @include('partials.sub-cart-button')
+                                      @php
+        $subPrice = method_exists($book, 'subscriptionPriceForPeriod') ? $book->subscriptionPriceForPeriod('monthly') : 0;
+        $inSubCart = in_array($book->id, (array) session(\App\Services\SubscriptionCartService::SESSION_KEY, []), true);
+    @endphp
+    @if($subPrice > 0)
+        @if($inSubCart)
+            <a href="{{ route('user.subscription.cart.index') }}"
+               class="btn-secondary-glass">
+                <i class="ti ti-check"></i> In cart
+            </a>
+        @else
+            <form method="POST" action="{{ route('user.subscription.cart.add', $book->id) }}" class="inline">
+                @csrf
+                <button type="submit" class="btn-secondary-glass">
+                    <i class="ti ti-bookmark"></i> Subscribe · TSh {{ number_format($subPrice, 0) }}/mo
+                </button>
+            </form>
+        @endif
+    @endif
                                 @else
                                     <a href="{{ route('login') }}" class="btn-primary-glass" style="padding: 14px 32px; font-size: 0.95rem;">
                                         <i class="ti ti-login"></i> Login to Read
@@ -905,7 +923,7 @@
                     <div class="purchase-card p-5">
                         <p class="text-xs uppercase tracking-wider text-[#A94319] font-bold mb-2">Unlock full access</p>
                         <p class="text-3xl font-extrabold text-[#34271F] mb-1">TSh {{ number_format($book->price) }}</p>
-                        <p class="text-sm text-[#907D6D] mb-4">Lifetime access · PDF download</p>
+                        <p class="text-sm text-[#907D6D] mb-4">Lifetime access · Online reading</p>
                         <button onclick="showPurchaseModal({{ $book->id }}, {{ (float) $book->price }}, @js($book->title))" class="btn-primary-glass w-full">
                             <i class="ti ti-shopping-cart"></i> Purchase Now
                         </button>

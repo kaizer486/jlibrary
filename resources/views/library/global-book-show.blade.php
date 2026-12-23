@@ -89,7 +89,27 @@
                                     <i class="ti ti-shopping-cart"></i>
                                     Buy Softcopy @if($softPriceNum > 0)(TSh {{ number_format($softPriceNum, 0) }})@endif
                                 </button>
-                                @include('partials.sub-cart-button')
+                                @php
+    $subPrice = method_exists($book, 'subscriptionPriceForPeriod') ? $book->subscriptionPriceForPeriod('monthly') : 0;
+    $inSubCart = in_array($book->id, (array) session(\App\Services\SubscriptionCartService::SESSION_KEY, []), true);
+@endphp
+@if($subPrice > 0)
+    @if($inSubCart)
+        <a href="{{ route('user.subscription.cart.index') }}"
+           class="mt-2 flex items-center justify-center gap-1.5 w-full text-center bg-gray-100 text-gray-600 px-4 py-2 rounded-lg text-sm font-medium border border-gray-200 hover:bg-gray-200 transition">
+            <i class="ti ti-check"></i> In subscription cart · view
+        </a>
+    @else
+        <form method="POST" action="{{ route('user.subscription.cart.add', $book->id) }}" class="mt-2">
+            @csrf
+            <button type="submit"
+                    class="flex items-center justify-center gap-1.5 w-full text-center bg-white border border-jlibrary-600 text-jlibrary-600 px-4 py-2 rounded-lg text-sm font-semibold hover:bg-jlibrary-600 hover:text-white transition">
+                <i class="ti ti-bookmark"></i> Subscribe · TSh {{ number_format($subPrice, 0) }}/mo
+            </button>
+        </form>
+    @endif
+@endif
+
                             @endif
                         @else
                             <a href="{{ route('login') }}" class="block text-center bg-jlibrary-600 text-white px-4 py-2 rounded-lg hover:bg-jlibrary-700 transition text-sm">
@@ -156,6 +176,8 @@
                         </div>
                     @endif
                 </div>
+
+
             </div>
         </div>
 
