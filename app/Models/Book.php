@@ -45,6 +45,7 @@ class Book extends Model
         'is_paid',
         'price',
         'subscription_price',
+        'subscription_commission_percent',
 
         // Institution
         'institution_id',
@@ -77,6 +78,7 @@ class Book extends Model
         'hardcopy_price',
         'stock_quantity',
         'hardcopy_available',
+        
     ];
 
     // ==========================================
@@ -105,6 +107,7 @@ class Book extends Model
         'subscription_price' => 'decimal:2',
         'rights_confirmed'    => 'boolean',
         'rights_confirmed_at' => 'datetime',
+        'subscription_commission_percent' => 'decimal:2',
     ];
 
     // ==========================================
@@ -290,23 +293,12 @@ public function isPaidItem(): bool
 
 /**
  * Base subscription price for 30 days.
- * - Uses `subscription_price` if set
- * - Otherwise 30% of the book's softcopy price (min 500 TSh), or 0 if free
+ * Returns 0 if `subscription_price` is not set (no subscription available).
  */
 public function getSubscriptionBasePrice(): float
 {
     $sub = $this->subscription_price;
-
-    if ($sub !== null && (float) $sub > 0) {
-        return (float) $sub;
-    }
-
-    $base = $this->effectiveSoftcopyPrice();
-    if ($base > 0) {
-        return max(500.0, round($base * 0.30, 2));
-    }
-
-    return 0.0;
+    return ($sub !== null && (float) $sub > 0) ? (float) $sub : 0.0;
 }
 
 /**

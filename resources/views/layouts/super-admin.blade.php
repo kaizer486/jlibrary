@@ -467,6 +467,13 @@
                 <span class="ml-auto bg-orange-500 text-white text-xs px-2 py-0.5 rounded-full">{{ $pendingCommissions }}</span>
             @endif
         </a>
+
+        <!-- Subscription Settings -->
+<a href="{{ route('super-admin.subscription-settings.index') }}"
+   class="nav-item {{ request()->routeIs('super-admin.subscription-settings.*') ? 'active' : '' }}">
+    <i class="ti ti-refresh-dollar text-purple-400 text-xl"></i>
+    <span>Subscription Settings</span>
+</a>
         <!-- Quotes -->
         <a href="{{ route('super-admin.quotes.index') }}" class="nav-item {{ request()->routeIs('super-admin.quotes.*') ? 'active' : '' }}">
             <i class="ti ti-quote text-purple-400 text-xl"></i>

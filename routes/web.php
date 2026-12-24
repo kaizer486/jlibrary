@@ -1107,6 +1107,11 @@ Route::middleware(['auth', 'superadmin'])->prefix('super-admin')->name('super-ad
     Route::get('/analytics', [SuperAdminAnalyticsController::class, 'index'])->name('analytics.index');
     Route::get('/analytics/data', [SuperAdminAnalyticsController::class, 'getData'])->name('analytics.data');
     Route::get('/analytics/export', [SuperAdminAnalyticsController::class, 'export'])->name('analytics.export');
+
+    Route::prefix('subscription-settings')->name('subscription-settings.')->group(function () {
+    Route::get('/', [\App\Http\Controllers\SuperAdmin\SubscriptionSettingController::class, 'index'])->name('index');
+    Route::put('/', [\App\Http\Controllers\SuperAdmin\SubscriptionSettingController::class, 'update'])->name('update');
+});
     // Books
     // ⚠️ bulk-action BEFORE resource — same shadowing bug
     Route::post('/books/bulk-action', [App\Http\Controllers\SuperAdmin\BookController::class, 'bulkAction'])->name('books.bulk-action');

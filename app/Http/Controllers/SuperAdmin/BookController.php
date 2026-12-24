@@ -301,6 +301,13 @@ class BookController extends Controller
             'is_trending' => 'nullable|boolean',
             'published_date' => 'nullable|date',
             'rights_confirmed' => ['accepted'],
+            'subscription_price' => ['nullable', 'numeric', 'min:0'],
+'subscription_commission_percent' => [
+    'nullable',
+    'numeric',
+    'min:0',
+    'max:' . app(\App\Services\SubscriptionCommissionService::class)->maxUploaderPercent(),
+],
         ]);
         
         $bookPath = $request->file('book_file')->store('books', 'public');
@@ -353,6 +360,8 @@ class BookController extends Controller
             'sales_count' => 0,
             'rights_confirmed'    => true,
              'rights_confirmed_at' => now(),
+             'subscription_price' => $validated['subscription_price'] ?? 0,
+'subscription_commission_percent' => $validated['subscription_commission_percent'] ?? 0,
         ]);
         app(NewBookNotifier::class)->notify($book);
         return redirect()->route('super-admin.books.index')->with('success', 'Book added successfully!');
@@ -404,6 +413,11 @@ class BookController extends Controller
             'book_file' => 'nullable|file|mimes:pdf|max:20480',
             'cover_image' => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
             'rights_confirmed' => ['nullable', 'boolean'],
+            'subscription_price' => ['nullable', 'numeric', 'min:0'],
+'subscription_commission_percent' => [
+    'nullable', 'numeric', 'min:0',
+    'max:' . app(\App\Services\SubscriptionCommissionService::class)->maxUploaderPercent(),
+],
         ]);
         
         // Properly handle checkbox values
@@ -426,6 +440,8 @@ class BookController extends Controller
             'is_trending' => $is_trending,
             'published_date' => $request->published_date,
             'status' => $request->status ?? $book->status,
+            'subscription_price' => $validated['subscription_price'] ?? 0,
+'subscription_commission_percent' => $validated['subscription_commission_percent'] ?? 0,
         ]);
 
         if ($request->has('rights_confirmed')) {

@@ -143,7 +143,15 @@ class BookController extends Controller
         'published_date' => 'nullable|date',
         'quantity' => 'nullable|integer|min:1|max:1000',
         'rights_confirmed' => ['accepted'],
-    ], [
+        'subscription_price' => ['nullable', 'numeric', 'min:0'],
+'subscription_commission_percent' => [
+    'nullable',
+    'numeric',
+    'min:0',
+    'max:' . app(\App\Services\SubscriptionCommissionService::class)->maxUploaderPercent(),
+],
+    ],
+     [
         'book_code.regex' => 'Book Number can only contain letters, numbers, dashes, underscores, and slashes.',
         'book_code.max' => 'Book Number cannot be longer than 30 characters.',
     ]);
@@ -173,6 +181,8 @@ class BookController extends Controller
         'hardcopy_available' => $validated['hardcopy_available'] ?? false,
         'published_date' => $validated['published_date'] ?? null,
         'quantity' => $validated['quantity'] ?? 1,
+        'subscription_price' => $validated['subscription_price'] ?? 0,
+'subscription_commission_percent' => $validated['subscription_commission_percent'] ?? 0,
     ];
 
     // Book Number handling

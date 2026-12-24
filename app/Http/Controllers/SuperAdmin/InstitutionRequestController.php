@@ -78,25 +78,25 @@ public function approve(Request $request, $id)
         return redirect()->back()->with('error', 'User not found for this request.');
     }
 
-    // Guard: code must exist
     if (empty($creationRequest->institution_code)) {
         return redirect()->back()->with('error', 'This request has no institution code. Ask the user to resubmit.');
     }
 
-    // Check code is not already used by another institution
     if (Institution::where('institution_code', strtoupper($creationRequest->institution_code))->exists()) {
         return redirect()->back()->with('error', "The code '{$creationRequest->institution_code}' is already in use. Ask the user to resubmit with a different code.");
     }
 
     $requester = $creationRequest->user;
 
-    // Fallback email if missing
     if (empty($creationRequest->email)) {
         $creationRequest->email = $requester->email;
         $creationRequest->save();
     }
 
-    DB::transaction(function () use ($creationRequest, $requester) {
+    // Declare $institution OUTSIDE the closure — capture by reference
+    $institution = null;
+
+    DB::transaction(function () use ($creationRequest, $requester, &$institution) {
         // 1. Create the institution
         $institution = Institution::create([
             'name' => $creationRequest->name,
@@ -118,7 +118,7 @@ public function approve(Request $request, $id)
 
         $institution->createWallet();
 
-        // 2. Attach the requester as the canonical institution_admin + owner
+        // 2. Attach the requester as canonical institution_admin + owner
         $requester->update([
             'role' => 'institution_admin',
             'is_institution_admin' => true,
@@ -134,7 +134,6 @@ public function approve(Request $request, $id)
             ],
         ]);
 
-        // Ensure only one pivot row per (user, institution) — no duplicate
         DB::table('institution_members')
             ->where('user_id', $requester->id)
             ->where('institution_id', $institution->id)
@@ -142,13 +141,44 @@ public function approve(Request $request, $id)
 
         $requester->syncRoles(['institution_admin']);
 
-        // 3. Mark the request as approved
+        // 3. Mark request approved
         $creationRequest->update([
             'status' => 'approved',
             'approved_by' => auth()->id(),
             'approved_at' => now(),
         ]);
     });
+// After DB::transaction(...) — outside it
+if ($institution) {
+    $tempPassword = strtoupper(\Illuminate\Support\Str::random(8));
+    $requester->password = \Illuminate\Support\Facades\Hash::make($tempPassword);
+    $requester->must_change_password = true;
+    $requester->save();
+
+    try {
+        \Illuminate\Support\Facades\Mail::to($requester->email)
+            ->send(new \App\Mail\InstitutionAccessMail($requester, $institution, 'request_approved', $tempPassword));
+    } catch (\Throwable $e) {
+        \Illuminate\Support\Facades\Log::error('Institution approval email failed', [
+            'institution_id' => $institution->id,
+            'requester_id' => $requester->id,
+            'error' => $e->getMessage(),
+        ]);
+    }
+}
+    // OUTSIDE the transaction — mail send (won't rollback the institution if it fails)
+    if ($institution) {
+        try {
+            \Illuminate\Support\Facades\Mail::to($requester->email)
+                ->send(new \App\Mail\InstitutionAccessMail($requester, $institution, 'request_approved'));
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error('Institution approval email failed', [
+                'institution_id' => $institution->id,
+                'requester_id' => $requester->id,
+                'error' => $e->getMessage(),
+            ]);
+        }
+    }
 
     return redirect()->route('super-admin.institution-requests.index')
         ->with('success', "Institution '{$creationRequest->name}' has been created. {$requester->full_name} is now the institution owner.");

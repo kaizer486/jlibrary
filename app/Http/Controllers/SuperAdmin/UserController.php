@@ -118,34 +118,79 @@ class UserController extends Controller
         return view('super-admin.users.create', compact('institutions', 'availableRoles'));
     }
     
-    public function store(Request $request)
-    {
-        $request->validate([
-            'full_name' => 'required|string|max:255',
-            'email' => 'required|email|unique:users,email',
-            'password' => 'required|string|min:8|confirmed',
-            'role' => ['required', Rule::in(array_keys($this->availableRoles))],
-            'institution_id' => 'nullable|exists:institutions,id',
-            'is_institution_admin' => 'boolean',
-        ]);
-        
-        $user = User::create([
-            'full_name' => $request->full_name,
-            'email' => $request->email,
-            'password' => Hash::make($request->password),
-            'role' => $request->role,
-            'wallet_balance' => 0,
-            'referral_code' => User::generateReferralCode(),
-            'institution_id' => $this->shouldAssignInstitution($request) ? $request->institution_id : null,
-            'is_institution_admin' => $this->shouldAssignInstitution($request) ? $request->has('is_institution_admin') : false,
-        ]);
-        
-        // Assign role using Spatie
-        $user->assignRole($request->role);
-        
-        return redirect()->route('super-admin.users.index')->with('success', 'User created successfully!');
+ public function store(Request $request)
+{
+    $request->validate([
+        'full_name' => 'required|string|max:255',
+        'email' => 'required|email|unique:users,email',
+        'password' => 'required|string|min:8|confirmed',
+        'role' => ['required', Rule::in(array_keys($this->availableRoles))],
+        'institution_id' => 'nullable|exists:institutions,id',
+        'is_institution_admin' => 'boolean',
+    ]);
+
+    // Guard: prevent creating second admin for the same institution
+    if ($request->institution_id && in_array($request->role, [
+        'institution_admin', 'school_admin', 'college_admin', 'university_admin',
+        'library_admin', 'bookstore_admin', 'publisher_admin'
+    ], true)) {
+        $otherAdmins = \Illuminate\Support\Facades\DB::table('institution_members')
+            ->where('institution_id', $request->institution_id)
+            ->whereIn('role', [
+                'institution_admin', 'school_admin', 'college_admin', 'university_admin',
+                'library_admin', 'bookstore_admin', 'publisher_admin'
+            ])
+            ->count();
+
+        if ($otherAdmins > 0) {
+            return redirect()->back()
+                ->withInput($request->all())
+                ->with('error', 'This institution already has an admin. Only one admin is allowed per institution.');
+        }
     }
-    
+
+    // ... rest of store() unchanged ...
+
+    $user = User::create([
+        'full_name' => $request->full_name,
+        'email' => $request->email,
+        'password' => Hash::make($request->password),
+        'role' => $request->role,
+        'wallet_balance' => 0,
+        'referral_code' => User::generateReferralCode(),
+        'institution_id' => $this->shouldAssignInstitution($request) ? $request->institution_id : null,
+        'is_institution_admin' => $this->shouldAssignInstitution($request) ? $request->boolean('is_institution_admin') : false,
+    ]);
+
+    $user->assignRole($request->role);
+
+    if ($this->shouldAssignInstitution($request) && $request->institution_id) {
+        $user->addToInstitution($request->institution_id, $request->role);
+
+        $isAdminRole = in_array($request->role, [
+            'institution_admin', 'school_admin', 'college_admin', 'university_admin',
+            'library_admin', 'bookstore_admin', 'publisher_admin'
+        ], true);
+
+        if ($isAdminRole) {
+            try {
+                $institution = Institution::find($request->institution_id);
+                if ($institution) {
+                    \Illuminate\Support\Facades\Mail::to($user->email)
+                        ->send(new \App\Mail\InstitutionAccessMail($user, $institution, 'owner_assigned'));
+                }
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::error('Institution access email failed', [
+                    'user_id' => $user->id,
+                    'error' => $e->getMessage(),
+                ]);
+            }
+        }
+    }
+
+    return redirect()->route('super-admin.users.index')->with('success', 'User created successfully!');
+}
+ 
     public function show(User $user)
     {
         $user->load(['books', 'certificates', 'institution']);
@@ -159,46 +204,154 @@ class UserController extends Controller
         return view('super-admin.users.edit', compact('user', 'institutions', 'availableRoles'));
     }
     
-    public function update(Request $request, User $user)
-    {
-        $request->validate([
-            'full_name' => 'required|string|max:255',
-            'email' => 'required|email|unique:users,email,' . $user->id,
-            'role' => ['required', Rule::in(array_keys($this->availableRoles))],
-            'institution_id' => 'nullable|exists:institutions,id',
-            'is_institution_admin' => 'boolean',
-        ]);
-        
-        $user->full_name = $request->full_name;
-        $user->email = $request->email;
-        $user->role = $request->role;
-        
-        // Handle institution assignment based on role
-        if ($this->shouldAssignInstitution($request)) {
-            $user->institution_id = $request->institution_id;
-            $user->is_institution_admin = $request->has('is_institution_admin');
-        } else {
-            $user->institution_id = null;
-            $user->is_institution_admin = false;
+public function update(Request $request, User $user)
+{
+    $request->validate([
+        'full_name' => 'required|string|max:255',
+        'email' => 'required|email|unique:users,email,' . $user->id,
+        'role' => ['required', Rule::in(array_keys($this->availableRoles))],
+        'institution_id' => 'nullable|exists:institutions,id',
+        'is_institution_admin' => 'boolean',
+    ]);
+
+    $oldInstitutionId = $user->institution_id;
+    $assignsInstitution = $this->shouldAssignInstitution($request);
+    $newInstitutionId = $assignsInstitution ? $request->institution_id : null;
+    $newIsAdmin = $assignsInstitution ? $request->boolean('is_institution_admin') : false;
+
+    $adminRoles = [
+        'institution_admin', 'school_admin', 'college_admin', 'university_admin',
+        'library_admin', 'bookstore_admin', 'publisher_admin'
+    ];
+
+    // ── GUARD 1: prevent creating a second admin for the same institution
+    if ($newInstitutionId && in_array($request->role, $adminRoles, true)) {
+        $alreadyAdminHere = \Illuminate\Support\Facades\DB::table('institution_members')
+            ->where('institution_id', $newInstitutionId)
+            ->where('user_id', $user->id)
+            ->whereIn('role', $adminRoles)
+            ->exists();
+
+        if (!$alreadyAdminHere) {
+            $otherAdmins = \Illuminate\Support\Facades\DB::table('institution_members')
+                ->where('institution_id', $newInstitutionId)
+                ->where('user_id', '!=', $user->id)
+                ->whereIn('role', $adminRoles)
+                ->count();
+
+            if ($otherAdmins > 0) {
+                return redirect()->back()
+                    ->withInput($request->all())
+                    ->with('error', 'This institution already has an admin. Only one admin per institution is allowed — demote the current admin first or transfer ownership.');
+            }
         }
-        
-        $user->save();
-        
-        // Sync Spatie role
-        $user->syncRoles([$request->role]);
-        
-        // Handle password update if provided
-        if ($request->filled('password')) {
-            $request->validate([
-                'password' => 'required|string|min:8|confirmed',
-            ]);
-            $user->password = Hash::make($request->password);
+    }
+
+    // ── GUARD 2: prevent removing the last owner
+    if ($oldInstitutionId && $newInstitutionId === null && $user->is_institution_admin) {
+        $isOwnerOfOld = \Illuminate\Support\Facades\DB::table('institution_members')
+            ->where('institution_id', $oldInstitutionId)
+            ->where('user_id', $user->id)
+            ->where('is_owner', true)
+            ->exists();
+
+        if ($isOwnerOfOld) {
+            $otherOwners = \Illuminate\Support\Facades\DB::table('institution_members')
+                ->where('institution_id', $oldInstitutionId)
+                ->where('is_owner', true)
+                ->where('user_id', '!=', $user->id)
+                ->count();
+
+            if ($otherOwners === 0) {
+                return redirect()->back()
+                    ->withInput($request->all())
+                    ->with('error', 'Cannot remove admin — this user is the last owner of the institution. Transfer ownership first, or add another admin.');
+            }
+        }
+    }
+
+    // ── Detect if this is a PROMOTION (not admin before → admin now)
+    $wasAdmin = $user->is_institution_admin || in_array($user->role, $adminRoles, true);
+    $isBecomingAdmin = in_array($request->role, $adminRoles, true);
+    $isPromotion = $isBecomingAdmin && !$wasAdmin;
+
+    $tempPassword = null;
+    if ($isPromotion) {
+        $tempPassword = strtoupper(\Illuminate\Support\Str::random(8));
+        $user->password = \Illuminate\Support\Facades\Hash::make($tempPassword);
+        $user->must_change_password = true;
+    }
+
+    $user->full_name = $request->full_name;
+    $user->email = $request->email;
+    $user->role = $request->role;
+    $user->institution_id = $newInstitutionId;
+    $user->is_institution_admin = $newIsAdmin;
+    $user->save();
+
+    $user->syncRoles([$request->role]);
+
+    if ($newInstitutionId) {
+        $existingPivot = \Illuminate\Support\Facades\DB::table('institution_members')
+            ->where('user_id', $user->id)
+            ->where('institution_id', $newInstitutionId)
+            ->first();
+
+        $isOwner = $existingPivot ? (bool) $existingPivot->is_owner : false;
+
+        \Illuminate\Support\Facades\DB::table('institution_members')->updateOrInsert(
+            ['user_id' => $user->id, 'institution_id' => $newInstitutionId],
+            [
+                'role'       => $request->role,
+                'status'     => 'active',
+                'is_owner'   => $isOwner,
+                'joined_at'  => $existingPivot->joined_at ?? now(),
+                'updated_at' => now(),
+                'created_at' => $existingPivot->created_at ?? now(),
+            ]
+        );
+
+        if ($oldInstitutionId && $oldInstitutionId !== $newInstitutionId) {
+            \Illuminate\Support\Facades\DB::table('institution_members')
+                ->where('user_id', $user->id)
+                ->where('institution_id', $oldInstitutionId)
+                ->delete();
+        }
+
+        // Password update from form (manual) — only if no temp was generated
+        if ($request->filled('password') && !$tempPassword) {
+            $request->validate(['password' => 'required|string|min:8|confirmed']);
+            $user->password = \Illuminate\Support\Facades\Hash::make($request->password);
             $user->save();
         }
-        
-        return redirect()->route('super-admin.users.index')->with('success', 'User updated successfully!');
+
+        // Send access email if new admin role
+        $wasAdminOfOld = $oldInstitutionId && $user->is_institution_admin;
+        $changedInstitution = $oldInstitutionId !== $newInstitutionId;
+
+        if ($isBecomingAdmin && ($isPromotion || !$wasAdminOfOld || $changedInstitution)) {
+            try {
+                $institution = Institution::find($newInstitutionId);
+                if ($institution) {
+                    \Illuminate\Support\Facades\Mail::to($user->email)
+                        ->send(new \App\Mail\InstitutionAccessMail($user, $institution, 'owner_assigned', $tempPassword));
+                }
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::error('Institution access email failed', [
+                    'user_id' => $user->id,
+                    'institution_id' => $newInstitutionId,
+                    'error' => $e->getMessage(),
+                ]);
+            }
+        }
+    } else {
+        \Illuminate\Support\Facades\DB::table('institution_members')
+            ->where('user_id', $user->id)
+            ->delete();
     }
-    
+
+    return redirect()->route('super-admin.users.index')->with('success', 'User updated successfully!');
+}
     public function destroy(User $user)
     {
         // Cannot delete yourself
@@ -214,20 +367,21 @@ class UserController extends Controller
     /**
      * Check if institution should be assigned based on role
      */
-    protected function shouldAssignInstitution($request): bool
-    {
-        $institutionRoles = [
-            'institution_admin', 
-            'school_admin', 
-            'college_admin', 
-            'university_admin',
-            'library_admin',
-            'bookstore_admin',
-            'publisher_admin',
-            'librarian',
-            'instructor'
-        ];
-        
-        return in_array($request->role, $institutionRoles) || $request->has('is_institution_admin');
-    }
+protected function shouldAssignInstitution($request): bool
+{
+    $institutionRoles = [
+        'institution_admin',
+        'school_admin',
+        'college_admin',
+        'university_admin',
+        'library_admin',
+        'bookstore_admin',
+        'publisher_admin',
+        'librarian',
+        'instructor'
+    ];
+
+    return in_array($request->role, $institutionRoles, true)
+        || $request->boolean('is_institution_admin');
+}
 }

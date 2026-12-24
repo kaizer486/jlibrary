@@ -28,6 +28,21 @@
             <p class="text-xs text-gray-400 mt-2">10% commission on all book sales</p>
         </div>
 
+        <div class="stat-card bg-gradient-to-br from-emerald-50 to-teal-50 border border-emerald-100">
+    <div class="flex items-center justify-between">
+        <div>
+            <p class="text-sm text-gray-500">Subscription Income</p>
+            <p class="text-3xl font-bold text-emerald-600">
+                TSh {{ number_format(\App\Models\SubscriptionPaymentSplit::where('uploader_id', auth()->id())->sum('uploader_amount'), 2) }}
+            </p>
+        </div>
+        <div class="stat-icon bg-emerald-100 text-emerald-600">
+            <i class="ti ti-repeat"></i>
+        </div>
+    </div>
+    <p class="text-xs text-gray-400 mt-2">From subscriptions of your books</p>
+</div>
+
         <div class="stat-card">
             <div class="flex items-center justify-between">
                 <div>
@@ -102,5 +117,37 @@
             </div>
         @endif
     </div>
+
+    <!-- Recent Subscription Income -->
+@php
+    $recentSubs = \App\Models\SubscriptionPaymentSplit::where('uploader_id', auth()->id())
+        ->with(['book', 'subscription'])
+        ->latest('id')
+        ->limit(10)
+        ->get();
+@endphp
+@if($recentSubs->count() > 0)
+<div class="bg-white rounded-xl shadow-sm p-6 mt-6">
+    <h3 class="font-semibold text-gray-800 mb-4">Recent Subscription Income</h3>
+    <div class="space-y-3">
+        @foreach($recentSubs as $split)
+            <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition">
+                <div class="flex-1 min-w-0">
+                    <p class="font-medium text-gray-800 text-sm">{{ $split->book->title ?? 'Unknown Book' }}</p>
+                    <p class="text-xs text-gray-500">
+                        {{ $split->subscription->billing_period ?? 'monthly' }} subscription
+                        · Book: TSh {{ number_format($split->book_amount, 2) }}
+                    </p>
+                    <p class="text-xs text-gray-400">{{ $split->created_at->diffForHumans() }}</p>
+                </div>
+                <div class="text-right">
+                    <p class="font-semibold text-emerald-600">TSh {{ number_format($split->uploader_amount, 2) }}</p>
+                    <p class="text-xs text-gray-400">{{ number_format($split->uploader_commission_percent, 0) }}% share</p>
+                </div>
+            </div>
+        @endforeach
+    </div>
+</div>
+@endif
 </div>
 @endsection

@@ -223,6 +223,14 @@ class BookController extends Controller
         'softcopy_price'  => 'nullable|numeric|min:0|required_if:book_type,softcopy,both',
         'hardcopy_price'  => 'nullable|numeric|min:0|required_if:book_type,hardcopy,both',
         'stock_quantity'  => 'nullable|integer|min:0|required_if:book_type,hardcopy,both',
+
+        'subscription_price' => ['nullable', 'numeric', 'min:0'],
+'subscription_commission_percent' => [
+    'nullable',
+    'numeric',
+    'min:0',
+    'max:' . app(\App\Services\SubscriptionCommissionService::class)->maxUploaderPercent(),
+],
     ]);
 
        $bookPath = null;
@@ -279,6 +287,9 @@ class BookController extends Controller
 
         'rights_confirmed'    => true,
         'rights_confirmed_at' => now(),
+
+        'subscription_price' => $validated['subscription_price'] ?? 0,
+'subscription_commission_percent' => $validated['subscription_commission_percent'] ?? 0,
     ]);
 
     return redirect()->route('author.books.index')->with('success', 'Book uploaded successfully and is now live!');
@@ -334,6 +345,13 @@ class BookController extends Controller
         'softcopy_price'  => 'nullable|numeric|min:0|required_if:book_type,softcopy,both',
         'hardcopy_price'  => 'nullable|numeric|min:0|required_if:book_type,hardcopy,both',
         'stock_quantity'  => 'nullable|integer|min:0|required_if:book_type,hardcopy,both',
+
+
+        'subscription_price' => ['nullable', 'numeric', 'min:0'],
+'subscription_commission_percent' => [
+    'nullable', 'numeric', 'min:0',
+    'max:' . app(\App\Services\SubscriptionCommissionService::class)->maxUploaderPercent(),
+],
     ]);
        
         // ── Derive legacy fields from format fields ──
@@ -370,6 +388,9 @@ class BookController extends Controller
         // ── Legacy fields (auto-derived) ──
         'is_paid' => $isPaid,
         'price'   => $legacyPrice,
+
+        'subscription_price' => $validated['subscription_price'] ?? 0,
+'subscription_commission_percent' => $validated['subscription_commission_percent'] ?? 0,
     ]);
 
     if ($request->has('rights_confirmed')) {

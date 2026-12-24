@@ -105,6 +105,44 @@
         </div>
     </div>
 </div>
+<!-- Subscription pricing -->
+<div class="mt-5 p-4 bg-purple-50 border border-purple-200 rounded-xl">
+    <h3 class="font-semibold text-gray-800 mb-3 flex items-center gap-2">
+        <i class="ti ti-refresh-dollar text-purple-600"></i>
+        Subscription Pricing
+    </h3>
+
+    <div class="grid md:grid-cols-2 gap-4">
+        <div>
+            <label class="block text-sm font-semibold text-gray-700 mb-2">
+                Monthly Subscription Price (TSh)
+            </label>
+            <input type="number" name="subscription_price" step="0.01" min="0"
+                   value="{{ old('subscription_price', $book->subscription_price ?? 0 ?? 0) }}"
+                   class="w-full px-4 py-2.5 border border-purple-300 rounded-xl">
+            <p class="text-xs text-gray-500 mt-1">Base for 30 days. Weekly = 7/30. Yearly = 11× (one month free).</p>
+            @error('subscription_price') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
+        </div>
+
+        <div>
+            <label class="block text-sm font-semibold text-gray-700 mb-2">
+                Your Commission % <span class="text-red-500">*</span>
+            </label>
+            <div class="relative">
+                <input type="number" name="subscription_commission_percent" step="0.01" min="0"
+                       max="{{ app(\App\Services\SubscriptionCommissionService::class)->maxUploaderPercent() }}"
+                       value="{{ old('subscription_commission_percent', $book->subscription_commission_percent ?? 0) }}"
+                       required
+                       class="w-full px-4 py-2.5 border border-purple-300 rounded-xl pr-10">
+                <span class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400">%</span>
+            </div>
+            <p class="text-xs text-gray-500 mt-1">
+                Your share of each subscription payment. Maximum: {{ app(\App\Services\SubscriptionCommissionService::class)->maxUploaderPercent() }}% (platform takes {{ app(\App\Services\SubscriptionCommissionService::class)->platformPercent() }}%).
+            </p>
+            @error('subscription_commission_percent') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
+        </div>
+    </div>
+</div>
 
             <!-- Row 4: Pages & Published Date -->
             <div class="grid md:grid-cols-2 gap-6 mt-5">

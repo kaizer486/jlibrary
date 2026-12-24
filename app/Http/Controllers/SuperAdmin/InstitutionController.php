@@ -153,6 +153,25 @@ class InstitutionController extends Controller
             // Sync Spatie role
             $owner->syncRoles(['institution_admin']);
         }
+// Generate temp password on new owner appointment
+$tempPassword = strtoupper(\Illuminate\Support\Str::random(8));
+$owner->password = \Illuminate\Support\Facades\Hash::make($tempPassword);
+$owner->must_change_password = true;
+$owner->save();
+
+        // Send welcome/access email to the institution owner
+try {
+    if ($owner) {
+        \Illuminate\Support\Facades\Mail::to($owner->email)
+            ->send(new \App\Mail\InstitutionAccessMail($owner, $institution, 'owner_assigned'));
+    }
+} catch (\Throwable $e) {
+    \Illuminate\Support\Facades\Log::error('Institution owner email failed', [
+        'institution_id' => $institution->id,
+        'owner_id' => $owner->id ?? null,
+        'error' => $e->getMessage(),
+    ]);
+}
 
         return redirect()->route('super-admin.institutions.index')
             ->with('success', 'Institution created successfully!');

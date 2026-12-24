@@ -277,8 +277,8 @@ class SubscriptionPaymentService
         if (!empty($meta['book_ids']) && is_array($meta['book_ids'])) {
             $subscription = Subscription::find($result->subscription_id);
             if ($subscription) {
-                app(\App\Services\SubscriptionBookActivationService::class)
-                    ->activate($subscription, $meta['book_ids']);
+               app(\App\Services\SubscriptionBookActivationService::class)
+    ->activate($subscription, $meta['book_ids'], $result->id);
             }
         } else {
             // Plan-based subscription extended/renewed → extend existing subscription-book accesses
@@ -293,6 +293,13 @@ class SubscriptionPaymentService
             'payment_id' => $result->id,
             'error' => $e->getMessage(),
         ]);
+        if (!empty($meta['book_ids']) && is_array($meta['book_ids'])) {
+    $subscription = Subscription::find($result->subscription_id);
+    if ($subscription) {
+       app(\App\Services\SubscriptionBookActivationService::class)
+    ->activate($subscription, $meta['book_ids'], $result->id);
+    }
+}
     }
 
     return $result;
