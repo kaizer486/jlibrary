@@ -60,18 +60,17 @@
                 <option value="super_admin" {{ request('role') == 'super_admin' ? 'selected' : '' }}>👑 Super Admin</option>
                 <option value="admin" {{ request('role') == 'admin' ? 'selected' : '' }}>🛡️ Admin</option>
                 <option value="media_team" {{ request('role') == 'media_team' ? 'selected' : '' }}>🎨 Media Team</option>
-                <option value="institution_admin" {{ request('role') == 'institution_admin' ? 'selected' : '' }}>🏢 Institution Admin</option>
-                <option value="school_admin" {{ request('role') == 'school_admin' ? 'selected' : '' }}>🏫 School Admin</option>
-                <option value="college_admin" {{ request('role') == 'college_admin' ? 'selected' : '' }}>🎓 College Admin</option>
-                <option value="university_admin" {{ request('role') == 'university_admin' ? 'selected' : '' }}>🏛️ University Admin</option>
-                <option value="library_admin" {{ request('role') == 'library_admin' ? 'selected' : '' }}>📚 Library Admin</option>
-                <option value="bookstore_admin" {{ request('role') == 'bookstore_admin' ? 'selected' : '' }}>📖 Bookstore Admin</option>
-                <option value="publisher_admin" {{ request('role') == 'publisher_admin' ? 'selected' : '' }}>📰 Publisher Admin</option>
-                <option value="librarian" {{ request('role') == 'librarian' ? 'selected' : '' }}>📚 Librarian</option>
-                <option value="instructor" {{ request('role') == 'instructor' ? 'selected' : '' }}>👨‍🏫 Instructor</option>
-                <option value="researcher" {{ request('role') == 'researcher' ? 'selected' : '' }}>🔬 Researcher</option>
-                <option value="author" {{ request('role') == 'author' ? 'selected' : '' }}>✍️ Author</option>
-                <option value="user" {{ request('role') == 'user' ? 'selected' : '' }}>👤 Member</option>
+                <option value="institution_admin" {{ request('role') == 'institution_admin' ? 'selected' : '' }}> Institution Admin</option>
+                <option value="school_admin" {{ request('role') == 'school_admin' ? 'selected' : '' }}> School Admin</option>
+                <option value="college_admin" {{ request('role') == 'college_admin' ? 'selected' : '' }}> College Admin</option>
+                <option value="university_admin" {{ request('role') == 'university_admin' ? 'selected' : '' }}> University Admin</option>
+                <option value="library_admin" {{ request('role') == 'library_admin' ? 'selected' : '' }}> Library Admin</option>
+                
+                <option value="librarian" {{ request('role') == 'librarian' ? 'selected' : '' }}> Librarian</option>
+                <option value="instructor" {{ request('role') == 'instructor' ? 'selected' : '' }}> Instructor</option>
+            
+                <option value="author" {{ request('role') == 'author' ? 'selected' : '' }}> Author</option>
+                <option value="user" {{ request('role') == 'user' ? 'selected' : '' }}> Member</option>
             </select>
         </div>
         <div>
@@ -184,5 +183,107 @@
     <h3 class="text-xl font-semibold text-gray-900 mb-2">No Users Found</h3>
     <p class="text-gray-500">Click "Add New User" to get started.</p>
 </div>
+@endif
+
+{{-- Institution admin promotion popup --}}
+@if(session('institution_admin_promotion'))
+    @php $pop = session('institution_admin_promotion'); @endphp
+    <div id="promotionModal" class="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4" style="backdrop-filter: blur(3px);">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden">
+
+            <div class="bg-gradient-to-r from-orange-500 to-amber-500 px-6 py-4">
+                <h3 class="text-white font-bold text-lg flex items-center gap-2">
+                    <i class="ti ti-crown"></i> Institution Admin Created
+                </h3>
+                <p class="text-orange-100 text-sm mt-1">Share these login details with the user — they won't see this again</p>
+            </div>
+
+            <div class="p-6">
+                <div class="bg-gray-50 rounded-xl p-4 mb-4">
+                    <p class="text-xs text-gray-500 uppercase tracking-wide mb-1">New Institution Admin</p>
+                    <p class="font-bold text-gray-800">{{ $pop['user_name'] }}</p>
+                    <p class="text-sm text-gray-500">{{ $pop['user_email'] }}</p>
+                    <p class="text-sm text-gray-600 mt-1">{{ $pop['institution_name'] }} ({{ $pop['institution_code'] }})</p>
+                </div>
+
+                <div class="bg-amber-50 border-2 border-amber-400 rounded-xl p-4 mb-4 text-center">
+                    <p class="text-xs text-amber-700 uppercase tracking-wider font-bold mb-1">Login Format</p>
+                    <p id="popLoginFormat" class="font-mono font-bold text-base text-gray-900 break-all">{{ $pop['login_format'] }}</p>
+                </div>
+
+                <div class="bg-red-50 border-2 border-red-400 rounded-xl p-4 mb-4 text-center">
+                    <p class="text-xs text-red-700 uppercase tracking-wider font-bold mb-1">Temporary Password</p>
+                    <p id="popTempPassword" class="font-mono font-bold text-lg text-gray-900">{{ $pop['temporary_password'] }}</p>
+                    <p class="text-xs text-red-600 mt-2">User must change this on first login</p>
+                </div>
+
+                @if(!empty($pop['email_sent']))
+                    <div class="bg-green-50 border border-green-300 rounded-lg p-3 text-sm text-green-700 mb-4">
+                        <i class="ti ti-check-circle"></i> Email sent successfully to {{ $pop['user_email'] }}.
+                        <br><span class="text-xs">You can also share via WhatsApp/SMS if faster.</span>
+                    </div>
+                @else
+                    <div class="bg-yellow-50 border border-yellow-400 rounded-lg p-3 text-sm text-yellow-800 mb-4">
+                        <i class="ti ti-alert-triangle"></i> Email could not be sent — <strong>share these details with the user manually</strong> via WhatsApp/SMS.
+                    </div>
+                @endif
+
+                <div class="flex gap-2">
+                    <button type="button" onclick="copyAllPromotionInfo()"
+                            class="flex-1 bg-purple-600 text-white py-2.5 rounded-xl font-semibold hover:bg-purple-700 transition flex items-center justify-center gap-2">
+                        <i class="ti ti-copy"></i> Copy All
+                    </button>
+                    <button type="button" onclick="copyPromotionLogin()"
+                            class="flex-1 bg-amber-500 text-white py-2.5 rounded-xl font-semibold hover:bg-amber-600 transition flex items-center justify-center gap-2">
+                        <i class="ti ti-login"></i> Copy Login Only
+                    </button>
+                    <button type="button" onclick="closePromotionModal()"
+                            class="bg-gray-200 text-gray-700 px-4 py-2.5 rounded-xl font-semibold hover:bg-gray-300 transition">
+                        Close
+                    </button>
+                </div>
+
+                <p class="text-xs text-gray-400 text-center mt-3">
+                    Once you close this popup, the temporary password is no longer visible.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function copyPromotionLogin() {
+            const text = `{{ $pop['login_format'] }}`;
+            navigator.clipboard.writeText(text).then(() => {
+                alert('Login format copied:\n' + text);
+            });
+        }
+
+        function copyAllPromotionInfo() {
+            const text = `Hi {{ $pop['user_name'] }},
+
+Your JLIBRARY institution admin account is ready.
+
+Institution: {{ $pop['institution_name'] }}
+Login Format: {{ $pop['login_format'] }}
+Temporary Password: {{ $pop['temporary_password'] }}
+
+How to log in:
+1. Go to {{ route('login') }}
+2. Click "Institution Login"
+3. Enter your login format: {{ $pop['login_format'] }}
+4. Enter the temporary password above
+5. Change your password when prompted
+
+Share this securely. Don't forward it.`;
+
+            navigator.clipboard.writeText(text).then(() => {
+                alert('Full login details copied — paste into WhatsApp/SMS/Email.');
+            });
+        }
+
+        function closePromotionModal() {
+            document.getElementById('promotionModal').remove();
+        }
+    </script>
 @endif
 @endsection

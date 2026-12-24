@@ -96,86 +96,107 @@ class InstitutionController extends Controller
             ->with('success', 'Subscription activated successfully!');
     }
 
-    public function store(Request $request)
-    {
-               $request->validate([
-            'name' => 'required|string|max:255|unique:institutions',
-            'institution_code' => 'required|string|min:3|max:10|regex:/^[A-Za-z0-9]+$/|unique:institutions,institution_code',
-            'email' => 'required|email|unique:institutions',
-            'owner_id' => 'required|exists:users,id',
-            'phone' => 'nullable|string|max:20',
-            'address' => 'nullable|string',
-            'city' => 'nullable|string',
-            'region' => 'nullable|string',
-            'type' => 'required|in:school,college,university,library,bookstore',
-            'website' => 'nullable|url',
-            'status' => 'required|in:pending,approved,suspended,inactive',
-            'subscription_tier' => 'required|in:basic,premium,enterprise',
-            'max_users' => 'nullable|integer|min:1',
-            'max_books' => 'nullable|integer|min:1',
-        ]);
-
-        $institution = Institution::create([
-            'name' => $request->name,
-            'slug' => Str::slug($request->name) . '-' . uniqid(),
-            'institution_code' => strtoupper($request->institution_code),
-            'email' => $request->email,
-            'phone' => $request->phone,
-            'address' => $request->address,
-            'city' => $request->city,
-            'region' => $request->region,
-            'type' => $request->type,
-            'website' => $request->website,
-            'status' => $request->status,
-            'subscription_tier' => $request->subscription_tier,
-            'max_users' => $request->max_users ?? 100,
-            'max_books' => $request->max_books ?? 1000,
-            'approved_by' => auth()->id(),
-            'approved_at' => $request->status === 'approved' ? now() : null,
-        ]);
-
-              $institution->createWallet();
-
-        // Attach the designated owner. Since owner_id is required, this always runs.
-        $owner = User::find($request->owner_id);
-
-        if ($owner) {
-            // Ensure they have the correct role
-            $owner->update([
-                'role' => 'institution_admin',
-                'is_institution_admin' => true,
-            ]);
-
-            // Create pivot + set as owner
-            $owner->addToInstitution($institution->id, 'institution_admin');
-            $institution->ensureOwner($owner);
-
-            // Sync Spatie role
-            $owner->syncRoles(['institution_admin']);
-        }
-// Generate temp password on new owner appointment
-$tempPassword = strtoupper(\Illuminate\Support\Str::random(8));
-$owner->password = \Illuminate\Support\Facades\Hash::make($tempPassword);
-$owner->must_change_password = true;
-$owner->save();
-
-        // Send welcome/access email to the institution owner
-try {
-    if ($owner) {
-        \Illuminate\Support\Facades\Mail::to($owner->email)
-            ->send(new \App\Mail\InstitutionAccessMail($owner, $institution, 'owner_assigned'));
-    }
-} catch (\Throwable $e) {
-    \Illuminate\Support\Facades\Log::error('Institution owner email failed', [
-        'institution_id' => $institution->id,
-        'owner_id' => $owner->id ?? null,
-        'error' => $e->getMessage(),
+   public function store(Request $request)
+{
+    $request->validate([
+        'name' => 'required|string|max:255|unique:institutions',
+        'institution_code' => 'required|string|min:3|max:10|regex:/^[A-Za-z0-9]+$/|unique:institutions,institution_code',
+        'email' => 'required|email|unique:institutions',
+        'owner_id' => 'required|exists:users,id',
+        'phone' => 'nullable|string|max:20',
+        'address' => 'nullable|string',
+        'city' => 'nullable|string',
+        'region' => 'nullable|string',
+        'type' => 'required|in:school,college,university,library,bookstore',
+        'website' => 'nullable|url',
+        'status' => 'required|in:pending,approved,suspended,inactive',
+        'subscription_tier' => 'required|in:basic,premium,enterprise',
+        'max_users' => 'nullable|integer|min:1',
+        'max_books' => 'nullable|integer|min:1',
     ]);
-}
 
-        return redirect()->route('super-admin.institutions.index')
-            ->with('success', 'Institution created successfully!');
+    $institution = Institution::create([
+        'name' => $request->name,
+        'slug' => Str::slug($request->name) . '-' . uniqid(),
+        'institution_code' => strtoupper($request->institution_code),
+        'email' => $request->email,
+        'phone' => $request->phone,
+        'address' => $request->address,
+        'city' => $request->city,
+        'region' => $request->region,
+        'type' => $request->type,
+        'website' => $request->website,
+        'status' => $request->status,
+        'subscription_tier' => $request->subscription_tier,
+        'max_users' => $request->max_users ?? 100,
+        'max_books' => $request->max_books ?? 1000,
+        'approved_by' => auth()->id(),
+        'approved_at' => $request->status === 'approved' ? now() : null,
+    ]);
+
+    $institution->createWallet();
+
+    // Attach the designated owner. Since owner_id is required, this always runs.
+    $owner = User::find($request->owner_id);
+
+    if ($owner) {
+        // Ensure they have the correct role
+        $owner->update([
+            'role' => 'institution_admin',
+            'is_institution_admin' => true,
+        ]);
+
+        // Create pivot + set as owner
+        $owner->addToInstitution($institution->id, 'institution_admin');
+        $institution->ensureOwner($owner);
+
+        // Sync Spatie role
+        $owner->syncRoles(['institution_admin']);
     }
+
+    // Generate temp password + force change
+    $tempPassword = \App\Services\TempPasswordService::generate(8);
+    $owner->password = \Illuminate\Support\Facades\Hash::make($tempPassword);
+    $owner->must_change_password = true;
+    $owner->save();
+
+    $emailSent = false;
+    $emailError = null;
+
+    try {
+        \Illuminate\Support\Facades\Mail::to($owner->email)
+            ->send(new \App\Mail\InstitutionAccessMail($owner, $institution, 'owner_assigned', $tempPassword));
+        $emailSent = true;
+    } catch (\Throwable $e) {
+        $emailError = $e->getMessage();
+        \Illuminate\Support\Facades\Log::error('Institution owner email failed', [
+            'institution_id' => $institution->id,
+            'owner_id' => $owner->id ?? null,
+            'error' => $emailError,
+        ]);
+    }
+
+    // Flash popup data — SA sees it on the next page load
+    if ($owner) {
+        $nameParts = $owner->loginNameParts();
+        $loginFormat = $institution->institution_code . '/' . ($nameParts['first'] ?? '') . '/' . ($nameParts['last'] ?? '');
+
+        session()->flash('institution_admin_promotion', [
+            'user_id' => $owner->id,
+            'user_name' => $owner->full_name,
+            'user_email' => $owner->email,
+            'institution_name' => $institution->name,
+            'institution_code' => $institution->institution_code,
+            'login_format' => $loginFormat,
+            'temporary_password' => $tempPassword,
+            'email_sent' => $emailSent,
+            'email_error' => $emailError,
+        ]);
+    }
+
+    return redirect()->route('super-admin.institutions.index')
+        ->with('success', 'Institution created successfully!');
+}
 
     public function show(Institution $institution)
     {

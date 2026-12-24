@@ -63,9 +63,6 @@ class InstitutionRequestController extends Controller
    /**
  * Approve an institution creation request.
  */
-/**
- * Approve an institution creation request.
- */
 public function approve(Request $request, $id)
 {
     $creationRequest = InstitutionCreationRequest::with(['user'])->findOrFail($id);
@@ -93,11 +90,10 @@ public function approve(Request $request, $id)
         $creationRequest->save();
     }
 
-    // Declare $institution OUTSIDE the closure — capture by reference
+    // Capture $institution from the closure
     $institution = null;
 
     DB::transaction(function () use ($creationRequest, $requester, &$institution) {
-        // 1. Create the institution
         $institution = Institution::create([
             'name' => $creationRequest->name,
             'institution_code' => strtoupper($creationRequest->institution_code),
@@ -118,7 +114,6 @@ public function approve(Request $request, $id)
 
         $institution->createWallet();
 
-        // 2. Attach the requester as canonical institution_admin + owner
         $requester->update([
             'role' => 'institution_admin',
             'is_institution_admin' => true,
@@ -141,43 +136,51 @@ public function approve(Request $request, $id)
 
         $requester->syncRoles(['institution_admin']);
 
-        // 3. Mark request approved
         $creationRequest->update([
             'status' => 'approved',
             'approved_by' => auth()->id(),
             'approved_at' => now(),
         ]);
     });
-// After DB::transaction(...) — outside it
-if ($institution) {
-    $tempPassword = strtoupper(\Illuminate\Support\Str::random(8));
-    $requester->password = \Illuminate\Support\Facades\Hash::make($tempPassword);
-    $requester->must_change_password = true;
-    $requester->save();
 
-    try {
-        \Illuminate\Support\Facades\Mail::to($requester->email)
-            ->send(new \App\Mail\InstitutionAccessMail($requester, $institution, 'request_approved', $tempPassword));
-    } catch (\Throwable $e) {
-        \Illuminate\Support\Facades\Log::error('Institution approval email failed', [
-            'institution_id' => $institution->id,
-            'requester_id' => $requester->id,
-            'error' => $e->getMessage(),
-        ]);
-    }
-}
-    // OUTSIDE the transaction — mail send (won't rollback the institution if it fails)
+    // Outside the transaction — temp password + email + popup
     if ($institution) {
+        $tempPassword = \App\Services\TempPasswordService::generate(8);
+        $requester->password = \Illuminate\Support\Facades\Hash::make($tempPassword);
+        $requester->must_change_password = true;
+        $requester->save();
+
+        $emailSent = false;
+        $emailError = null;
+
         try {
             \Illuminate\Support\Facades\Mail::to($requester->email)
-                ->send(new \App\Mail\InstitutionAccessMail($requester, $institution, 'request_approved'));
+                ->send(new \App\Mail\InstitutionAccessMail($requester, $institution, 'request_approved', $tempPassword));
+            $emailSent = true;
         } catch (\Throwable $e) {
+            $emailError = $e->getMessage();
             \Illuminate\Support\Facades\Log::error('Institution approval email failed', [
                 'institution_id' => $institution->id,
                 'requester_id' => $requester->id,
-                'error' => $e->getMessage(),
+                'error' => $emailError,
             ]);
         }
+
+        // Flash popup data
+        $nameParts = $requester->loginNameParts();
+        $loginFormat = $institution->institution_code . '/' . ($nameParts['first'] ?? '') . '/' . ($nameParts['last'] ?? '');
+
+        session()->flash('institution_admin_promotion', [
+            'user_id' => $requester->id,
+            'user_name' => $requester->full_name,
+            'user_email' => $requester->email,
+            'institution_name' => $institution->name,
+            'institution_code' => $institution->institution_code,
+            'login_format' => $loginFormat,
+            'temporary_password' => $tempPassword,
+            'email_sent' => $emailSent,
+            'email_error' => $emailError,
+        ]);
     }
 
     return redirect()->route('super-admin.institution-requests.index')
