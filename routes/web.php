@@ -130,6 +130,7 @@ use App\Http\Controllers\LeaderboardController;
 // User Subscription
 use App\Http\Controllers\User\SubscriptionController as UserSubscriptionController;
 
+
 // Middleware
 use App\Http\Middleware\MediaTeamMiddleware;
 use App\Http\Middleware\LibrarianMiddleware;
@@ -374,6 +375,12 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/transaction/{transactionId}', [InvoiceController::class, 'transactionInvoice'])->name('transaction');
         Route::get('/subscription/{subscriptionPaymentId}', [InvoiceController::class, 'subscriptionInvoice'])->name('subscription');
     });
+
+    Route::get('/force-password-change', [\App\Http\Controllers\Auth\PasswordController::class, 'showForceChange'])
+    ->name('password.force.change');
+
+Route::put('/force-password-change', [\App\Http\Controllers\Auth\PasswordController::class, 'updateForce'])
+    ->name('password.force.update');
 
     // ---- Applications (Author, etc.) ----
   Route::get('/apply/{type}', [App\Http\Controllers\ApplicationController::class, 'create'])->name('applications.create');

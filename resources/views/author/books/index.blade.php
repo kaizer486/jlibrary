@@ -35,7 +35,12 @@
                             <th class="text-left px-4 py-3 text-xs font-semibold text-slate-500 uppercase">Book</th>
                             <th class="text-left px-4 py-3 text-xs font-semibold text-slate-500 uppercase">Category</th>
                             <th class="text-left px-4 py-3 text-xs font-semibold text-slate-500 uppercase">Price</th>
-                            <th class="text-left px-4 py-3 text-xs font-semibold text-slate-500 uppercase">Stock</th>
+                            @if($hasAnySubscription)
+                                <th class="text-left px-4 py-3 text-xs font-semibold text-slate-500 uppercase">Subscription</th>
+                            @endif
+                            @if($hasAnyHardcopy)
+                                <th class="text-left px-4 py-3 text-xs font-semibold text-slate-500 uppercase">Stock</th>
+                            @endif
                             <th class="text-left px-4 py-3 text-xs font-semibold text-slate-500 uppercase">Stats</th>
                             <th class="text-left px-4 py-3 text-xs font-semibold text-slate-500 uppercase">Status</th>
                             <th class="text-right px-4 py-3 text-xs font-semibold text-slate-500 uppercase">Actions</th>
@@ -73,17 +78,17 @@
                                 <td class="px-4 py-3 text-sm">
                                     @if($book->offersSoftcopy() && $book->offersHardcopy())
                                         <div class="space-y-0.5 text-xs">
-                                            <p class="text-blue-600 font-medium"> TSh {{ number_format($book->effectiveSoftcopyPrice(), 0) }}</p>
-                                            <p class="text-orange-600 font-medium"> TSh {{ number_format($book->effectiveHardcopyPrice(), 0) }}</p>
+                                            <p class="text-blue-600 font-medium">TSh {{ number_format($book->effectiveSoftcopyPrice(), 0) }}</p>
+                                            <p class="text-orange-600 font-medium">TSh {{ number_format($book->effectiveHardcopyPrice(), 0) }}</p>
                                         </div>
                                     @elseif($book->offersHardcopy())
                                         <span class="text-orange-600 font-semibold">
-                                             TSh {{ number_format($book->effectiveHardcopyPrice(), 2) }}
+                                            TSh {{ number_format($book->effectiveHardcopyPrice(), 2) }}
                                         </span>
                                     @elseif($book->offersSoftcopy())
                                         @if($book->effectiveSoftcopyPrice() > 0)
                                             <span class="text-blue-600 font-semibold">
-                                                 TSh {{ number_format($book->effectiveSoftcopyPrice(), 2) }}
+                                                TSh {{ number_format($book->effectiveSoftcopyPrice(), 2) }}
                                             </span>
                                         @else
                                             <span class="text-green-600 font-semibold">FREE</span>
@@ -93,21 +98,47 @@
                                     @endif
                                 </td>
 
+                                <!-- Subscription -->
+                                @if($hasAnySubscription)
+                                    <td class="px-4 py-3 text-sm">
+                                        @php $subBase = (float) ($book->subscription_price ?? 0); @endphp
+                                        @if($subBase > 0)
+                                            @php
+                                                $subWeekly  = $book->subscriptionPriceForPeriod('weekly');
+                                                $subMonthly = $book->subscriptionPriceForPeriod('monthly');
+                                                $subYearly  = $book->subscriptionPriceForPeriod('yearly');
+                                            @endphp
+                                            <div class="space-y-0.5 text-xs">
+                                                <p class="text-purple-700 font-semibold">
+                                                    TSh {{ number_format($subMonthly, 0) }}<span class="font-normal text-gray-400">/mo</span>
+                                                </p>
+                                                <p class="text-gray-500">
+                                                    W: {{ number_format($subWeekly, 0) }} · Y: {{ number_format($subYearly, 0) }}
+                                                </p>
+                                            </div>
+                                        @else
+                                            <span class="text-slate-400 text-xs">—</span>
+                                        @endif
+                                    </td>
+                                @endif
+
                                 <!-- Stock -->
-                                <td class="px-4 py-3 text-sm">
-                                    @if(in_array($book->book_type, ['hardcopy', 'both'], true))
-                                        @php $stock = (int) ($book->stock_quantity ?? 0); @endphp
-                                        <span class="inline-flex items-center gap-1 text-xs px-2 py-1 rounded-full {{ $stock > 0 ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700' }}">
-                                            @if($stock > 0)
-                                                <i class="ti ti-package text-[10px]"></i> {{ $stock }}
-                                            @else
-                                                <i class="ti ti-alert-triangle text-[10px]"></i> 0
-                                            @endif
-                                        </span>
-                                    @else
-                                        <span class="text-slate-400 text-xs">—</span>
-                                    @endif
-                                </td>
+                                @if($hasAnyHardcopy)
+                                    <td class="px-4 py-3 text-sm">
+                                        @if(in_array($book->book_type, ['hardcopy', 'both'], true))
+                                            @php $stock = (int) ($book->stock_quantity ?? 0); @endphp
+                                            <span class="inline-flex items-center gap-1 text-xs px-2 py-1 rounded-full {{ $stock > 0 ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700' }}">
+                                                @if($stock > 0)
+                                                    <i class="ti ti-package text-[10px]"></i> {{ $stock }}
+                                                @else
+                                                    <i class="ti ti-alert-triangle text-[10px]"></i> 0
+                                                @endif
+                                            </span>
+                                        @else
+                                            <span class="text-slate-400 text-xs">—</span>
+                                        @endif
+                                    </td>
+                                @endif
 
                                 <!-- Stats -->
                                 <td class="px-4 py-3 text-sm">
@@ -153,7 +184,12 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="7" class="px-4 py-12 text-center text-slate-500">
+                                @php
+                                    $colspan = 6; // Book, Category, Price, Stats, Status, Actions
+                                    if ($hasAnySubscription) $colspan++;
+                                    if ($hasAnyHardcopy)     $colspan++;
+                                @endphp
+                                <td colspan="{{ $colspan }}" class="px-4 py-12 text-center text-slate-500">
                                     <div class="w-20 h-20 bg-gradient-to-br from-orange-500 to-amber-500 rounded-full flex items-center justify-center mx-auto mb-4 shadow-lg shadow-orange-500/20">
                                         <i class="ti ti-books text-3xl text-white"></i>
                                     </div>

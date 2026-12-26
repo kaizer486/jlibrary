@@ -47,6 +47,10 @@ class Book extends Model
         'subscription_price',
         'subscription_commission_percent',
 
+        'weekly_price',
+'monthly_price',
+'yearly_price',
+
         // Institution
         'institution_id',
         'uploaded_by',
@@ -108,6 +112,9 @@ class Book extends Model
         'rights_confirmed'    => 'boolean',
         'rights_confirmed_at' => 'datetime',
         'subscription_commission_percent' => 'decimal:2',
+        'weekly_price'  => 'decimal:2',
+'monthly_price' => 'decimal:2',
+'yearly_price'  => 'decimal:2',
     ];
 
     // ==========================================
@@ -311,8 +318,20 @@ public function subscriptionPriceForPeriod(string $period): float
 {
     $base = $this->getSubscriptionBasePrice();
 
+    // Explicit per-period override wins if the author set one
+    $override = match ($period) {
+        'weekly'  => $this->weekly_price,
+        'monthly' => $this->monthly_price,
+        'yearly'  => $this->yearly_price,
+        default   => null,
+    };
+    if ($override !== null && (float) $override > 0) {
+        return (float) $override;
+    }
+
+    // Fallback: derive from the monthly base
     return match ($period) {
-        'weekly'  => round($base * 7 / 30, 2),
+        'weekly'  => round($base * 7 / 30 / 10) * 10,
         'monthly' => $base,
         'yearly'  => round($base * 11, 2),
         default   => $base,
@@ -330,9 +349,23 @@ public function userHasAccess($userId)
         return true;
     }
 
-    return $this->completedPayments()
+    // 1. One-time purchase (legacy Payment records)
+    if ($this->completedPayments()
         ->where('user_id', $userId)
         ->where('status', 'completed')
+        ->exists()) {
+        return true;
+    }
+
+    // 2. Active BookAccess — covers both one-time BookAccess purchases
+    //    and time-limited subscription access. expires_at = null means
+    //    lifetime; a future date means an active subscription.
+    return \App\Models\BookAccess::where('user_id', $userId)
+        ->where('book_id', $this->id)
+        ->whereIn('type', ['subscription', 'purchase'])
+        ->where(function ($q) {
+            $q->whereNull('expires_at')->orWhere('expires_at', '>', now());
+        })
         ->exists();
 }
 

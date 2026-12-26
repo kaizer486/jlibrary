@@ -204,41 +204,55 @@ public function books()
         return $this->applyActivation($transactionRef);
     }
 
-    protected function applyActivation(?string $reference): self
-    {
-        $this->payment_status = 'paid';
-        if ($reference) {
-            $this->transaction_reference = $reference;
-        }
-        $this->status       = 'active';
-        $this->starts_at    = Carbon::now();
-        $this->ends_at      = self::calculateExpiry($this->billing_period ?? 'monthly');
-        $this->cancelled_at = null;
-        $this->save();
-
-        $this->refreshOwner();
-
-        return $this;
+protected function applyActivation(?string $reference): self
+{
+    $this->payment_status = 'paid';
+    if ($reference) {
+        $this->transaction_reference = $reference;
     }
+    $this->status       = 'active';
+    $this->starts_at    = Carbon::now();
+
+    // Per-book cart uses weekly/monthly/yearly; plan subs use
+    // monthly/quarterly/semi_annual/annual. calculateExpiryForPeriod()
+    // handles weekly/monthly/yearly explicitly; fall back to
+    // calculateExpiry() for the plan periods.
+    $period = $this->billing_period ?? 'monthly';
+    $this->ends_at = in_array($period, ['weekly', 'monthly', 'yearly'], true)
+        ? self::calculateExpiryForPeriod($period)
+        : self::calculateExpiry($period);
+
+    $this->cancelled_at = null;
+    $this->save();
+
+    $this->refreshOwner();
+
+    return $this;
+}
 
     /**
      * Add one more billing period on top of the current end date
      * (e.g. a second payment for the same subscription arrives).
      */
-    public function extendBy(string $period): self
-    {
-        $base = ($this->ends_at && $this->ends_at->isFuture()) ? $this->ends_at->copy() : Carbon::now();
+   public function extendBy(string $period): self
+{
+    $base = ($this->ends_at && $this->ends_at->isFuture()) ? $this->ends_at->copy() : Carbon::now();
 
+    if (in_array($period, ['weekly', 'monthly', 'yearly'], true)) {
+        $days = ['weekly' => 7, 'monthly' => 30, 'yearly' => 365][$period];
+        $this->ends_at = $base->addDays($days);
+    } else {
         $this->ends_at = $base->addMonthsNoOverflow(self::PERIOD_MONTHS[$period] ?? 1);
-        $this->status = 'active';
-        $this->payment_status = 'paid';
-        $this->save();
-
-        $this->refreshOwner();
-
-        return $this;
     }
 
+    $this->status = 'active';
+    $this->payment_status = 'paid';
+    $this->save();
+
+    $this->refreshOwner();
+
+    return $this;
+}
     public function cancel(): self
     {
         $wasActive = $this->status === 'active';

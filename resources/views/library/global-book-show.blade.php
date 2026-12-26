@@ -84,33 +84,52 @@
                                     </div>
                                 @endif
                             @else
+                                                               @php
+                                    $subPrice  = method_exists($book, 'subscriptionPriceForPeriod') ? $book->subscriptionPriceForPeriod('monthly') : 0;
+                                    $subWeekly = method_exists($book, 'subscriptionPriceForPeriod') ? $book->subscriptionPriceForPeriod('weekly')  : 0;
+                                    $subYearly = method_exists($book, 'subscriptionPriceForPeriod') ? $book->subscriptionPriceForPeriod('yearly')  : 0;
+                                    $inSubCart = in_array($book->id, (array) session(\App\Services\SubscriptionCartService::SESSION_KEY, []), true);
+                                @endphp
+
+                                {{-- Buy once (lifetime) --}}
                                 <button onclick="showPurchaseModal({{ $book->id }}, {{ $softPriceNum }}, '{{ addslashes($book->title) }}')"
                                         class="block text-center bg-gradient-to-r from-yellow-500 to-orange-500 text-white px-4 py-2 rounded-lg hover:shadow-lg transition w-full text-sm">
                                     <i class="ti ti-shopping-cart"></i>
-                                    Buy Softcopy @if($softPriceNum > 0)(TSh {{ number_format($softPriceNum, 0) }})@endif
+                                    Buy once @if($softPriceNum > 0)(TSh {{ number_format($softPriceNum, 0) }})@endif
                                 </button>
-                                @php
-    $subPrice = method_exists($book, 'subscriptionPriceForPeriod') ? $book->subscriptionPriceForPeriod('monthly') : 0;
-    $inSubCart = in_array($book->id, (array) session(\App\Services\SubscriptionCartService::SESSION_KEY, []), true);
-@endphp
-@if($subPrice > 0)
-    @if($inSubCart)
-        <a href="{{ route('user.subscription.cart.index') }}"
-           class="mt-2 flex items-center justify-center gap-1.5 w-full text-center bg-gray-100 text-gray-600 px-4 py-2 rounded-lg text-sm font-medium border border-gray-200 hover:bg-gray-200 transition">
-            <i class="ti ti-check"></i> In subscription cart · view
-        </a>
-    @else
-        <form method="POST" action="{{ route('user.subscription.cart.add', $book->id) }}" class="mt-2">
-            @csrf
-            <button type="submit"
-                    class="flex items-center justify-center gap-1.5 w-full text-center bg-white border border-jlibrary-600 text-jlibrary-600 px-4 py-2 rounded-lg text-sm font-semibold hover:bg-jlibrary-600 hover:text-white transition">
-                <i class="ti ti-bookmark"></i> Subscribe · TSh {{ number_format($subPrice, 0) }}/mo
-            </button>
-        </form>
-    @endif
-@endif
+                                <p class="text-[11px] text-gray-500 text-center mt-1 leading-snug">
+                                    Lifetime access · pay once
+                                </p>
 
-                            @endif
+                                @if($subPrice > 0)
+                                    {{-- Subscribe (time-limited, online only) --}}
+                                    @if($inSubCart)
+                                        <a href="{{ route('user.subscription.cart.index') }}"
+                                           class="mt-3 flex items-center justify-center gap-1.5 w-full text-center bg-gray-100 text-gray-600 px-4 py-2 rounded-lg text-sm font-medium border border-gray-200 hover:bg-gray-200 transition">
+                                            <i class="ti ti-check"></i> In subscription cart · view
+                                        </a>
+                                    @else
+                                        <form method="POST" action="{{ route('user.subscription.cart.add', $book->id) }}" class="mt-3">
+                                            @csrf
+                                            <button type="submit"
+                                                    class="flex items-center justify-center gap-1.5 w-full text-center bg-white border border-jlibrary-600 text-jlibrary-600 px-4 py-2 rounded-lg text-sm font-semibold hover:bg-jlibrary-600 hover:text-white transition">
+                                                <i class="ti ti-bookmark"></i> Subscribe 
+                                            </button>
+                                        </form>
+                                    @endif
+
+                                    <p class="text-[11px] text-gray-500 text-center mt-1 leading-snug">
+                                        Online reading only · time-limited · no download
+                                    </p>
+
+                                    <button type="button"
+                                            onclick="openCompareModal()"
+                                            class="mt-2 w-full text-center text-[11px] text-jlibrary-600 hover:text-jlibrary-700 underline underline-offset-2">
+                                        What's the difference?
+                                    </button>
+                                @endif
+                         
+                         @endif
                         @else
                             <a href="{{ route('login') }}" class="block text-center bg-jlibrary-600 text-white px-4 py-2 rounded-lg hover:bg-jlibrary-700 transition text-sm">
                                 Login to Access
@@ -386,7 +405,113 @@
         </div>
     </div>
 </div>
+<!-- ========================================== -->
+<!-- BUY vs SUBSCRIBE — comparison modal        -->
+<!-- ========================================== -->
+<div id="compareModal" class="fixed inset-0 bg-black/60 hidden items-center justify-center z-50 p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-2xl w-full mx-auto my-8 overflow-hidden shadow-2xl animate-modal-pop">
+        <div class="bg-gradient-to-r from-purple-600 to-pink-600 px-6 py-4 text-white">
+            <div class="flex justify-between items-center">
+                <h3 class="text-lg font-bold flex items-center gap-2">
+                    <i class="ti ti-scale"></i> Buy once vs Subscribe
+                </h3>
+                <button onclick="closeCompareModal()" class="text-white/80 hover:text-white transition">
+                    <i class="ti ti-x text-2xl"></i>
+                </button>
+            </div>
+            <p class="text-purple-100 text-xs mt-1">Choose what works best for you</p>
+        </div>
 
+        <div class="p-6">
+            <div class="grid md:grid-cols-2 gap-4">
+                {{-- BUY column --}}
+                <div class="rounded-xl border-2 border-amber-200 bg-amber-50/50 p-4">
+                    <div class="flex items-center gap-2 mb-3">
+                        <div class="w-9 h-9 rounded-full bg-gradient-to-br from-yellow-500 to-orange-500 flex items-center justify-center text-white">
+                            <i class="ti ti-shopping-cart text-lg"></i>
+                        </div>
+                        <div>
+                            <p class="font-bold text-gray-800">Buy once</p>
+                            <p class="text-xs text-gray-500">One-time payment</p>
+                        </div>
+                    </div>
+
+                    <p class="text-2xl font-bold text-amber-600 mb-3">
+                        TSh {{ number_format($softPriceNum, 0) }}
+                    </p>
+
+                    <ul class="space-y-2 text-sm text-gray-700">
+                        <li class="flex items-start gap-2">
+                            <i class="ti ti-check text-emerald-500 mt-0.5 flex-shrink-0"></i>
+                            <span><strong>Lifetime access</strong> — read forever</span>
+                        </li>
+                        <li class="flex items-start gap-2">
+                            <i class="ti ti-check text-emerald-500 mt-0.5 flex-shrink-0"></i>
+                            <span>Pay once, no renewal</span>
+                        </li>
+                        <li class="flex items-start gap-2">
+                            <i class="ti ti-check text-emerald-500 mt-0.5 flex-shrink-0"></i>
+                            <span>Access it anytime</span>
+                        </li>
+                    </ul>
+                </div>
+
+                {{-- SUBSCRIBE column --}}
+                <div class="rounded-xl border-2 border-purple-200 bg-purple-50/50 p-4">
+                    <div class="flex items-center gap-2 mb-3">
+                        <div class="w-9 h-9 rounded-full bg-gradient-to-br from-purple-600 to-indigo-600 flex items-center justify-center text-white">
+                            <i class="ti ti-bookmark text-lg"></i>
+                        </div>
+                        <div>
+                            <p class="font-bold text-gray-800">Subscribe</p>
+                            <p class="text-xs text-gray-500">Time-limited access</p>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <p class="text-2xl font-bold text-purple-600">
+                            TSh {{ number_format($subPrice, 0) }}<span class="text-sm font-normal text-gray-500">/mo</span>
+                        </p>
+                        <p class="text-xs text-gray-500 mt-1">
+                            Weekly TSh {{ number_format($subWeekly, 0) }} · Yearly TSh {{ number_format($subYearly, 0) }}
+                        </p>
+                    </div>
+
+                    <ul class="space-y-2 text-sm text-gray-700">
+                        <li class="flex items-start gap-2">
+                            <i class="ti ti-eye text-purple-500 mt-0.5 flex-shrink-0"></i>
+                            <span><strong>Online reading only</strong> — no download</span>
+                        </li>
+                        <li class="flex items-start gap-2">
+                            <i class="ti ti-clock text-purple-500 mt-0.5 flex-shrink-0"></i>
+                            <span><strong>Time-limited</strong> — expires after chosen period</span>
+                        </li>
+                        <li class="flex items-start gap-2">
+                            <i class="ti ti-lock text-purple-500 mt-0.5 flex-shrink-0"></i>
+                            <span><strong>PIN-protected</strong>, device-limited</span>
+                        </li>
+                        <li class="flex items-start gap-2">
+                            <i class="ti ti-mail text-purple-500 mt-0.5 flex-shrink-0"></i>
+                            <span>PIN sent to your email after payment</span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="mt-4 p-3 bg-gray-50 rounded-lg text-xs text-gray-600 flex items-start gap-2">
+                <i class="ti ti-info-circle text-gray-500 mt-0.5 flex-shrink-0"></i>
+                <p>
+                    <strong>In short:</strong> Choose <strong>Buy once</strong> if you want permanent access. Choose <strong>Subscribe</strong> if you only need the book for a short time and prefer paying less upfront. You can upgrade to a purchase anytime later.
+                </p>
+            </div>
+
+            <button type="button" onclick="closeCompareModal()"
+                    class="mt-5 w-full bg-purple-600 hover:bg-purple-700 text-white py-2.5 rounded-xl font-semibold transition">
+                Got it
+            </button>
+        </div>
+    </div>
+</div>
 <style>
 @keyframes modalPop {
     from { opacity: 0; transform: scale(0.95); }
@@ -442,6 +567,33 @@ function escapeHtml(text) {
     div.textContent = text ?? '';
     return div.innerHTML;
 }
+function openCompareModal() {
+    const m = document.getElementById('compareModal');
+    if (!m) return;
+    m.classList.remove('hidden');
+    m.classList.add('flex');
+    document.body.style.overflow = 'hidden';
+}
+
+function closeCompareModal() {
+    const m = document.getElementById('compareModal');
+    if (!m) return;
+    m.classList.add('hidden');
+    m.classList.remove('flex');
+    document.body.style.overflow = '';
+}
+
+// Close on backdrop click + Escape key
+(function() {
+    const m = document.getElementById('compareModal');
+    if (!m) return;
+    m.addEventListener('click', function(e) {
+        if (e.target === m) closeCompareModal();
+    });
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape' && !m.classList.contains('hidden')) closeCompareModal();
+    });
+})();
 
 // ==========================================
 // STAR RATING

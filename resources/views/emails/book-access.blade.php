@@ -9,7 +9,7 @@
 </div>
 
 <!-- Header -->
-<h1 class="text-2xl font-bold text-gray-800 mb-2 text-center">New Book Available! 📚✨</h1>
+<h1 class="text-2xl font-bold text-gray-800 mb-2 text-center">New Book Available! </h1>
 <p class="text-gray-500 text-center mb-6">{{ $bookTitle }} has been added to your library.</p>
 
 <!-- Book Details Card -->

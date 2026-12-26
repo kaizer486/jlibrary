@@ -132,17 +132,16 @@
                         @elseif($user->isMediaTeam())
                             <span class="px-2 py-1 rounded-full text-xs font-semibold bg-pink-100 text-pink-700">🎨 Media Team</span>
                         @elseif($user->isAnyInstitutionAdmin())
-                            <span class="px-2 py-1 rounded-full text-xs font-semibold bg-blue-100 text-blue-700">🏢 Inst. Admin</span>
+                            <span class="px-2 py-1 rounded-full text-xs font-semibold bg-blue-100 text-blue-700"> Inst. Admin</span>
                         @elseif($user->role === 'librarian')
-                            <span class="px-2 py-1 rounded-full text-xs font-semibold bg-indigo-100 text-indigo-700">📚 Librarian</span>
+                            <span class="px-2 py-1 rounded-full text-xs font-semibold bg-indigo-100 text-indigo-700" Librarian</span>
                         @elseif($user->role === 'instructor')
-                            <span class="px-2 py-1 rounded-full text-xs font-semibold bg-green-100 text-green-700">👨‍🏫 Instructor</span>
+                            <span class="px-2 py-1 rounded-full text-xs font-semibold bg-green-100 text-green-700"> Instructor</span>
                         @elseif($user->role === 'author')
                             <span class="px-2 py-1 rounded-full text-xs font-semibold bg-yellow-100 text-yellow-700">✍️ Author</span>
-                        @elseif($user->role === 'researcher')
-                            <span class="px-2 py-1 rounded-full text-xs font-semibold bg-cyan-100 text-cyan-700">🔬 Researcher</span>
+                       
                         @else
-                            <span class="px-2 py-1 rounded-full text-xs font-semibold bg-gray-100 text-gray-700">👤 Member</span>
+                            <span class="px-2 py-1 rounded-full text-xs font-semibold bg-gray-100 text-gray-700"> Member</span>
                         @endif
                     </td>
                     <td class="px-6 py-4 text-sm text-gray-600">{{ $user->institution->name ?? 'N/A' }}</td>

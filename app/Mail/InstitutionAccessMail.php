@@ -30,8 +30,8 @@ class InstitutionAccessMail extends Mailable
     public function envelope(): Envelope
     {
         $subject = $this->context === 'request_approved'
-            ? ' Your Institution is Approved — ' . $this->institution->name . ' on JLIBRARY'
-            : ' You are now the Owner of ' . $this->institution->name . ' on JLIBRARY';
+            ? 'Your Institution is Approved — ' . $this->institution->name . ' on JLIBRARY'
+            : 'You are now the Owner of ' . $this->institution->name . ' on JLIBRARY';
 
         return new Envelope(subject: $subject);
     }
@@ -46,6 +46,7 @@ class InstitutionAccessMail extends Mailable
                 'context' => $this->context,
                 'loginUrl' => route('login'),
                 'temporaryPassword' => $this->temporaryPassword,
+                'loginEmail' => $this->user->email,
             ]
         );
     }

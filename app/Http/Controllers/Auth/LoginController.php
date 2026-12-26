@@ -35,6 +35,12 @@ class LoginController extends Controller
             $user->save();
         }
 
+        // ── FORCE PASSWORD CHANGE for promoted institution admins
+     if ($user->must_change_password) {
+    return redirect()->route('password.force.change')
+        ->with('warning', 'You must change your temporary password before continuing.');
+}
+
         // ==========================================
         // 👑 SUPER ADMIN
         // ==========================================
@@ -113,6 +119,11 @@ class LoginController extends Controller
         if (!$user) {
             return route('dashboard');
         }
+
+        // ── FORCE PASSWORD CHANGE for promoted institution admins
+      if ($user->must_change_password) {
+    return route('password.force.change');
+}
         
         if ($user->hasRole('super_admin')) {
             return route('super-admin.dashboard');

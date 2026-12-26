@@ -104,10 +104,17 @@
         Clear cart
     </button>
 </form>
-
-                    <p class="text-xs text-gray-400 mt-4">
-                        After payment, you'll receive one email with a PIN per book. Each PIN is required the first time you open the book on a new device.
-                    </p>
+                    <div class="mt-4 p-3 bg-purple-50 border border-purple-200 rounded-xl text-xs text-purple-800">
+                        <p class="font-semibold mb-1.5 flex items-center gap-1">
+                            <i class="ti ti-info-circle"></i> Before you pay
+                        </p>
+                        <ul class="space-y-1 pl-4 list-disc">
+                            <li><strong>Online reading only</strong> — no PDF download</li>
+                            <li><strong>Time-limited</strong> — access ends after the chosen period</li>
+                            <li><strong>PIN-protected</strong>, one PIN per book, emailed to you after payment</li>
+                            <li><strong>Device-limited</strong> — open on a new device requires re-entering the PIN</li>
+                        </ul>
+                    </div>
                 </div>
             </div>
         @endif

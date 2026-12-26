@@ -78,9 +78,7 @@
                 </div>
             </div>
 
-            <!-- ========================================== -->
-            <!-- NEW: Book Format & Pricing                 -->
-            <!-- ========================================== -->
+            <!-- Book Format & Pricing -->
             <div class="mt-8 pt-6 border-t-2 border-orange-100">
                 <h3 class="text-base font-bold text-gray-800 mb-4 flex items-center gap-2">
                     <i class="ti ti-currency-dollar text-orange-600"></i>
@@ -121,7 +119,6 @@
                 @error('book_type') <p class="text-red-500 text-xs mt-2">{{ $message }}</p> @enderror
 
                 <div class="grid md:grid-cols-2 gap-6 mt-5">
-                    <!-- Softcopy price -->
                     <div x-show="format === 'softcopy' || format === 'both'" x-cloak>
                         <label class="block text-sm font-semibold text-gray-700 mb-2">
                             📱 Softcopy Price <span class="text-red-500">*</span>
@@ -136,7 +133,6 @@
                         @error('softcopy_price') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
                     </div>
 
-                    <!-- Hardcopy price -->
                     <div x-show="format === 'hardcopy' || format === 'both'" x-cloak>
                         <label class="block text-sm font-semibold text-gray-700 mb-2">
                             📦 Hardcopy Price <span class="text-red-500">*</span>
@@ -150,7 +146,6 @@
                         @error('hardcopy_price') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
                     </div>
 
-                    <!-- Stock quantity -->
                     <div x-show="format === 'hardcopy' || format === 'both'" x-cloak>
                         <label class="block text-sm font-semibold text-gray-700 mb-2">
                             📦 Stock Quantity <span class="text-red-500">*</span>
@@ -163,44 +158,106 @@
                     </div>
                 </div>
             </div>
-<!-- Subscription pricing -->
-<div class="mt-5 p-4 bg-purple-50 border border-purple-200 rounded-xl">
-    <h3 class="font-semibold text-gray-800 mb-3 flex items-center gap-2">
-        <i class="ti ti-refresh-dollar text-purple-600"></i>
-        Subscription Pricing
-    </h3>
 
-    <div class="grid md:grid-cols-2 gap-4">
-        <div>
-            <label class="block text-sm font-semibold text-gray-700 mb-2">
-                Monthly Subscription Price (TSh)
-            </label>
-            <input type="number" name="subscription_price" step="0.01" min="0"
-                   value="{{ old('subscription_price', $book->subscription_price ?? 0 ?? 0) }}"
-                   class="w-full px-4 py-2.5 border border-purple-300 rounded-xl">
-            <p class="text-xs text-gray-500 mt-1">Base for 30 days. Weekly = 7/30. Yearly = 11× (one month free).</p>
-            @error('subscription_price') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
-        </div>
+            <!-- Subscription pricing -->
+            @php
+                $commissionSvc = app(\App\Services\SubscriptionCommissionService::class);
+                $platformPct   = $commissionSvc->platformPercent();
+                $uploaderPct   = $commissionSvc->maxUploaderPercent();
+            @endphp
+            <div class="mt-5 p-4 bg-purple-50 border border-purple-200 rounded-xl">
+                <h3 class="font-semibold text-gray-800 mb-3 flex items-center gap-2">
+                    <i class="ti ti-refresh-dollar text-purple-600"></i>
+                    Subscription Pricing 
+                </h3>
 
-        <div>
-            <label class="block text-sm font-semibold text-gray-700 mb-2">
-                Your Commission % <span class="text-red-500">*</span>
-            </label>
-            <div class="relative">
-                <input type="number" name="subscription_commission_percent" step="0.01" min="0"
-                       max="{{ app(\App\Services\SubscriptionCommissionService::class)->maxUploaderPercent() }}"
-                       value="{{ old('subscription_commission_percent', $book->subscription_commission_percent ?? 0) }}"
-                       required
-                       class="w-full px-4 py-2.5 border border-purple-300 rounded-xl pr-10">
-                <span class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400">%</span>
+                <div class="grid md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">
+                            Monthly Subscription Price (TSh) — base
+                        </label>
+                        <input type="number" name="subscription_price" step="0.01" min="0"
+                               id="subscription-price-input"
+                               value="{{ old('subscription_price', 0) }}"
+                               class="w-full px-4 py-2.5 border border-purple-300 rounded-xl">
+                        <p class="text-xs text-gray-500 mt-1">
+                            Base for 30 days. Set 0 to not offer a subscription.
+                        </p>
+                        @error('subscription_price') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
+
+                        <!-- Live breakdown -->
+                        <div class="mt-3 p-3 bg-white border border-purple-200 rounded-xl text-xs">
+                            <p class="font-semibold text-gray-700 mb-2">Reader will pay (suggested):</p>
+                            <div class="space-y-1">
+                                <div class="flex justify-between">
+                                    <span class="text-gray-600">Weekly (7 days)</span>
+                                    <span class="font-semibold text-purple-700" id="sb-weekly">—</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-gray-600">Monthly (30 days)</span>
+                                    <span class="font-semibold text-purple-700" id="sb-monthly">—</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-gray-600">Yearly (365 days)</span>
+                                    <span class="font-semibold text-purple-700" id="sb-yearly">—</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex items-start">
+                        <div class="w-full p-3 bg-white border border-purple-200 rounded-xl text-sm text-gray-700">
+                            <p class="font-semibold text-gray-800 mb-1">Your payout</p>
+                            <p>You will receive <strong class="text-purple-700">{{ number_format($uploaderPct, 0) }}%</strong>
+                               of each subscription payment.</p>
+                            <p class="text-xs text-gray-500 mt-1">Platform fee: {{ number_format($platformPct, 0) }}%</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Per-period overrides -->
+                <div class="mt-4">
+                    <p class="text-xs font-semibold text-gray-600 uppercase tracking-wide mb-2">
+                        Per-period prices <span class="text-gray-400 font-normal">(leave blank to use the suggested values)</span>
+                    </p>
+                    <div class="grid grid-cols-3 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-700 mb-1">Weekly</label>
+                            <div class="relative">
+                                <span class="absolute left-2 top-1/2 -translate-y-1/2 text-gray-400 text-xs">TSh</span>
+                                <input type="number" name="weekly_price" step="0.01" min="0"
+                                       id="weekly-price-input"
+                                       value="{{ old('weekly_price') }}"
+                                       placeholder="auto"
+                                       class="w-full pl-10 pr-2 py-2 border border-purple-300 rounded-lg text-sm">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-700 mb-1">Monthly</label>
+                            <div class="relative">
+                                <span class="absolute left-2 top-1/2 -translate-y-1/2 text-gray-400 text-xs">TSh</span>
+                                <input type="number" name="monthly_price" step="0.01" min="0"
+                                       id="monthly-price-input"
+                                       value="{{ old('monthly_price') }}"
+                                       placeholder="auto"
+                                       class="w-full pl-10 pr-2 py-2 border border-purple-300 rounded-lg text-sm">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-700 mb-1">Yearly</label>
+                            <div class="relative">
+                                <span class="absolute left-2 top-1/2 -translate-y-1/2 text-gray-400 text-xs">TSh</span>
+                                <input type="number" name="yearly_price" step="0.01" min="0"
+                                       id="yearly-price-input"
+                                       value="{{ old('yearly_price') }}"
+                                       placeholder="auto"
+                                       class="w-full pl-10 pr-2 py-2 border border-purple-300 rounded-lg text-sm">
+                            </div>
+                        </div>
+                    </div>
+                  
+                </div>
             </div>
-            <p class="text-xs text-gray-500 mt-1">
-                Your share of each subscription payment. Maximum: {{ app(\App\Services\SubscriptionCommissionService::class)->maxUploaderPercent() }}% (platform takes {{ app(\App\Services\SubscriptionCommissionService::class)->platformPercent() }}%).
-            </p>
-            @error('subscription_commission_percent') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
-        </div>
-    </div>
-</div>
 
             <!-- Row 4: Pages & Published Date -->
             <div class="grid md:grid-cols-2 gap-6 mt-5">
@@ -217,7 +274,7 @@
                 </div>
             </div>
 
-                     <!-- Row 6: Files -->
+            <!-- Row 6: Files -->
             <div class="grid md:grid-cols-2 gap-6 mt-5">
                 <div x-show="format === 'softcopy' || format === 'both'" x-cloak>
                     <label class="block text-sm font-semibold text-gray-700 mb-2">
@@ -256,19 +313,19 @@
             </div>
 
             {{-- Copyright confirmation --}}
-<div class="mt-5 p-4 bg-amber-50 border border-amber-200 rounded-xl">
-    <label class="flex items-start gap-3 cursor-pointer">
-        <input type="checkbox" name="rights_confirmed" value="1"
-               {{ old('rights_confirmed', $book->rights_confirmed ?? false) ? 'checked' : '' }}
-               class="mt-1 w-4 h-4 text-amber-600 rounded focus:ring-amber-500">
-        <span class="text-sm text-gray-700">
-            <strong>I confirm that I own the rights to this book</strong>, or I have the legal permission from the copyright holder to distribute it through JLIBRARY. I understand that uploading a book without proper rights may result in account suspension and legal action.
-        </span>
-    </label>
-    @error('rights_confirmed')
-        <p class="text-red-500 text-xs mt-2">{{ $message }}</p>
-    @enderror
-</div>
+            <div class="mt-5 p-4 bg-amber-50 border border-amber-200 rounded-xl">
+                <label class="flex items-start gap-3 cursor-pointer">
+                    <input type="checkbox" name="rights_confirmed" value="1"
+                           {{ old('rights_confirmed') ? 'checked' : '' }}
+                           class="mt-1 w-4 h-4 text-amber-600 rounded focus:ring-amber-500">
+                    <span class="text-sm text-gray-700">
+                        <strong>I confirm that I own the rights to this book</strong>, or I have the legal permission from the copyright holder to distribute it through JLIBRARY. I understand that uploading a book without proper rights may result in account suspension and legal action.
+                    </span>
+                </label>
+                @error('rights_confirmed')
+                    <p class="text-red-500 text-xs mt-2">{{ $message }}</p>
+                @enderror
+            </div>
 
             <!-- Form Actions -->
             <div class="flex gap-3 mt-8 pt-6 border-t">
@@ -316,5 +373,54 @@
         }
     }
     @endif
+
+    // Subscription price breakdown preview
+    (function() {
+        const input = document.getElementById('subscription-price-input');
+        if (!input) return;
+
+        const weeklyEl  = document.getElementById('sb-weekly');
+        const monthlyEl = document.getElementById('sb-monthly');
+        const yearlyEl  = document.getElementById('sb-yearly');
+
+        const weeklyInput  = document.getElementById('weekly-price-input');
+        const monthlyInput = document.getElementById('monthly-price-input');
+        const yearlyInput  = document.getElementById('yearly-price-input');
+
+        const fmt = (n) => 'TSh ' + Number(n).toLocaleString('en-US', { maximumFractionDigits: 0 });
+
+        function recalc() {
+            const base = parseFloat(input.value) || 0;
+
+            if (base <= 0) {
+                if (weeklyEl)  weeklyEl.textContent  = '—';
+                if (monthlyEl) monthlyEl.textContent = '—';
+                if (yearlyEl)  yearlyEl.textContent  = '—';
+                if (weeklyInput)  weeklyInput.placeholder  = 'auto';
+                if (monthlyInput) monthlyInput.placeholder = 'auto';
+                if (yearlyInput)  yearlyInput.placeholder  = 'auto';
+                return;
+            }
+
+            const weekly  = Math.round(base * 7 / 30 / 10) * 10;
+            const monthly = base;
+            const yearly  = Math.round(base * 11, 2);
+
+            if (weeklyEl)  weeklyEl.textContent  = fmt(weekly);
+            if (monthlyEl) monthlyEl.textContent = fmt(monthly);
+            if (yearlyEl)  yearlyEl.textContent  = fmt(yearly);
+
+            if (weeklyInput  && !weeklyInput.value)  weeklyInput.placeholder  = String(weekly);
+            if (monthlyInput && !monthlyInput.value) monthlyInput.placeholder = String(monthly);
+            if (yearlyInput  && !yearlyInput.value)  yearlyInput.placeholder  = String(yearly);
+        }
+
+        input.addEventListener('input', recalc);
+        input.addEventListener('change', recalc);
+        [weeklyInput, monthlyInput, yearlyInput].forEach(el => {
+            if (el) { el.addEventListener('input', recalc); el.addEventListener('change', recalc); }
+        });
+        recalc();
+    })();
 </script>
 @endsection
