@@ -73,172 +73,188 @@
     @if($books->count() > 0)
         <div style="background: rgba(255,255,255,0.85); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border: 1px solid rgba(0,0,0,0.06); border-radius: 0.75rem; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.04);">
             <div class="overflow-x-auto">
+                
                 <table style="width: 100%; font-size: 0.875rem; border-collapse: collapse;">
-                    <thead>
-                        <tr style="background: rgba(91, 33, 182, 0.04); text-align: left; border-bottom: 1px solid #e2e0db;">
-                            <th style="padding: 0.75rem 1rem; font-size: 0.65rem; font-weight: 600; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em;">Book</th>
-                            <th style="padding: 0.75rem 1rem; font-size: 0.65rem; font-weight: 600; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em;">Book No.</th>
-                            <th style="padding: 0.75rem 1rem; font-size: 0.65rem; font-weight: 600; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em;">Author</th>
-                            <th style="padding: 0.75rem 1rem; font-size: 0.65rem; font-weight: 600; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em;">Shelf</th>
-                            
-                            @if($isBookstore)
-                                <th style="padding: 0.75rem 1rem; font-size: 0.65rem; font-weight: 600; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em;">Type</th>
-                                <th style="padding: 0.75rem 1rem; font-size: 0.65rem; font-weight: 600; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em;">Stock</th>
-                                <th style="padding: 0.75rem 1rem; font-size: 0.65rem; font-weight: 600; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em;">Price</th>
-                            @else
-                                <th style="padding: 0.75rem 1rem; font-size: 0.65rem; font-weight: 600; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em;">Copies</th>
-                                <th style="padding: 0.75rem 1rem; font-size: 0.65rem; font-weight: 600; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em;">Availability</th>
-                            @endif
-                            
-                            <th style="padding: 0.75rem 1rem; font-size: 0.65rem; font-weight: 600; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em;">Status</th>
-                            <th style="padding: 0.75rem 1rem; font-size: 0.65rem; font-weight: 600; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em; text-align: right;">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody style="border-top: 1px solid #e2e0db;">
-                        @foreach($books as $book)
-                            <tr style="transition: background 0.2s; border-bottom: 1px solid #f0ede8;">
-                                <!-- Book -->
-                                <td style="padding: 0.75rem 1rem;">
-                                    <div style="display: flex; align-items: center; gap: 0.75rem;">
-                                        @if($book->cover_image)
-                                           <img src="{{ url('media/' . $book->cover_image) }}" alt="{{ $book->title }}" style="width: 2.5rem; height: 3.5rem; object-fit: cover; border-radius: 0.5rem; border: 1px solid #e2e0db;">
-                                        @else
-                                            <div style="width: 2.5rem; height: 3.5rem; background: #faf8f5; border-radius: 0.5rem; display: flex; align-items: center; justify-content: center; border: 1px solid #e2e0db;">
-                                                <i class="ti ti-book" style="color: #5b21b6;"></i>
-                                            </div>
-                                        @endif
-                                        <span style="font-weight: 500; color: #1a1a2e;">{{ Str::limit($book->title, 30) }}</span>
-                                    </div>
-                                </td>
+    <thead>
+        <tr style="background: rgba(91, 33, 182, 0.04); text-align: left; border-bottom: 1px solid #e2e0db;">
+            <th style="padding: 0.75rem 1rem; font-size: 0.65rem; font-weight: 600; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em;">Book</th>
+            <th style="padding: 0.75rem 1rem; font-size: 0.65rem; font-weight: 600; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em;">Book No.</th>
+            <th style="padding: 0.75rem 1rem; font-size: 0.65rem; font-weight: 600; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em;">Author</th>
+            <th style="padding: 0.75rem 1rem; font-size: 0.65rem; font-weight: 600; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em;">Shelf</th>
+            @if($isBookstore)
+                <th style="padding: 0.75rem 1rem; font-size: 0.65rem; font-weight: 600; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em;">Type</th>
+                <th style="padding: 0.75rem 1rem; font-size: 0.65rem; font-weight: 600; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em;">Stock</th>
+                <th style="padding: 0.75rem 1rem; font-size: 0.65rem; font-weight: 600; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em;">Price</th>
+            @else
+                <th style="padding: 0.75rem 1rem; font-size: 0.65rem; font-weight: 600; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em;">Copies</th>
+                <th style="padding: 0.75rem 1rem; font-size: 0.65rem; font-weight: 600; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em;">Availability</th>
+            @endif
+            <th style="padding: 0.75rem 1rem; font-size: 0.65rem; font-weight: 600; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em;">Status</th>
+            <th style="padding: 0.75rem 1rem; font-size: 0.65rem; font-weight: 600; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em; text-align: right;">Actions</th>
+        </tr>
+    </thead>
+    <tbody style="border-top: 1px solid #e2e0db;">
+        @foreach($books as $group)
+            @php
+                $book   = $group['representative'];
+                $copies = $group['copies'];
+                $total  = $group['total'];
 
-<td style="padding: 0.75rem 1rem;">
-    @if($book->book_code)
-        <span style="font-size: 0.7rem; background: rgba(37, 99, 235, 0.08); color: #2563eb; padding: 0.15rem 0.6rem; border-radius: 9999px; font-family: monospace; font-weight: 600;">
-            {{ $book->book_code }}
-        </span>
-     <span style="display: block; font-size: 0.7rem; color: #6b7280; margin-top: 3px; font-weight: 600; margin-left:10px;">
-    No. {{ $book->copy_label }}
-</span>
-    @else
-        <span style="font-size: 0.7rem; color: #9ca3af;">—</span>
-    @endif
-</td>
-                                
-                                <!-- Author -->
-                                <td style="padding: 0.75rem 1rem; color: #4b5563;">{{ $book->author ?? 'Unknown' }}</td>
-                                
-                                <!-- Shelf -->
-                                <td style="padding: 0.75rem 1rem;">
-                                    @if($book->shelf_number)
-                                        <span style="font-size: 0.7rem; background: rgba(91, 33, 182, 0.08); color: #5b21b6; padding: 0.15rem 0.6rem; border-radius: 9999px;">{{ $book->shelf_number }}</span>
-                                    @else
-                                        <span style="font-size: 0.7rem; color: #9ca3af;">—</span>
-                                    @endif
-                                </td>
-                                
-                                @if($isBookstore)
-                                    <!-- Bookstore Columns -->
-                                    <td style="padding: 0.75rem 1rem;">
-                                        @if($book->is_bookstore_item)
-                                            @if($book->book_type === 'softcopy')
-                                                <span style="font-size: 0.7rem; background: rgba(37, 99, 235, 0.08); color: #2563eb; padding: 0.15rem 0.6rem; border-radius: 9999px;">Softcopy</span>
-                                            @elseif($book->book_type === 'hardcopy')
-                                                <span style="font-size: 0.7rem; background: rgba(217, 119, 6, 0.08); color: #d97706; padding: 0.15rem 0.6rem; border-radius: 9999px;">Hardcopy</span>
-                                            @else
-                                                <span style="font-size: 0.7rem; background: rgba(91, 33, 182, 0.08); color: #5b21b6; padding: 0.15rem 0.6rem; border-radius: 9999px;">Both</span>
-                                            @endif
-                                        @else
-                                            <span style="font-size: 0.7rem; color: #9ca3af;">—</span>
-                                        @endif
-                                    </td>
-                                    <td style="padding: 0.75rem 1rem;">
-                                        @if($book->is_bookstore_item)
-                                            <span style="font-weight: 500; color: {{ ($book->stock_quantity ?? 0) > 0 ? '#065f46' : '#dc2626' }};">
-                                                {{ $book->stock_quantity ?? 0 }}
-                                            </span>
-                                        @else
-                                            <span style="font-size: 0.7rem; color: #9ca3af;">—</span>
-                                        @endif
-                                    </td>
-                                    <td style="padding: 0.75rem 1rem;">
-                                        @if($book->is_bookstore_item)
-                                            @if($book->softcopy_price && $book->hardcopy_price)
-                                                <span style="font-size: 0.7rem; color: #6b7280;">Soft: TSh {{ number_format($book->softcopy_price, 2) }}</span>
-                                                <br>
-                                                <span style="font-size: 0.7rem; color: #6b7280;">Hard: TSh {{ number_format($book->hardcopy_price, 2) }}</span>
-                                            @elseif($book->softcopy_price)
-                                                <span style="font-size: 0.75rem; color: #2563eb;">TSh {{ number_format($book->softcopy_price, 2) }}</span>
-                                            @elseif($book->hardcopy_price)
-                                                <span style="font-size: 0.75rem; color: #d97706;">TSh {{ number_format($book->hardcopy_price, 2) }}</span>
-                                            @else
-                                                <span style="font-size: 0.75rem; color: #6b7280;">Free</span>
-                                            @endif
-                                        @elseif($book->is_paid)
-                                            <span style="color: #db570a; font-weight: 500;">TSh {{ number_format($book->price, 2) }}</span>
-                                        @else
-                                            <span style="color: #065f46; font-weight: 700;">FREE</span>
-                                        @endif
-                                    </td>
-                                @else
-                                    <!-- Library Columns -->
-                                    <td style="padding: 0.75rem 1rem; font-weight: 500; color: #1a1a2e;">
-                                        {{ $book->quantity ?? 1 }}
-                                    </td>
-                                    <td style="padding: 0.75rem 1rem;">
-                                        @if($book->availability === 'available')
-                                            <span style="font-size: 0.7rem; background: rgba(6, 95, 70, 0.08); color: #065f46; padding: 0.15rem 0.6rem; border-radius: 9999px; font-weight: 600;">🟢 Available</span>
-                                        @elseif($book->availability === 'borrowed')
-                                            <span style="font-size: 0.7rem; background: rgba(37, 99, 235, 0.08); color: #2563eb; padding: 0.15rem 0.6rem; border-radius: 9999px; font-weight: 600;">📖 Borrowed</span>
-                                        @elseif($book->availability === 'reserved')
-                                            <span style="font-size: 0.7rem; background: rgba(217, 119, 6, 0.08); color: #d97706; padding: 0.15rem 0.6rem; border-radius: 9999px; font-weight: 600;">🔖 Reserved</span>
-                                        @else
-                                            <span style="font-size: 0.7rem; background: rgba(107, 114, 128, 0.08); color: #6b7280; padding: 0.15rem 0.6rem; border-radius: 9999px; font-weight: 600;">🔧 Maintenance</span>
-                                        @endif
-                                    </td>
-                                @endif
-                                
-                                <!-- Status -->
-                                <td style="padding: 0.75rem 1rem;">
-                                    @if($book->status === 'approved')
-                                        <span style="display: inline-block; padding: 0.15rem 0.6rem; border-radius: 9999px; font-size: 0.7rem; font-weight: 500; color: #065f46; background: rgba(6, 95, 70, 0.08);">Approved</span>
-                                    @elseif($book->status === 'pending')
-                                        <span style="display: inline-block; padding: 0.15rem 0.6rem; border-radius: 9999px; font-size: 0.7rem; font-weight: 500; color: #d97706; background: rgba(217, 119, 6, 0.08);">Pending</span>
-                                    @else
-                                        <span style="display: inline-block; padding: 0.15rem 0.6rem; border-radius: 9999px; font-size: 0.7rem; font-weight: 500; color: #dc2626; background: rgba(220, 38, 38, 0.08);">Rejected</span>
-                                    @endif
-                                </td>
-                                
-                                <!-- Actions -->
-                                <td style="padding: 0.75rem 1rem; text-align: right;">
-                                    <div style="display: flex; align-items: center; justify-content: flex-end; gap: 0.5rem;">
-                                        <a href="{{ route('institution.books.show', $book) }}" style="color: #5b21b6; transition: color 0.2s; text-decoration: none;" title="View">
-                                            <i class="ti ti-eye"></i>
-                                        </a>
-                                        <a href="{{ route('institution.books.edit', $book) }}" style="color: #2563eb; transition: color 0.2s; text-decoration: none;" title="Edit">
-                                            <i class="ti ti-edit"></i>
-                                        </a>
-                                        @if($book->status === 'pending')
-                                            <form method="POST" action="{{ route('institution.books.approve', $book) }}" style="display: inline;">
-                                                @csrf
-                                                <button type="submit" style="color: #065f46; background: none; border: none; cursor: pointer; transition: color 0.2s; padding: 0;" title="Approve">
-                                                    <i class="ti ti-check"></i>
-                                                </button>
-                                            </form>
-                                        @endif
-                                        <form method="POST" action="{{ route('institution.books.destroy', $book) }}" 
-                                              onsubmit="return confirm('Delete this book?')" style="display: inline;">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit" style="color: #dc2626; background: none; border: none; cursor: pointer; transition: color 0.2s; padding: 0;" title="Delete">
-                                                <i class="ti ti-trash"></i>
-                                            </button>
-                                        </form>
-                                    </div>
-                                </td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
+                $statuses    = $copies->pluck('status')->unique();
+                $groupStatus = $statuses->contains('pending') ? 'pending'
+                             : ($statuses->contains('approved') ? 'approved' : $book->status);
+
+                $groupAvailability = $copies->pluck('availability')->contains('available')
+                                    ? 'available'
+                                    : ($copies->pluck('availability')->contains('borrowed') ? 'borrowed' : $book->availability);
+            @endphp
+
+            <tr style="transition: background 0.2s; border-bottom: 1px solid #f0ede8;">
+                <!-- Book -->
+                <td style="padding: 0.75rem 1rem;">
+                    <div style="display: flex; align-items: center; gap: 0.75rem;">
+                        @if($book->cover_image)
+                            <img src="{{ url('media/' . $book->cover_image) }}" alt="{{ $book->title }}"
+                                 style="width: 2.5rem; height: 3.5rem; object-fit: cover; border-radius: 0.5rem; border: 1px solid #e2e0db;">
+                        @else
+                            <div style="width: 2.5rem; height: 3.5rem; background: #faf8f5; border-radius: 0.5rem; display: flex; align-items: center; justify-content: center; border: 1px solid #e2e0db;">
+                                <i class="ti ti-book" style="color: #5b21b6;"></i>
+                            </div>
+                        @endif
+                        <div style="min-width: 0;">
+                            <p style="font-weight: 500; color: #1a1a2e; margin: 0;">{{ Str::limit($book->title, 40) }}</p>
+                            <p style="font-size: 0.72rem; color: #6b7280; margin: 2px 0 0;">{{ $book->author ?? 'Unknown' }}</p>
+                        </div>
+                    </div>
+                </td>
+
+                <!-- Book No. — ONE shared number (the first copy's code) -->
+                <td style="padding: 0.75rem 1rem;">
+                    @if($group['title_code'])
+                        <span style="font-size: 0.7rem; font-family: monospace; background: rgba(37, 99, 235, 0.08); color: #2563eb; padding: 0.15rem 0.6rem; border-radius: 9999px; font-weight: 600;">
+                            {{ $group['title_code'] }}
+                        </span>
+                    @else
+                        <span style="font-size: 0.7rem; color: #9ca3af;">—</span>
+                    @endif
+                </td>
+
+                <!-- Author -->
+                <td style="padding: 0.75rem 1rem; color: #4b5563;">{{ $book->author ?? 'Unknown' }}</td>
+
+                <!-- Shelf -->
+                <td style="padding: 0.75rem 1rem;">
+                    @if($book->shelf_number)
+                        <span style="font-size: 0.7rem; background: rgba(91, 33, 182, 0.08); color: #5b21b6; padding: 0.15rem 0.6rem; border-radius: 9999px;">{{ $book->shelf_number }}</span>
+                    @else
+                        <span style="font-size: 0.7rem; color: #9ca3af;">—</span>
+                    @endif
+                </td>
+
+                @if($isBookstore)
+                    <!-- Bookstore columns -->
+                    <td style="padding: 0.75rem 1rem;">
+                        @if($book->is_bookstore_item)
+                            @if($book->book_type === 'softcopy')
+                                <span style="font-size: 0.7rem; background: rgba(37, 99, 235, 0.08); color: #2563eb; padding: 0.15rem 0.6rem; border-radius: 9999px;">Softcopy</span>
+                            @elseif($book->book_type === 'hardcopy')
+                                <span style="font-size: 0.7rem; background: rgba(217, 119, 6, 0.08); color: #d97706; padding: 0.15rem 0.6rem; border-radius: 9999px;">Hardcopy</span>
+                            @else
+                                <span style="font-size: 0.7rem; background: rgba(91, 33, 182, 0.08); color: #5b21b6; padding: 0.15rem 0.6rem; border-radius: 9999px;">Both</span>
+                            @endif
+                        @else
+                            <span style="font-size: 0.7rem; color: #9ca3af;">—</span>
+                        @endif
+                    </td>
+                    <td style="padding: 0.75rem 1rem;">
+                        @if($book->is_bookstore_item)
+                            <span style="font-weight: 500; color: {{ ($book->stock_quantity ?? 0) > 0 ? '#065f46' : '#dc2626' }};">
+                                {{ $book->stock_quantity ?? 0 }}
+                            </span>
+                        @else
+                            <span style="font-size: 0.7rem; color: #9ca3af;">—</span>
+                        @endif
+                    </td>
+                    <td style="padding: 0.75rem 1rem;">
+                        @if($book->is_bookstore_item)
+                            @if($book->softcopy_price && $book->hardcopy_price)
+                                <span style="font-size: 0.7rem; color: #6b7280;">Soft: TSh {{ number_format($book->softcopy_price, 2) }}</span>
+                                <br>
+                                <span style="font-size: 0.7rem; color: #6b7280;">Hard: TSh {{ number_format($book->hardcopy_price, 2) }}</span>
+                            @elseif($book->softcopy_price)
+                                <span style="font-size: 0.75rem; color: #2563eb;">TSh {{ number_format($book->softcopy_price, 2) }}</span>
+                            @elseif($book->hardcopy_price)
+                                <span style="font-size: 0.75rem; color: #d97706;">TSh {{ number_format($book->hardcopy_price, 2) }}</span>
+                            @else
+                                <span style="font-size: 0.75rem; color: #6b7280;">Free</span>
+                            @endif
+                        @elseif($book->is_paid)
+                            <span style="color: #db570a; font-weight: 500;">TSh {{ number_format($book->price, 2) }}</span>
+                        @else
+                            <span style="color: #065f46; font-weight: 700;">FREE</span>
+                        @endif
+                    </td>
+                @else
+                    <!-- Library Columns -->
+                    <td style="padding: 0.75rem 1rem; font-weight: 500; color: #1a1a2e;">
+                        <strong>{{ $total }}</strong> {{ Str::plural('copy', $total) }}
+                    </td>
+                    <td style="padding: 0.75rem 1rem;">
+                        @if($groupAvailability === 'available')
+                            <span style="font-size: 0.7rem; background: rgba(6, 95, 70, 0.08); color: #065f46; padding: 0.15rem 0.6rem; border-radius: 9999px; font-weight: 600;">🟢 Available</span>
+                        @elseif($groupAvailability === 'borrowed')
+                            <span style="font-size: 0.7rem; background: rgba(37, 99, 235, 0.08); color: #2563eb; padding: 0.15rem 0.6rem; border-radius: 9999px; font-weight: 600;">📖 Borrowed</span>
+                        @elseif($groupAvailability === 'reserved')
+                            <span style="font-size: 0.7rem; background: rgba(217, 119, 6, 0.08); color: #d97706; padding: 0.15rem 0.6rem; border-radius: 9999px; font-weight: 600;">🔖 Reserved</span>
+                        @else
+                            <span style="font-size: 0.7rem; background: rgba(107, 114, 128, 0.08); color: #6b7280; padding: 0.15rem 0.6rem; border-radius: 9999px; font-weight: 600;">🔧 Maintenance</span>
+                        @endif
+                    </td>
+                @endif
+
+                <!-- Status -->
+                <td style="padding: 0.75rem 1rem;">
+                    @if($groupStatus === 'approved')
+                        <span style="display: inline-block; padding: 0.15rem 0.6rem; border-radius: 9999px; font-size: 0.7rem; font-weight: 500; color: #065f46; background: rgba(6, 95, 70, 0.08);">Approved</span>
+                    @elseif($groupStatus === 'pending')
+                        <span style="display: inline-block; padding: 0.15rem 0.6rem; border-radius: 9999px; font-size: 0.7rem; font-weight: 500; color: #d97706; background: rgba(217, 119, 6, 0.08);">Pending</span>
+                    @else
+                        <span style="display: inline-block; padding: 0.15rem 0.6rem; border-radius: 9999px; font-size: 0.7rem; font-weight: 500; color: #dc2626; background: rgba(220, 38, 38, 0.08);">Rejected</span>
+                    @endif
+                </td>
+
+                <!-- Actions -->
+                <td style="padding: 0.75rem 1rem; text-align: right;">
+                    <div style="display: flex; align-items: center; justify-content: flex-end; gap: 0.5rem;">
+                        <a href="{{ route('institution.books.show', $book) }}" style="color: #5b21b6; text-decoration: none;" title="View all copies">
+                            <i class="ti ti-eye"></i>
+                        </a>
+                        <a href="{{ route('institution.books.edit', $book) }}" style="color: #2563eb; text-decoration: none;" title="Edit">
+                            <i class="ti ti-edit"></i>
+                        </a>
+                        @if($groupStatus === 'pending')
+                            <form method="POST" action="{{ route('institution.books.approve', $book) }}" style="display: inline;">
+                                @csrf
+                                <button type="submit" style="color: #065f46; background: none; border: none; cursor: pointer; padding: 0;" title="Approve">
+                                    <i class="ti ti-check"></i>
+                                </button>
+                            </form>
+                        @endif
+                        <form method="POST" action="{{ route('institution.books.destroy', $book) }}?delete_all=1"
+                              onsubmit="return confirm('Delete all {{ $total }} copy(ies) of {{ addslashes($book->title) }}?')"
+                              style="display: inline;">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" style="color: #dc2626; background: none; border: none; cursor: pointer; padding: 0;" title="Delete all copies">
+                                <i class="ti ti-trash"></i>
+                            </button>
+                        </form>
+                    </div>
+                </td>
+            </tr>
+        @endforeach
+    </tbody>
+</table>
             </div>
         </div>
         

@@ -100,7 +100,7 @@
                 </label>
                 <input type="file" name="file" accept=".pdf" required
                        class="w-full px-4 py-2.5 border border-gray-300 rounded-lg file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-jlibrary-50 file:text-jlibrary-700 hover:file:bg-jlibrary-100">
-                <p class="text-xs text-gray-500 mt-1">Max 50MB · PDF only</p>
+               <p class="text-xs text-gray-500 mt-1">Max 200MB · PDF only</p>
             </div>
 
             {{-- Cover image (optional) --}}

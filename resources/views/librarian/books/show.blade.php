@@ -6,7 +6,7 @@
 @section('content')
 
 <div class="max-w-4xl mx-auto">
-    
+
     <div class="mb-6">
         <a href="{{ route('librarian.books.index') }}" class="text-purple-400 hover:text-purple-300 transition inline-flex items-center gap-1">
             <i class="ti ti-arrow-left"></i> Back to Books
@@ -19,7 +19,7 @@
                 <h1 class="text-2xl font-bold text-white">{{ $book->title }}</h1>
                 <p class="text-slate-400">by {{ $book->author ?? 'Unknown' }}</p>
             </div>
-            <span class="text-xs px-3 py-1 rounded-full 
+            <span class="text-xs px-3 py-1 rounded-full
                 @if($book->status === 'approved') bg-emerald-500/20 text-emerald-400
                 @elseif($book->status === 'pending') bg-yellow-500/20 text-yellow-400
                 @else bg-red-500/20 text-red-400 @endif">
@@ -102,6 +102,70 @@
                 </div>
             </div>
 
+            {{-- ========================================== --}}
+            {{-- COPIES OF THIS TITLE                       --}}
+            {{-- ========================================== --}}
+            @php
+                $totalCopies = isset($copies) ? $copies->count() : 1;
+            @endphp
+            <div class="mt-6 pt-4 border-t border-slate-700">
+                <p class="text-xs text-slate-400 mb-3">
+                    📚 Copies ({{ $totalCopies }})
+                </p>
+
+                <div class="space-y-2">
+                    @if(isset($copies) && $copies->count() > 0)
+                        @foreach($copies as $i => $copy)
+                            <div class="bg-slate-800/50 border border-slate-700 rounded-lg p-3 flex items-center justify-between gap-3">
+                                <div class="flex items-center gap-3 min-w-0">
+                                    <span class="text-xs font-mono bg-purple-500/20 text-purple-300 px-2 py-1 rounded font-semibold whitespace-nowrap">
+                                        {{ $i + 1 }}/{{ $totalCopies }}
+                                    </span>
+
+                                    <div class="min-w-0">
+                                        <div class="flex items-center gap-2 flex-wrap">
+                                            @if($copy->book_code)
+                                                <span class="text-xs font-mono bg-blue-500/20 text-blue-300 px-2 py-0.5 rounded">
+                                                    {{ $copy->book_code }}
+                                                </span>
+                                            @endif
+                                            @if($copy->availability === 'available')
+                                                <span class="text-xs bg-emerald-500/20 text-emerald-400 px-2 py-0.5 rounded">🟢 Available</span>
+                                            @elseif($copy->availability === 'borrowed')
+                                                <span class="text-xs bg-blue-500/20 text-blue-400 px-2 py-0.5 rounded">📖 Borrowed</span>
+                                            @else
+                                                <span class="text-xs bg-slate-500/20 text-slate-400 px-2 py-0.5 rounded">🔧 {{ ucfirst($copy->availability) }}</span>
+                                            @endif
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="flex items-center gap-2 flex-shrink-0">
+                                    <a href="{{ route('librarian.books.show', $copy) }}"
+                                       class="text-purple-400 hover:text-purple-300" title="View this copy">
+                                        <i class="ti ti-eye"></i>
+                                    </a>
+                                    <a href="{{ route('librarian.books.edit', $copy) }}"
+                                       class="text-blue-400 hover:text-blue-300" title="Edit this copy">
+                                        <i class="ti ti-edit"></i>
+                                    </a>
+                                    <form method="POST" action="{{ route('librarian.books.destroy', $copy) }}"
+                                          onsubmit="return confirm('Delete this copy ({{ $copy->book_code }})?')" class="inline">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="text-red-400 hover:text-red-300" title="Delete this copy">
+                                            <i class="ti ti-trash"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                        @endforeach
+                    @else
+                        <p class="text-xs text-slate-500 italic">No copies available.</p>
+                    @endif
+                </div>
+            </div>
+
             <!-- Actions -->
             <div class="flex flex-wrap gap-3 mt-6 pt-4 border-t border-slate-700">
                 <a href="{{ route('librarian.books.edit', $book) }}" class="btn-library">
@@ -111,7 +175,7 @@
                     <i class="ti ti-arrow-left"></i> Back
                 </a>
                 @if($book->file_path)
-                   <a href="{{ url('media/' . $book->file_path) }}" target="_blank" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2.5 rounded-lg transition">
+                    <a href="{{ url('media/' . $book->file_path) }}" target="_blank" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2.5 rounded-lg transition">
                         <i class="ti ti-file-pdf"></i> View PDF
                     </a>
                 @endif

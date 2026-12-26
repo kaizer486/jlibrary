@@ -110,22 +110,31 @@
 
             <!-- Actions -->
             <div style="display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid #e2e0db;">
-                @if($borrowing->isActive())
-                    <form method="POST" action="{{ route('institution.borrowings.return', $borrowing) }}" style="display: inline;">
-                        @csrf
-                        <button type="submit" style="display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.6rem 1.25rem; background: #065f46; color: white; border: none; border-radius: 0.5rem; font-weight: 600; font-size: 0.875rem; transition: all 0.2s; cursor: pointer;">
-                            <i class="ti ti-check"></i> Return Book
-                        </button>
-                    </form>
-                    <form method="POST" action="{{ route('institution.borrowings.destroy', $borrowing) }}" 
-                          onsubmit="return confirm('Cancel this borrowing?')" style="display: inline;">
-                        @csrf
-                        @method('DELETE')
-                        <button type="submit" style="display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.6rem 1.25rem; background: rgba(220, 38, 38, 0.06); color: #dc2626; border: 1px solid rgba(220, 38, 38, 0.12); border-radius: 0.5rem; font-weight: 600; font-size: 0.875rem; transition: all 0.2s; cursor: pointer;">
-                            <i class="ti ti-x"></i> Cancel
-                        </button>
-                    </form>
-                @endif
+         
+              @if($borrowing->isActive())
+    <form method="POST" action="{{ route('institution.borrowings.return', $borrowing) }}" style="display: inline;">
+        @csrf
+        <button type="submit" style="display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.6rem 1.25rem; background: #065f46; color: white; border: none; border-radius: 0.5rem; font-weight: 600; font-size: 0.875rem; transition: all 0.2s; cursor: pointer;">
+            <i class="ti ti-check"></i> Return Book
+        </button>
+    </form>
+    <form method="POST" action="{{ route('institution.borrowings.destroy', $borrowing) }}"
+          onsubmit="return confirm('Cancel this borrowing?')" style="display: inline;">
+        @csrf
+        @method('DELETE')
+        <button type="submit" style="display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.6rem 1.25rem; background: rgba(220, 38, 38, 0.06); color: #dc2626; border: 1px solid rgba(220, 38, 38, 0.12); border-radius: 0.5rem; font-weight: 600; font-size: 0.875rem; transition: all 0.2s; cursor: pointer;">
+            <i class="ti ti-x"></i> Cancel
+        </button>
+    </form>
+@elseif($borrowing->isReturned())
+    <form method="POST" action="{{ route('institution.borrowings.unmark-returned', $borrowing) }}" style="display: inline;"
+          onsubmit="return confirm('Mark this book as borrowed again?')">
+        @csrf
+        <button type="submit" style="display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.6rem 1.25rem; background: rgba(217, 119, 6, 0.08); color: #b45309; border: 1px solid rgba(217, 119, 6, 0.2); border-radius: 0.5rem; font-weight: 600; font-size: 0.875rem; transition: all 0.2s; cursor: pointer;">
+            <i class="ti ti-arrow-back-up"></i> Unmark Returned
+        </button>
+    </form>
+@endif
                 <a href="{{ route('institution.borrowings.index') }}" style="display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.6rem 1.25rem; background: #faf8f5; color: #475569; border: 1px solid #e2e0db; border-radius: 0.5rem; font-weight: 500; font-size: 0.875rem; transition: all 0.2s; text-decoration: none; cursor: pointer;">
                     Back
                 </a>
@@ -185,6 +194,11 @@
         box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
     }
     
+    button[style*="background: rgba(217, 119, 6, 0.08)"]:hover {
+    background: rgba(217, 119, 6, 0.16) !important;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(217, 119, 6, 0.2);
+}
     /* Status badge styling for book status */
     .badge-approved {
         display: inline-block;

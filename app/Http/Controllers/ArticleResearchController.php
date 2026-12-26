@@ -95,7 +95,7 @@ class ArticleResearchController extends Controller
             'doi'                      => 'nullable|string|max:255',
             'keywords'                 => 'nullable|string|max:500',
             'total_pages'              => 'required|integer|min:1|max:10000',
-            'file'                     => 'required|file|mimes:pdf|max:51200', // 50MB
+            'file'                     => 'required|file|mimes:pdf|max:204800', 
             'cover_image'              => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120', // 5MB
         ]);
 

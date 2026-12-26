@@ -178,7 +178,48 @@ class BorrowingController extends Controller
         return redirect()->route('institution.borrowings.index')
             ->with('success', "Book '{$borrowing->book->title}' returned successfully.");
     }
+/**
+ * Undo a "returned" mark — put the borrowing back to active (borrowed).
+ */
+public function unmarkReturned(Borrowing $borrowing)
+{
+    $institution = auth()->user()->institution;
 
+    if (!$institution || $borrowing->institution_id !== $institution->id) {
+        abort(403, 'This borrowing does not belong to your institution.');
+    }
+
+    if (!$borrowing->isReturned()) {
+        return redirect()->back()->with('error', 'This book is not marked as returned.');
+    }
+
+    // If the book has since been borrowed by someone else, don't allow reopening —
+    // otherwise we'd have two active borrowings for the same book.
+    $otherActive = Borrowing::where('book_id', $borrowing->book_id)
+        ->where('institution_id', $institution->id)
+        ->where('id', '!=', $borrowing->id)
+        ->where('status', 'borrowed')
+        ->exists();
+
+    if ($otherActive) {
+        return redirect()->back()
+            ->with('error', 'Cannot reopen — this book is currently borrowed by someone else.');
+    }
+
+    DB::transaction(function () use ($borrowing) {
+        $borrowing->update([
+            'status'      => 'borrowed',
+            'returned_at' => null,
+            'returned_to' => null,
+        ]);
+
+        // Mark the book as borrowed again
+        $borrowing->book->update(['availability' => 'borrowed']);
+    });
+
+    return redirect()->back()
+        ->with('success', "Book '{$borrowing->book->title}' marked as borrowed again.");
+}
     public function destroy(Borrowing $borrowing)
     {
         $institution = auth()->user()->institution;
@@ -208,7 +249,7 @@ class BorrowingController extends Controller
         $institution = $this->getAuthInstitution();
 
         $borrowing = \App\Models\Borrowing::where('institution_id', $institution->id)
-            ->with(['user', 'book'])
+            ->with(['user', 'book', 'borrowedBy'])
             ->findOrFail($borrowingId);
 
         return view('institution.borrowings.print-slip', [
@@ -227,8 +268,8 @@ class BorrowingController extends Controller
     {
         $institution = $this->getAuthInstitution();
 
-        $query = \App\Models\Borrowing::where('institution_id', $institution->id)
-            ->with(['user', 'book']);
+       $query = \App\Models\Borrowing::where('institution_id', $institution->id)
+    ->with(['user', 'book', 'borrowedBy']);
 
         if ($request->filled('ids') && is_array($request->input('ids'))) {
             $query->whereIn('id', $request->input('ids'));
@@ -377,7 +418,45 @@ class BorrowingController extends Controller
             'unreadMessageCount'
         ));
     }
+/**
+ * Clear ALL borrowing records for this institution (danger).
+ * Releases any still-borrowed books back to available before deleting.
+ */
+public function clearAll(Request $request)
+{
+    $institution = auth()->user()->institution;
 
+    if (!$institution) {
+        abort(403, 'You do not belong to any institution.');
+    }
+
+    // Extra safety: require a POSTed confirmation token
+    if ($request->input('confirm') !== 'CLEAR') {
+        return redirect()->route('institution.borrowings.index')
+            ->with('error', 'Confirmation failed. Nothing was deleted.');
+    }
+
+    $deleted = 0;
+
+    DB::transaction(function () use ($institution, &$deleted) {
+        // Release books that are still marked borrowed
+        $activeBookIds = Borrowing::where('institution_id', $institution->id)
+            ->where('status', 'borrowed')
+            ->pluck('book_id')
+            ->unique();
+
+        if ($activeBookIds->isNotEmpty()) {
+            Book::whereIn('id', $activeBookIds)
+                ->where('institution_id', $institution->id)
+                ->update(['availability' => 'available']);
+        }
+
+        $deleted = Borrowing::where('institution_id', $institution->id)->delete();
+    });
+
+    return redirect()->route('institution.borrowings.index')
+        ->with('success', "All {$deleted} borrowing record(s) were deleted.");
+}
     /**
      * Member requests to return a book — notifies institution librarians & admins.
      */

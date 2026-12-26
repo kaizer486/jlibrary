@@ -297,6 +297,8 @@ Route::prefix('institution')->name('institution.public.')->group(function () {
 
     Route::get('/{institutionId}/library/{book}/pdf', [PublicController::class, 'servePdf'])
     ->name('pdf');
+
+    Route::get('/{institutionId}/library/{book}/stream', [PublicController::class, 'stream'])->name('stream');
     
     // Download book (NEW - with explicit ID binding)
     Route::get('/{institutionId}/library/{book}/download', [PublicController::class, 'download'])->name('download');
@@ -934,6 +936,9 @@ Route::prefix('enrollment')->name('enrollment.')->group(function () {
     Route::post('/join-requests/{id}/approve', [InstitutionJoinRequestController::class, 'approve'])->name('join-requests.approve');
     Route::post('/join-requests/{id}/reject', [InstitutionJoinRequestController::class, 'reject'])->name('join-requests.reject');
 
+    Route::post('/borrowings/clear-all', [\App\Http\Controllers\Institution\BorrowingController::class, 'clearAll'])
+    ->name('borrowings.clear-all');
+
     // Borrowings
 Route::get('/borrowings', [InstitutionBorrowingController::class, 'index'])->name('borrowings.index');
 Route::get('/borrowings/create', [InstitutionBorrowingController::class, 'create'])->name('borrowings.create');
@@ -946,6 +951,10 @@ Route::get('/borrowings/create', [InstitutionBorrowingController::class, 'create
     Route::post('/my-borrowings/{borrowing}/request-return', [InstitutionBorrowingController::class, 'requestReturn'])
         ->whereNumber('borrowing')
         ->name('my-borrowings.request-return');
+
+        Route::post('/borrowings/{borrowing}/unmark-returned', [\App\Http\Controllers\Institution\BorrowingController::class, 'unmarkReturned'])
+    ->whereNumber('borrowing')
+    ->name('borrowings.unmark-returned');
 
 // ⚠️ Static routes MUST come before /{borrowing} wildcard
 Route::get('/borrowings/print-bulk', [InstitutionBorrowingController::class, 'printBulk'])->name('borrowings.print-bulk');

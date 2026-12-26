@@ -47,6 +47,13 @@
             <a href="{{ route('institution.borrowings.create') }}" style="display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.6rem 1.25rem; background: #db570a; color: white; border: none; border-radius: 0.5rem; font-weight: 600; font-size: 0.875rem; transition: all 0.2s; text-decoration: none; cursor: pointer;">
                 <i class="ti ti-plus"></i> New Borrowing
             </a>
+            @if($stats['total'] > 0)
+        <button type="button"
+                onclick="document.getElementById('clearAllModal').style.display='flex'"
+                style="display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.6rem 1.25rem; background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; border-radius: 0.5rem; font-weight: 600; font-size: 0.875rem; cursor: pointer;">
+            <i class="ti ti-trash"></i> Clear All
+        </button>
+    @endif
         </div>
     </div>
 
@@ -152,34 +159,46 @@
                                 <td style="padding: 0.75rem 1rem;">
                                     {!! $borrowing->status_badge !!}
                                 </td>
-                                <td style="padding: 0.75rem 1rem; text-align: right;">
-                                    <div style="display: flex; align-items: center; justify-content: flex-end; gap: 0.5rem;">
-                                        @if($borrowing->isActive())
-                                            <form method="POST" action="{{ route('institution.borrowings.return', $borrowing) }}" style="display: inline;">
-                                                @csrf
-                                                <button type="submit" style="color: #065f46; background: none; border: none; cursor: pointer; transition: color 0.2s; padding: 0;" title="Return Book">
-                                                    <i class="ti ti-check"></i>
-                                                </button>
-                                            </form>
-                                        @endif
-                                                                            <a href="{{ route('institution.borrowings.print', $borrowing) }}" target="_blank" style="color: #10b981; transition: color 0.2s; text-decoration: none;" title="Print Slip">
-                                            <i class="ti ti-printer"></i>
-                                        </a>
-                                        <a href="{{ route('institution.borrowings.show', $borrowing) }}" style="color: #5b21b6; transition: color 0.2s; text-decoration: none;" title="View">
-                                            <i class="ti ti-eye"></i>
-                                        </a>
-                                        @if($borrowing->isActive())
-                                            <form method="POST" action="{{ route('institution.borrowings.destroy', $borrowing) }}" 
-                                                  onsubmit="return confirm('Cancel this borrowing?')" style="display: inline;">
-                                                @csrf
-                                                @method('DELETE')
-                                                <button type="submit" style="color: #dc2626; background: none; border: none; cursor: pointer; transition: color 0.2s; padding: 0;" title="Cancel">
-                                                    <i class="ti ti-x"></i>
-                                                </button>
-                                            </form>
-                                        @endif
-                                    </div>
-                                </td>
+                              
+                              <td style="padding: 0.75rem 1rem; text-align: right;">
+    <div style="display: flex; align-items: center; justify-content: flex-end; gap: 0.4rem; flex-wrap: wrap;">
+        @if($borrowing->isActive())
+            <form method="POST" action="{{ route('institution.borrowings.return', $borrowing) }}" style="display: inline;">
+                @csrf
+                <button type="submit" style="color: #065f46; background: none; border: none; cursor: pointer; transition: color 0.2s; padding: 0;" title="Return Book">
+                    <i class="ti ti-check"></i>
+                </button>
+            </form>
+        @elseif($borrowing->isReturned())
+            <form method="POST" action="{{ route('institution.borrowings.unmark-returned', $borrowing) }}" style="display: inline;"
+                  onsubmit="return confirm('Mark this book as borrowed again?')">
+                @csrf
+                <button type="submit" style="display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.35rem 0.65rem; background: rgba(217, 119, 6, 0.08); color: #b45309; border: 1px solid rgba(217, 119, 6, 0.25); border-radius: 0.4rem; font-weight: 600; font-size: 0.72rem; cursor: pointer; transition: all 0.2s; white-space: nowrap;">
+                    <i class="ti ti-arrow-back-up" style="font-size: 0.85rem;"></i> Unmark Returned
+                </button>
+            </form>
+        @endif
+
+        <a href="{{ route('institution.borrowings.print', $borrowing) }}" target="_blank" style="color: #10b981; transition: color 0.2s; text-decoration: none;" title="Print Slip">
+            <i class="ti ti-printer"></i>
+        </a>
+
+        <a href="{{ route('institution.borrowings.show', $borrowing) }}" style="color: #5b21b6; transition: color 0.2s; text-decoration: none;" title="View">
+            <i class="ti ti-eye"></i>
+        </a>
+
+        @if($borrowing->isActive())
+            <form method="POST" action="{{ route('institution.borrowings.destroy', $borrowing) }}"
+                  onsubmit="return confirm('Cancel this borrowing?')" style="display: inline;">
+                @csrf
+                @method('DELETE')
+                <button type="submit" style="color: #dc2626; background: none; border: none; cursor: pointer; transition: color 0.2s; padding: 0;" title="Cancel">
+                    <i class="ti ti-x"></i>
+                </button>
+            </form>
+        @endif
+    </div>
+</td>
                             </tr>
                         @endforeach
                     </tbody>
@@ -199,7 +218,42 @@
     @endif
 
 </div>
+{{-- Clear All confirmation modal --}}
+<div id="clearAllModal"
+     style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 9999; align-items: center; justify-content: center; padding: 1rem;">
+    <div style="background: white; border-radius: 1rem; max-width: 480px; width: 100%; padding: 1.5rem; box-shadow: 0 20px 60px rgba(0,0,0,0.3);">
+        <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1rem;">
+            <div style="width: 44px; height: 44px; border-radius: 50%; background: #fee2e2; display: flex; align-items: center; justify-content: center;">
+                <i class="ti ti-alert-triangle" style="font-size: 1.5rem; color: #dc2626;"></i>
+            </div>
+            <div>
+                <h3 style="margin: 0; font-size: 1.05rem; font-weight: 700; color: #1a1a2e;">Clear all borrowings?</h3>
+                <p style="margin: 0.15rem 0 0; font-size: 0.8rem; color: #6b7280;">This cannot be undone.</p>
+            </div>
+        </div>
 
+        <div style="background: #fef2f2; border: 1px solid #fecaca; border-radius: 0.6rem; padding: 0.85rem 1rem; margin-bottom: 1rem; font-size: 0.82rem; color: #991b1b;">
+            This will permanently delete <strong>{{ $stats['total'] }}</strong> borrowing record(s) for <strong>{{ auth()->user()->institution->name }}</strong>. Any books still marked as borrowed will be released back to <em>available</em>.
+        </div>
+
+        <form method="POST" action="{{ route('institution.borrowings.clear-all') }}">
+            @csrf
+            <input type="hidden" name="confirm" value="CLEAR">
+
+            <div style="display: flex; gap: 0.6rem;">
+                <button type="button"
+                        onclick="document.getElementById('clearAllModal').style.display='none'"
+                        style="flex: 1; padding: 0.7rem 1rem; background: #f3f4f6; color: #374151; border: 1px solid #d1d5db; border-radius: 0.5rem; font-weight: 600; font-size: 0.875rem; cursor: pointer;">
+                    Cancel
+                </button>
+                <button type="submit"
+                        style="flex: 1; padding: 0.7rem 1rem; background: #dc2626; color: white; border: none; border-radius: 0.5rem; font-weight: 600; font-size: 0.875rem; cursor: pointer;">
+                    <i class="ti ti-trash"></i> Yes, delete all
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
 <style>
     /* ========================================== */
     /* CLEAN TABLE & STATS STYLES                */
@@ -263,7 +317,12 @@
     button[title="Cancel"]:hover {
         color: #b91c1c !important;
     }
-    
+
+ button[title="Unmark Returned"]:hover,
+form[action*="unmark-returned"] button:hover {
+    background: rgba(217, 119, 6, 0.16) !important;
+    transform: translateY(-1px);
+}
     /* Pagination styling */
     .pagination {
         display: flex;
@@ -320,5 +379,15 @@
         }
     }
 </style>
-
+<script>
+document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') {
+        const m = document.getElementById('clearAllModal');
+        if (m) m.style.display = 'none';
+    }
+});
+document.getElementById('clearAllModal')?.addEventListener('click', function (e) {
+    if (e.target === this) this.style.display = 'none';
+});
+</script>
 @endsection

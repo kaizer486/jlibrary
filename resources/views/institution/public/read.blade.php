@@ -77,7 +77,7 @@
             <a href="{{ route('institution.public.show', [$institution->id, $book->id]) }}" class="reader-meta-link">
                 Book Details
             </a>
-            <a href="{{ route('library.devices', $book->id) }}" class="reader-meta-link">
+       <a href="{{ route('library.devices', $book->id) }}" class="reader-meta-link">
     <i class="ti ti-device-desktop"></i> Devices
 </a>
         </div>
@@ -328,7 +328,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const bookId = {{ $book->id }};
     const userName = @json(auth()->user()->full_name ?? auth()->user()->name ?? 'Reader');
     const userId   = {{ auth()->id() }};
-    const streamUrl = '{{ route("library.stream", $book) }}';
+  const streamUrl = '{{ route("institution.public.stream", [$institution->id, $book->id]) }}';
 
     let pdfDoc = null;
     let totalPages = 0;

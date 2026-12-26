@@ -15,51 +15,73 @@ use App\Services\NewBookNotifier;
 class BookController extends Controller
 {
     /**
-     * Display a listing of books.
+     * Display a listing of books — GROUPED by title.
+     * Each logical book = one row with copy count + 1/N … N/N labels.
      */
     public function index(Request $request)
     {
         $institution = auth()->user()->institution;
-
-        if (!$institution) {
-            abort(403, 'You do not belong to any institution.');
-        }
+        if (!$institution) abort(403, 'You do not belong to any institution.');
 
         $query = Book::where('institution_id', $institution->id);
 
-        // Search
         if ($request->filled('search')) {
             $search = $request->search;
-            $query->where(function($q) use ($search) {
+            $query->where(function ($q) use ($search) {
                 $q->where('title', 'LIKE', "%{$search}%")
                   ->orWhere('author', 'LIKE', "%{$search}%")
                   ->orWhere('description', 'LIKE', "%{$search}%");
             });
         }
-
-        // Filter by status
-        if ($request->filled('status')) {
-            $query->where('status', $request->status);
-        }
-
-        // Filter by shelf
-        if ($request->filled('shelf')) {
-            $query->where('shelf_number', $request->shelf);
-        }
-
-        // Filter by category
+        if ($request->filled('status'))   $query->where('status', $request->status);
+        if ($request->filled('shelf'))    $query->where('shelf_number', $request->shelf);
         if ($request->filled('category') && Schema::hasColumn('books', 'category')) {
             $query->where('category', $request->category);
         }
 
-        $books = $query->latest()->paginate(15)->appends($request->query());
+        // ─── Group copies by normalized title ───
+       // Group copies by normalized title
+$all = $query->orderBy('title')->orderBy('book_code')->get();
+$normalize = fn ($s) => preg_replace('/\s+/u', ' ', strtolower(trim((string) $s)));
 
-        // Get shelves for filter
+$grouped = $all->groupBy(fn ($b) => $normalize($b->title))
+    ->map(function ($copies) {
+        $first = $copies->first();   // copies are sorted by book_code → first is the lowest code
+        $total = $copies->count();
+
+        return [
+            'representative' => $first,
+            'copies'         => $copies->values(), // full list for the show page
+            'total'          => $total,
+            'title_code'     => $first->book_code, // ← the ONE shared number for the index
+            'title'          => $first->title,
+            'author'         => $first->author,
+            'category'       => $first->category,
+            'shelf_number'   => $first->shelf_number,
+            'status'         => $copies->pluck('status')->contains('pending') ? 'pending'
+                                : ($copies->pluck('status')->contains('approved') ? 'approved' : $first->status),
+            'price'          => $first->price,
+            'is_paid'        => $first->is_paid,
+            'cover_image'    => $first->cover_image,
+        ];
+    })->values();
+        // Manual pagination of the grouped collection
+        $perPage = 15;
+        $page    = max(1, (int) $request->get('page', 1));
+        $slice   = $grouped->forPage($page, $perPage);
+
+        $books = new \Illuminate\Pagination\LengthAwarePaginator(
+            $slice,
+            $grouped->count(),
+            $perPage,
+            $page,
+            ['path' => $request->url(), 'query' => $request->query()]
+        );
+
         $shelves = Shelf::where('institution_id', $institution->id)
             ->where('status', 'active')
             ->get();
 
-        // Get categories
         $categories = collect();
         if (Schema::hasColumn('books', 'category')) {
             $categories = Book::where('institution_id', $institution->id)
@@ -69,11 +91,10 @@ class BookController extends Controller
                 ->pluck('category');
         }
 
-        // Stats
         $stats = [
-            'total' => Book::where('institution_id', $institution->id)->count(),
+            'total'    => Book::where('institution_id', $institution->id)->count(),
             'approved' => Book::where('institution_id', $institution->id)->where('status', 'approved')->count(),
-            'pending' => Book::where('institution_id', $institution->id)->where('status', 'pending')->count(),
+            'pending'  => Book::where('institution_id', $institution->id)->where('status', 'pending')->count(),
             'rejected' => Book::where('institution_id', $institution->id)->where('status', 'rejected')->count(),
         ];
 
@@ -86,10 +107,7 @@ class BookController extends Controller
     public function create()
     {
         $institution = auth()->user()->institution;
-
-        if (!$institution) {
-            abort(403, 'You do not belong to any institution.');
-        }
+        if (!$institution) abort(403, 'You do not belong to any institution.');
 
         $shelves = Shelf::where('institution_id', $institution->id)
             ->where('status', 'active')
@@ -104,10 +122,7 @@ class BookController extends Controller
     public function store(Request $request)
     {
         $institution = auth()->user()->institution;
-
-        if (!$institution) {
-            abort(403, 'You do not belong to any institution.');
-        }
+        if (!$institution) abort(403, 'You do not belong to any institution.');
 
         $validated = $request->validate([
             'title' => 'required|string|max:255',
@@ -129,12 +144,11 @@ class BookController extends Controller
             'rights_confirmed' => ['accepted'],
         ]);
 
-        // Prepare data
         $data = [
             'institution_id' => $institution->id,
             'uploaded_by' => auth()->id(),
             'rights_confirmed'    => true,
-             'rights_confirmed_at' => now(),
+            'rights_confirmed_at' => now(),
             'title' => $validated['title'],
             'author' => $validated['author'] ?? null,
             'category' => $validated['category'] ?? null,
@@ -149,50 +163,36 @@ class BookController extends Controller
             'floor' => $validated['floor'] ?? null,
             'section' => $validated['section'] ?? null,
             'total_pages' => $validated['total_pages'] ?? 0,
-            
         ];
 
-        // Handle cover image
         if ($request->hasFile('cover_image')) {
             $data['cover_image'] = $request->file('cover_image')->store('books/covers', 'public');
         }
-
-        // Handle PDF file
         if ($request->hasFile('file')) {
             $data['file_path'] = $request->file('file')->store('books/pdfs', 'public');
         }
 
         $book = Book::create($data);
 
-        // Update shelf count if shelf assigned
         if ($book->shelf_number) {
             $shelf = Shelf::where('code', $book->shelf_number)
                 ->where('institution_id', $institution->id)
                 ->first();
-            if ($shelf) {
-                $shelf->increment('current_count');
-            }
+            if ($shelf) $shelf->increment('current_count');
         }
 
-        // ==========================================
-        // SEND NOTIFICATION
-        // ==========================================
-        LibraryNotificationHelper::bookAdded(
-            $institution->id,
-            $book,
-            auth()->user()
-        );
+        LibraryNotificationHelper::bookAdded($institution->id, $book, auth()->user());
 
         if ($book->status === 'approved') {
-    app(NewBookNotifier::class)->notify($book);
-}
+            app(NewBookNotifier::class)->notify($book);
+        }
 
         return redirect()->route('librarian.books.index')
             ->with('success', 'Book created successfully!');
     }
 
     /**
-     * Display the specified book.
+     * Display the specified book (with its copies).
      */
     public function show(Book $book)
     {
@@ -202,7 +202,17 @@ class BookController extends Controller
             abort(403, 'This book does not belong to your institution.');
         }
 
-        return view('librarian.books.show', compact('book', 'institution'));
+        // All copies of the same title (normalized)
+        $normalize = fn ($s) => preg_replace('/\s+/u', ' ', strtolower(trim((string) $s)));
+        $titleKey = $normalize($book->title);
+
+        $copies = Book::where('institution_id', $institution->id)
+            ->get()
+            ->filter(fn ($b) => $normalize($b->title) === $titleKey)
+            ->sortBy('book_code')
+            ->values();
+
+        return view('librarian.books.show', compact('book', 'institution', 'copies'));
     }
 
     /**
@@ -254,7 +264,6 @@ class BookController extends Controller
             'rights_confirmed' => ['nullable', 'boolean'],
         ]);
 
-        // Prepare data
         $data = [
             'title' => $validated['title'],
             'author' => $validated['author'] ?? null,
@@ -272,47 +281,33 @@ class BookController extends Controller
             'total_pages' => $validated['total_pages'] ?? 0,
         ];
 
-        // Handle cover image
         if ($request->hasFile('cover_image')) {
-            if ($book->cover_image) {
-                Storage::disk('public')->delete($book->cover_image);
-            }
+            if ($book->cover_image) Storage::disk('public')->delete($book->cover_image);
             $data['cover_image'] = $request->file('cover_image')->store('books/covers', 'public');
         }
-
-        // Handle PDF file
         if ($request->hasFile('file')) {
-            if ($book->file_path) {
-                Storage::disk('public')->delete($book->file_path);
-            }
+            if ($book->file_path) Storage::disk('public')->delete($book->file_path);
             $data['file_path'] = $request->file('file')->store('books/pdfs', 'public');
         }
 
-        // Update shelf count if shelf changed
         if ($book->shelf_number !== ($validated['shelf_number'] ?? null)) {
-            // Decrease old shelf count
             if ($book->shelf_number) {
                 $oldShelf = Shelf::where('code', $book->shelf_number)
-                    ->where('institution_id', $institution->id)
-                    ->first();
-                if ($oldShelf) {
-                    $oldShelf->decrement('current_count');
-                }
+                    ->where('institution_id', $institution->id)->first();
+                if ($oldShelf) $oldShelf->decrement('current_count');
             }
-            // Increase new shelf count
             if ($validated['shelf_number'] ?? null) {
                 $newShelf = Shelf::where('code', $validated['shelf_number'])
-                    ->where('institution_id', $institution->id)
-                    ->first();
-                if ($newShelf) {
-                    $newShelf->increment('current_count');
-                }
+                    ->where('institution_id', $institution->id)->first();
+                if ($newShelf) $newShelf->increment('current_count');
             }
         }
-if ($request->has('rights_confirmed')) {
-    $data['rights_confirmed']    = (bool) $request->rights_confirmed;
-    $data['rights_confirmed_at'] = now();
-}
+
+        if ($request->has('rights_confirmed')) {
+            $data['rights_confirmed']    = (bool) $request->rights_confirmed;
+            $data['rights_confirmed_at'] = now();
+        }
+
         $book->update($data);
 
         return redirect()->route('librarian.books.index')
@@ -320,7 +315,7 @@ if ($request->has('rights_confirmed')) {
     }
 
     /**
-     * Remove the specified book.
+     * Remove the specified book — and all its copies (same normalized title).
      */
     public function destroy(Book $book)
     {
@@ -330,28 +325,30 @@ if ($request->has('rights_confirmed')) {
             abort(403, 'This book does not belong to your institution.');
         }
 
-        // Decrease shelf count
-        if ($book->shelf_number) {
-            $shelf = Shelf::where('code', $book->shelf_number)
-                ->where('institution_id', $institution->id)
-                ->first();
-            if ($shelf) {
-                $shelf->decrement('current_count');
+        $normalize = fn ($s) => preg_replace('/\s+/u', ' ', strtolower(trim((string) $s)));
+        $titleKey = $normalize($book->title);
+
+        $copies = Book::where('institution_id', $institution->id)
+            ->get()
+            ->filter(fn ($b) => $normalize($b->title) === $titleKey);
+
+        $deleted = 0;
+        foreach ($copies as $copy) {
+            if ($copy->shelf_number) {
+                $shelf = Shelf::where('code', $copy->shelf_number)
+                    ->where('institution_id', $institution->id)->first();
+                if ($shelf) $shelf->decrement('current_count');
             }
+            if ($copy->cover_image) Storage::disk('public')->delete($copy->cover_image);
+            if ($copy->file_path)   Storage::disk('public')->delete($copy->file_path);
+            $copy->delete();
+            $deleted++;
         }
-
-        // Delete files
-        if ($book->cover_image) {
-            Storage::disk('public')->delete($book->cover_image);
-        }
-        if ($book->file_path) {
-            Storage::disk('public')->delete($book->file_path);
-        }
-
-        $book->delete();
 
         return redirect()->route('librarian.books.index')
-            ->with('success', 'Book deleted successfully!');
+            ->with('success', $deleted > 1
+                ? "{$deleted} copies deleted successfully!"
+                : 'Book deleted successfully!');
     }
 
     /**
@@ -367,18 +364,10 @@ if ($request->has('rights_confirmed')) {
 
         $book->update(['status' => 'approved']);
 
-        // ==========================================
-        // SEND NOTIFICATION
-        // ==========================================
-        LibraryNotificationHelper::bookApproved(
-            $book->institution_id,
-            $book,
-            auth()->user()
-        );
-app(NewBookNotifier::class)->notify($book);
+        LibraryNotificationHelper::bookApproved($book->institution_id, $book, auth()->user());
+        app(NewBookNotifier::class)->notify($book);
 
-        return redirect()->back()
-            ->with('success', 'Book approved successfully!');
+        return redirect()->back()->with('success', 'Book approved successfully!');
     }
 
     /**
@@ -393,19 +382,11 @@ app(NewBookNotifier::class)->notify($book);
         }
 
         $reason = $request->input('rejection_reason', 'No reason provided.');
-        
+
         $book->update(['status' => 'rejected']);
 
-        // ==========================================
-        // SEND NOTIFICATION
-        // ==========================================
-        LibraryNotificationHelper::bookRejected(
-            $book->institution_id,
-            $book,
-            $reason
-        );
+        LibraryNotificationHelper::bookRejected($book->institution_id, $book, $reason);
 
-        return redirect()->back()
-            ->with('success', 'Book rejected.');
+        return redirect()->back()->with('success', 'Book rejected.');
     }
 }

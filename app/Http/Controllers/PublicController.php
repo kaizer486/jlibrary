@@ -81,65 +81,228 @@ class PublicController extends Controller
     /**
      * Show a single book from institution
      */
-    public function show($institutionId, $identifier)
-    {
-        $institution = Institution::findOrFail($institutionId);
+   public function show($institutionId, $identifier)
+{
+    $institution = Institution::findOrFail($institutionId);
 
-        if (is_numeric($identifier)) {
-            $book = Book::where('id', $identifier)
-                ->where('institution_id', $institutionId)
-                ->firstOrFail();
-        } else {
-            $book = Book::where('slug', $identifier)
-                ->where('institution_id', $institutionId)
-                ->firstOrFail();
-        }
-
-        // ACCESS CONTROL
-        $hasAccess = false;
-        $progress = null;
-
-        if (auth()->check()) {
-            if (!$book->isPaidItem()) {
-                $hasAccess = true;
-            } else {
-                $hasAccess = $book->userHasAccess(auth()->id());
-            }
-
-            $progress = UserBook::where('user_id', auth()->id())
-                ->where('book_id', $book->id)
-                ->first();
-        }
-
-        // BORROWING FLAGS
-        $canBorrow = $book->isAvailableToBorrow();
-        $hasPendingRequest = false;
-        $hasActiveBorrowing = false;
-
-        if (auth()->check()) {
-            $hasPendingRequest = BorrowRequest::where('book_id', $book->id)
-                ->where('user_id', auth()->id())
-                ->where('status', 'pending')
-                ->exists();
-
-            $hasActiveBorrowing = Borrowing::where('book_id', $book->id)
-                ->where('user_id', auth()->id())
-                ->where('status', 'borrowed')
-                ->exists();
-        }
-
-        $book->increment('views_count');
-
-        return view('institution.public.show', compact(
-            'institution',
-            'book',
-            'hasAccess',
-            'progress',
-            'canBorrow',
-            'hasPendingRequest',
-            'hasActiveBorrowing'
-        ));
+    if (is_numeric($identifier)) {
+        $book = Book::where('id', $identifier)
+            ->where('institution_id', $institutionId)
+            ->firstOrFail();
+    } else {
+        $book = Book::where('slug', $identifier)
+            ->where('institution_id', $institutionId)
+            ->firstOrFail();
     }
+
+    // All copies of the same title (normalized) — for the Copies card
+    $normalize = fn ($s) => preg_replace('/\s+/u', ' ', strtolower(trim((string) $s)));
+    $titleKey  = $normalize($book->title);
+
+    $copies = Book::where('institution_id', $institutionId)
+        ->get()
+        ->filter(fn ($b) => $normalize($b->title) === $titleKey)
+        ->sortBy('book_code')
+        ->values();
+
+    // ACCESS CONTROL
+    $hasAccess = false;
+    $progress  = null;
+
+    if (auth()->check()) {
+        if (!$book->isPaidItem()) {
+            $hasAccess = true;
+        } else {
+            $hasAccess = $book->userHasAccess(auth()->id());
+        }
+
+        $progress = UserBook::where('user_id', auth()->id())
+            ->where('book_id', $book->id)
+            ->first();
+    }
+
+    // BORROWING FLAGS — across the whole title (all copies)
+    $canBorrow           = $book->isAvailableToBorrow();
+    $hasPendingRequest   = false;
+    $hasActiveBorrowing  = false;
+
+    if (auth()->check()) {
+        $copyIds = $copies->pluck('id');
+
+        $hasPendingRequest = BorrowRequest::whereIn('book_id', $copyIds)
+            ->where('user_id', auth()->id())
+            ->where('status', 'pending')
+            ->exists();
+
+        $hasActiveBorrowing = Borrowing::whereIn('book_id', $copyIds)
+            ->where('user_id', auth()->id())
+            ->where('status', 'borrowed')
+            ->exists();
+    }
+
+    $book->increment('views_count');
+
+    // Related books — same category, EXCLUDING current title + deduplicated by title
+    $relatedBooks = Book::where('institution_id', $institutionId)
+        ->where('status', 'approved')
+        ->when($book->category, fn ($q) => $q->where('category', $book->category))
+        ->get()
+        ->filter(fn ($b) => $normalize($b->title) !== $titleKey)
+        ->unique(fn ($b) => $normalize($b->title))
+        ->take(6)
+        ->values();
+
+    return view('institution.public.show', compact(
+        'institution',
+        'book',
+        'copies',
+        'relatedBooks',
+        'hasAccess',
+        'progress',
+        'canBorrow',
+        'hasPendingRequest',
+        'hasActiveBorrowing'
+    ));
+}
+
+/**
+ * Serve / stream the book PDF inline (used by the reader iframe + PDF.js).
+ * Paid books → blocked here; use library.stream (which is PIN + device gated).
+ * Free books → served inline with Range support.
+ */
+public function servePdf($institutionId, $bookId)
+{
+    $institution = Institution::findOrFail($institutionId);
+    $book = Book::where('id', $bookId)
+        ->where('institution_id', $institutionId)
+        ->firstOrFail();
+
+    // Paid books must go through the gated stream route
+    if ($book->isPaidItem()) {
+        abort(403, 'This book is online reading only.');
+    }
+
+    if (!$book->file_path) {
+        abort(404, 'File not found.');
+    }
+
+    $path = storage_path('app/public/' . $book->file_path);
+    if (!is_file($path)) {
+        abort(404, 'File not found.');
+    }
+
+    // Serve inline with Range support so PDF.js + browser PDF viewers work
+    $size = filesize($path);
+    $start = 0;
+    $end   = $size - 1;
+
+    if (isset($_SERVER['HTTP_RANGE'])) {
+        if (preg_match('/bytes=(\d*)-(\d*)/', $_SERVER['HTTP_RANGE'], $m)) {
+            if ($m[1] !== '') $start = (int) $m[1];
+            if ($m[2] !== '') $end   = min((int) $m[2], $size - 1);
+        }
+        header('HTTP/1.1 206 Partial Content');
+        header("Content-Range: bytes {$start}-{$end}/{$size}");
+        header('Accept-Ranges: bytes');
+    } else {
+        header('Accept-Ranges: bytes');
+    }
+
+    header('Content-Type: application/pdf');
+    header('Content-Length: ' . ($end - $start + 1));
+    header('Content-Disposition: inline; filename="' . addslashes($book->title) . '.pdf"');
+    header('Cache-Control: private, no-store');
+
+    $fp = fopen($path, 'rb');
+    fseek($fp, $start);
+    $remaining = $end - $start + 1;
+
+    while (!feof($fp) && $remaining > 0 && !connection_aborted()) {
+        $chunk = min(8192, $remaining);
+        echo fread($fp, $chunk);
+        flush();
+        $remaining -= $chunk;
+    }
+
+    fclose($fp);
+    exit;
+}
+
+/**
+ * Stream institution book PDF for PDF.js (paid = gated, free = open).
+ */
+public function stream($institutionId, $bookId)
+{
+    $user = auth()->user();
+
+    $institution = Institution::findOrFail($institutionId);
+    $book = Book::where('id', $bookId)
+        ->where('institution_id', $institutionId)
+        ->firstOrFail();
+
+    if ($book->isPaidItem()) {
+        if (!$user || !$book->userHasAccess($user->id)) {
+            abort(403, 'Purchase or subscribe required.');
+        }
+        if (!session("pin_verified.{$book->id}", false)) {
+            abort(403, 'PIN not verified.');
+        }
+
+        $access = \App\Models\BookAccess::where('user_id', $user->id)
+            ->where('book_id', $book->id)
+            ->first();
+
+        if ($access && $access->isExpired()) {
+            abort(403, 'Access expired.');
+        }
+        if ($access && $access->current_device_token) {
+            $token = app(\App\Services\DeviceTrackerService::class)->peekToken(request());
+            if ($token && $token !== $access->current_device_token) {
+                abort(403, 'Session moved to another device.');
+            }
+        }
+    }
+
+    if (!$book->file_path) abort(404, 'File not found.');
+
+    $path = storage_path('app/public/' . $book->file_path);
+    if (!is_file($path)) {
+        $path = public_path('media/' . $book->file_path);
+    }
+    if (!is_file($path)) abort(404, 'File not found.');
+
+    $size = filesize($path);
+    $start = 0; $end = $size - 1;
+
+    if (isset($_SERVER['HTTP_RANGE'])) {
+        if (preg_match('/bytes=(\d*)-(\d*)/', $_SERVER['HTTP_RANGE'], $m)) {
+            if ($m[1] !== '') $start = (int) $m[1];
+            if ($m[2] !== '') $end   = min((int) $m[2], $size - 1);
+        }
+        header('HTTP/1.1 206 Partial Content');
+        header("Content-Range: bytes {$start}-{$end}/{$size}");
+        header('Accept-Ranges: bytes');
+    } else {
+        header('Accept-Ranges: bytes');
+    }
+
+    header('Content-Type: application/pdf');
+    header('Content-Length: ' . ($end - $start + 1));
+    header('Content-Disposition: inline; filename="' . addslashes($book->title) . '.pdf"');
+    header('Cache-Control: private, no-store');
+
+    $fp = fopen($path, 'rb');
+    fseek($fp, $start);
+    $remaining = $end - $start + 1;
+    while (!feof($fp) && $remaining > 0 && !connection_aborted()) {
+        $chunk = min(8192, $remaining);
+        echo fread($fp, $chunk);
+        flush();
+        $remaining -= $chunk;
+    }
+    fclose($fp);
+    exit;
+}
 
     /**
      * Show shelf books

@@ -33,12 +33,13 @@
             text-transform: uppercase; letter-spacing: 0.05em; font-size: 10px;
         }
         th.num { width: 36px; text-align: center; }
-        th.name { width: 22%; }
+        th.name { width: 18%; }
         th.class { width: 10%; }
-        th.book { width: 26%; }
-        th.req { width: 12%; }
-        th.due { width: 12%; }
-        th.status { width: 10%; }
+        th.book { width: 22%; }
+        th.req { width: 11%; }
+        th.due { width: 11%; }
+        th.handled { width: 15%; }
+        th.status { width: 11%; }
 
         td { padding: 8px 10px; border-bottom: 1px solid #e5e7eb; vertical-align: top; }
         td.num { text-align: center; color: #9ca3af; font-weight: 600; }
@@ -49,6 +50,7 @@
         td.book .book-code { font-size: 10px; color: #6b7280; font-family: 'Courier New', monospace; }
         td.req, td.due { color: #4b5563; font-size: 11px; }
         td.due.overdue { color: #dc2626; font-weight: 700; }
+        td.handled { color: #4b5563; font-size: 11px; font-weight: 600; }
         td.status .pill {
             display: inline-block; padding: 2px 8px; border-radius: 999px;
             font-size: 10px; font-weight: 700; text-transform: uppercase;
@@ -133,6 +135,7 @@
                     <th class="book">Book</th>
                     <th class="req">Request Date</th>
                     <th class="due">Due Date</th>
+                    <th class="handled">Handed Over By</th>
                     <th class="status">Status</th>
                 </tr>
             </thead>
@@ -155,6 +158,12 @@
                             $statusLabel = 'Overdue';
                             $statusClass = 'pill-overdue';
                         }
+
+                        // Librarian who handed out the book — prefer the free-text
+                        // handed_over_by column; fall back to the borrowedBy relation.
+                        $handledBy = $b->handed_over_by
+                            ?: ($b->borrowedBy->full_name ?? null)
+                            ?: '—';
                     @endphp
                     <tr>
                         <td class="num">{{ $index + 1 }}</td>
@@ -170,6 +179,7 @@
                         <td class="due {{ $b->isOverdue() ? 'overdue' : '' }}">
                             {{ $b->due_date ? $b->due_date->format('M d, Y') : '—' }}
                         </td>
+                        <td class="handled">{{ $handledBy }}</td>
                         <td class="status"><span class="pill {{ $statusClass }}">{{ $statusLabel }}</span></td>
                     </tr>
                 @endforeach

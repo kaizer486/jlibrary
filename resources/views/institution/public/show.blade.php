@@ -552,7 +552,7 @@
                         @endif
                         @if($book->isBorrowed())
                             <span class="bg-[#F5E9DD] text-[#A94319] px-3 py-1 rounded-full text-xs font-semibold border border-[#E8DCCE]">
-                                📖 On loan
+                                📖 On holding
                             </span>
                         @elseif($canBorrow)
                             <span class="bg-[#E3F1E5] text-[#287443] px-3 py-1 rounded-full text-xs font-semibold border border-[#B9DCC0]">
@@ -665,7 +665,7 @@
                             @auth
                                 @if($hasActiveBorrowing)
                                     <a href="{{ route('my.borrowings') }}" class="action-pill action-pill-success">
-                                        <i class="ti ti-book-2"></i> <span>On Loan</span>
+                                        <i class="ti ti-book-2"></i> <span>On holding</span>
                                     </a>
                                 @elseif($hasPendingRequest)
                                     <span class="action-pill action-pill-pending">
@@ -677,7 +677,7 @@
                                     </a>
                                 @elseif($book->isBorrowed())
                                     <span class="action-pill action-pill-pending">
-                                        <i class="ti ti-clock"></i> <span>On Loan</span>
+                                        <i class="ti ti-clock"></i> <span>On holding</span>
                                     </span>
                                 @endif
                             @else

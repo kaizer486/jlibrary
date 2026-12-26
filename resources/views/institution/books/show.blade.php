@@ -20,6 +20,15 @@
             $displayPrice = $book->price;
         }
     }
+
+    // ── Resolve all copies of the same title ──
+    $allCopies = \App\Models\Book::where('institution_id', $institution->id)
+        ->whereRaw('LOWER(TRIM(title)) = ?', [strtolower(trim($book->title))])
+        ->orderBy('book_code')
+        ->get();
+    $totalCopies = $allCopies->count();
+    $sharedBookCode = $allCopies->first()->book_code ?? $book->book_code ?? 'N/A';
+    $availableCount = $allCopies->where('availability', 'available')->count();
 @endphp
 
 <!-- INSTITUTION CONTEXT HEADER -->
@@ -106,7 +115,7 @@
                 <p class="text-xs" style="color: #6b7280;">Sold</p>
             </div>
             <div class="text-center">
-                <p class="text-lg font-bold" style="color: #1e3a5f;">{{ number_format($isBookstore ? ($book->stock_quantity ?? 0) : ($book->quantity ?? 0)) }}</p>
+                <p class="text-lg font-bold" style="color: #1e3a5f;">{{ number_format($isBookstore ? ($book->stock_quantity ?? 0) : $totalCopies) }}</p>
                 <p class="text-xs" style="color: #6b7280;">{{ $isBookstore ? 'Stock' : 'Copies' }}</p>
             </div>
             <div class="text-center">
@@ -188,20 +197,19 @@
                     <i class="ti ti-book"></i> Library Record
                 </h4>
                 <div class="grid grid-cols-2 gap-y-3 gap-x-2 text-sm">
-                  
-                <div>
-    <p class="text-xs text-gray-500">Book Number</p>
-    <p class="font-semibold text-gray-900">
-        {{ $book->book_code ?? 'N/A' }}
-        @if($book->book_code)
-            <span class="text-xs text-gray-500 font-normal">· Copy {{ $book->copy_label }}</span>
-        @endif
-    </p>
-</div>
+                    <div>
+                        <p class="text-xs text-gray-500">Book Number</p>
+                        <p class="font-semibold text-gray-900">
+                            {{ $sharedBookCode }}
+                            @if($totalCopies > 1)
+                                <span class="text-xs text-gray-500 font-normal">· {{ $totalCopies }} copies</span>
+                            @endif
+                        </p>
+                    </div>
                     <div>
                         <p class="text-xs text-gray-500">Availability</p>
-                        <p class="font-semibold" style="color: {{ $book->availability === 'available' ? '#065f46' : '#2563eb' }};">
-                            {{ ucfirst($book->availability ?? 'Available') }}
+                        <p class="font-semibold" style="color: {{ $availableCount > 0 ? '#065f46' : '#2563eb' }};">
+                            {{ $availableCount > 0 ? $availableCount . ' available' : 'All borrowed' }}
                         </p>
                     </div>
                     <div>
@@ -213,8 +221,8 @@
                         <p class="font-semibold text-gray-900">{{ $book->floor ?? 'N/A' }} / {{ $book->section ?? 'N/A' }}</p>
                     </div>
                     <div>
-                        <p class="text-xs text-gray-500">Copies</p>
-                        <p class="font-semibold text-gray-900">{{ $book->quantity ?? 1 }}</p>
+                        <p class="text-xs text-gray-500">Total Copies</p>
+                        <p class="font-semibold text-gray-900">{{ $totalCopies }}</p>
                     </div>
                 </div>
             </div>
@@ -228,11 +236,11 @@
                         $hasActiveBorrowing = false;
                         if($isMember) {
                             try {
-                                $hasPendingRequest = \App\Models\BorrowRequest::where('book_id', $book->id)
+                                $hasPendingRequest = \App\Models\BorrowRequest::whereIn('book_id', $allCopies->pluck('id'))
                                     ->where('user_id', auth()->id())
                                     ->where('status', 'pending')
                                     ->exists();
-                                $hasActiveBorrowing = \App\Models\Borrowing::where('book_id', $book->id)
+                                $hasActiveBorrowing = \App\Models\Borrowing::whereIn('book_id', $allCopies->pluck('id'))
                                     ->where('user_id', auth()->id())
                                     ->where('status', 'borrowed')
                                     ->exists();
@@ -252,7 +260,7 @@
                             <div class="w-full text-center py-2.5 rounded-xl text-sm border flex items-center justify-center gap-2" style="background: rgba(245, 158, 11, 0.06); color: #d97706; border-color: rgba(245, 158, 11, 0.15);">
                                 <i class="ti ti-clock"></i> Request pending
                             </div>
-                        @elseif($book->status === 'available' || $book->status === 'active')
+                        @elseif($availableCount > 0)
                             <a href="{{ route('borrow.request.form', ['book_id' => $book->id, 'institution_id' => $institution->id]) }}" 
                                class="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-semibold transition-all duration-300 hover:scale-[1.02]" 
                                style="background: #2563eb; color: white;">
@@ -260,7 +268,7 @@
                             </a>
                         @else
                             <div class="w-full text-center py-2.5 rounded-xl text-sm border flex items-center justify-center gap-2" style="background: rgba(220, 38, 38, 0.06); color: #dc2626; border-color: rgba(220, 38, 38, 0.15);">
-                                <i class="ti ti-x-circle"></i> Not available
+                                <i class="ti ti-x-circle"></i> All copies borrowed
                             </div>
                         @endif
                     @else
@@ -311,7 +319,7 @@
     </div>
 
     <!-- RIGHT COLUMN -->
-    <div class="lg:col-span-2">
+    <div class="lg:col-span-2 space-y-4">
         <div class="p-6 rounded-2xl" style="background: rgba(255,255,255,0.7); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid rgba(255,255,255,0.4); box-shadow: 0 8px 32px rgba(0,0,0,0.08);">
             
             <div class="border-b border-gray-100 pb-4 mb-4">
@@ -360,8 +368,8 @@
                 @endif
                 @if(!$isBookstore)
                     <div class="p-3 rounded-xl text-center" style="background: rgba(0,0,0,0.02); border: 1px solid rgba(0,0,0,0.05);">
-                        <p class="text-xs" style="color: #6b7280;">Accession</p>
-                        <p class="text-sm font-medium" style="color: #1a1a2e;">{{ $book->book_code ?? 'N/A' }}</p>
+                        <p class="text-xs" style="color: #6b7280;">Book Code</p>
+                        <p class="text-sm font-medium font-mono" style="color: #1a1a2e;">{{ $sharedBookCode }}</p>
                     </div>
                 @endif
             </div>
@@ -442,17 +450,81 @@
                 </div>
             @endif
         </div>
+
+        <!-- ALL COPIES CARD -->
+        @if(!$isBookstore && $totalCopies > 1)
+        <div class="p-6 rounded-2xl" style="background: rgba(255,255,255,0.7); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid rgba(255,255,255,0.4); box-shadow: 0 8px 32px rgba(0,0,0,0.08);">
+            <h3 class="font-semibold text-lg flex items-center gap-2 mb-3" style="color: #1a1a2e;">
+                <i class="ti ti-books" style="color: #2563eb;"></i> Copies ({{ $totalCopies }})
+            </h3>
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                    <thead>
+                        <tr class="text-left border-b border-gray-200">
+                            <th class="pb-2 text-xs uppercase text-gray-500">#</th>
+                            <th class="pb-2 text-xs uppercase text-gray-500">Book Code</th>
+                            <th class="pb-2 text-xs uppercase text-gray-500">Shelf</th>
+                            <th class="pb-2 text-xs uppercase text-gray-500">Status</th>
+                            <th class="pb-2 text-xs uppercase text-gray-500 text-right">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-100">
+                        @foreach($allCopies as $i => $copy)
+                        <tr class="{{ $copy->id === $book->id ? 'bg-blue-50/50' : '' }}">
+                            <td class="py-2 font-semibold text-gray-700">
+                                #{{ $i + 1 }}
+                            </td>
+                            <td class="py-2">
+                                <span class="font-mono text-xs bg-blue-100 text-blue-700 px-2 py-0.5 rounded">
+                                    {{ $copy->book_code ?? 'N/A' }}
+                                </span>
+                            </td>
+                            <td class="py-2 text-gray-600">{{ $copy->shelf_number ?? '—' }}</td>
+                            <td class="py-2">
+                                @if($copy->availability === 'available')
+                                    <span class="text-xs bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded font-medium">🟢 Available</span>
+                                @elseif($copy->availability === 'borrowed')
+                                    <span class="text-xs bg-blue-100 text-blue-700 px-2 py-0.5 rounded font-medium">📖 Borrowed</span>
+                                @else
+                                    <span class="text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded font-medium">{{ ucfirst($copy->availability) }}</span>
+                                @endif
+                            </td>
+                            <td class="py-2 text-right">
+                                @if($copy->id === $book->id)
+                                    <span class="text-xs text-gray-400 italic">You are viewing this</span>
+                                @else
+                                    <a href="{{ route('institution.public.show', [$institution->id, $copy->id]) }}"
+                                       class="text-xs font-semibold text-blue-600 hover:underline">
+                                        View this copy →
+                                    </a>
+                                @endif
+                            </td>
+                        </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        @endif
     </div>
 </div>
 
-<!-- Related Books -->
+<!-- Related Books (other titles only) -->
 @if(isset($relatedBooks) && $relatedBooks->count() > 0)
+    @php
+        $filteredRelated = $relatedBooks->filter(function($r) use ($book) {
+            return strtolower(trim($r->title)) !== strtolower(trim($book->title));
+        })->unique(function($r) {
+            return strtolower(trim($r->title));
+        });
+    @endphp
+    @if($filteredRelated->count() > 0)
     <div class="mt-8">
         <h2 class="text-xl font-bold mb-4 flex items-center gap-2" style="color: #1a1a2e;">
-            <i class="ti ti-books" style="color: #db570a;"></i> You May Also Like
+            <i class="ti ti-books" style="color: #db570a;"></i> Other Books You May Like
         </h2>
         <div class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-3">
-            @foreach($relatedBooks as $related)
+            @foreach($filteredRelated as $related)
                 <a href="{{ route('institution.public.show', [$institution->id, $related->id]) }}" 
                    class="p-2 hover:shadow-lg transition-all duration-300 group block rounded-xl hover:-translate-y-1" 
                    style="background: rgba(255,255,255,0.6); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.3); box-shadow: 0 2px 8px rgba(0,0,0,0.04);">
@@ -464,9 +536,9 @@
                                 <i class="ti ti-book text-2xl" style="color: rgba(124, 58, 237, 0.15);"></i>
                             </div>
                         @endif
-                        @if($related->category)
-                            <div class="absolute bottom-1 left-1 bg-black/60 backdrop-blur-sm text-white text-[0.5rem] px-1.5 py-0.5 rounded">
-                                {{ Str::limit($related->category, 10) }}
+                        @if($related->book_code)
+                            <div class="absolute top-1 right-1 bg-black/60 backdrop-blur-sm text-white text-[0.5rem] px-1.5 py-0.5 rounded font-mono">
+                                {{ $related->book_code }}
                             </div>
                         @endif
                     </div>
@@ -478,6 +550,7 @@
             @endforeach
         </div>
     </div>
+    @endif
 @endif
 
 <!-- Location -->
