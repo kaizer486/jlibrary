@@ -125,13 +125,17 @@
                 </tr>
             </thead>
             <tbody class="divide-y divide-gray-200">
-                @foreach($institutions as $inst)
-                @php
-                    $sub = $inst->activeSubscription;
-                    $hasActive = $sub && $sub->isActive();
-                    $daysLeft = $sub && $sub->ends_at ? $sub->ends_at->diffInDays(now()) : 0;
-                    $isExpiringSoon = $hasActive && $daysLeft <= 7;
-                @endphp
+              @foreach($institutions as $inst)
+@php
+    $sub = $inst->activeSubscription;
+    $hasActive = $sub && $sub->isActive();
+
+    // Latest subscription of ANY status — for the Delete button
+    $latestSub = $sub ?: $inst->subscriptions()->latest()->first();
+
+    $daysLeft = $sub && $sub->ends_at ? now()->diffInDays($sub->ends_at) : 0;
+    $isExpiringSoon = $hasActive && $daysLeft <= 7;
+@endphp
                 <tr class="hover:bg-gray-50 transition">
                     <td class="px-4 py-3">
                         <input type="checkbox" name="institution_ids[]" value="{{ $inst->id }}" class="institution-checkbox rounded border-gray-300 text-purple-600">
@@ -201,26 +205,52 @@
                     <td class="px-4 py-3 text-sm text-gray-800">
                         {{ $inst->users()->count() }}
                     </td>
-                    <td class="px-4 py-3">
-                        <div class="flex items-center gap-1">
-                            <button onclick="openAssignModal({{ $inst->id }}, '{{ $inst->name }}')" 
-                                    class="text-purple-600 hover:text-purple-800 p-1.5 rounded-lg hover:bg-purple-50 transition" title="Assign Subscription">
-                                <i class="ti ti-settings"></i>
-                            </button>
-                            @if($hasActive)
-                                <form method="POST" action="{{ route('super-admin.institutions.subscriptions.cancel', $sub->id) }}" class="inline">
-                                    @csrf
-                                    <button type="submit" class="text-orange-600 hover:text-orange-800 p-1.5 rounded-lg hover:bg-orange-50 transition" title="Cancel" onclick="return confirm('Cancel this subscription?')">
-                                        <i class="ti ti-ban"></i>
-                                    </button>
-                                </form>
-                            @endif
-                            <a href="{{ route('super-admin.institutions.show', $inst) }}" 
-                               class="text-gray-500 hover:text-gray-700 p-1.5 rounded-lg hover:bg-gray-50 transition" title="View Institution">
-                                <i class="ti ti-building"></i>
-                            </a>
-                        </div>
-                    </td>
+                 <td class="px-4 py-3">
+    <div class="flex items-center gap-1">
+        <button onclick="openAssignModal({{ $inst->id }}, '{{ $inst->name }}')" 
+                class="text-purple-600 hover:text-purple-800 p-1.5 rounded-lg hover:bg-purple-50 transition" title="Assign Subscription">
+            <i class="ti ti-settings"></i>
+        </button>
+
+        {{-- Cancel — only for active subscriptions --}}
+        @if($hasActive)
+            <form method="POST" action="{{ route('super-admin.institutions.subscriptions.cancel', $sub->id) }}" class="inline">
+                @csrf
+                <button type="submit" class="text-orange-600 hover:text-orange-800 p-1.5 rounded-lg hover:bg-orange-50 transition" title="Cancel" onclick="return confirm('Cancel this subscription?')">
+                    <i class="ti ti-ban"></i>
+                </button>
+            </form>
+        @endif
+
+        {{-- Delete — always visible. Uses $latestSub when one exists; otherwise disabled. --}}
+        @if($latestSub)
+            <form method="POST"
+                  action="{{ route('super-admin.institutions.subscriptions.destroy', $latestSub->id) }}"
+                  class="inline"
+                  onsubmit="return confirm('Delete this subscription for {{ addslashes($inst->name) }}? This cannot be undone.')">
+                @csrf
+                @method('DELETE')
+                <button type="submit"
+                        class="text-red-600 hover:text-red-800 p-1.5 rounded-lg hover:bg-red-50 transition"
+                        title="Delete">
+                    <i class="ti ti-trash"></i>
+                </button>
+            </form>
+        @else
+            <button type="button" disabled
+                    class="text-gray-300 p-1.5 rounded-lg cursor-not-allowed"
+                    title="No subscription to delete">
+                <i class="ti ti-trash"></i>
+            </button>
+        @endif
+
+        <a href="{{ route('super-admin.institutions.show', $inst) }}" 
+           class="text-gray-500 hover:text-gray-700 p-1.5 rounded-lg hover:bg-gray-50 transition" title="View Institution">
+            <i class="ti ti-building"></i>
+        </a>
+    </div>
+</td>
+
                 </tr>
                 @endforeach
             </tbody>

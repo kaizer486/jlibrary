@@ -59,7 +59,24 @@
                     @endif
                     @error('institution_code') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
                 </div>
-
+       <div class="md:col-span-2">
+    <label class="block text-sm font-semibold text-gray-700 mb-2">
+        Book Code Prefix
+        <span class="text-xs text-gray-500 font-normal">(optional — used in auto-generated book codes)</span>
+    </label>
+    <input type="text" name="book_code_prefix"
+           value="{{ old('book_code_prefix', $institution->book_code_prefix) }}"
+           maxlength="16" pattern="[A-Za-z0-9]+"
+           placeholder="e.g. UDSM"
+           style="text-transform: uppercase;"
+           class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-amber-500 font-mono">
+    <p class="text-xs text-gray-500 mt-1">
+        2–16 letters/numbers. Used as the middle segment in book codes — e.g.
+        <code class="bg-gray-100 px-1 rounded">BIOS-UDSM-0001</code>.
+        Leave blank to fall back to the institution code ({{ $institution->institution_code }}).
+    </p>
+    @error('book_code_prefix') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
+</div>
                 <div>
                     <label class="block text-sm font-semibold text-gray-700 mb-2">
                         Institution Type <span class="text-red-500">*</span>

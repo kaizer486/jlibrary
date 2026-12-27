@@ -260,10 +260,15 @@
                             <label style="display: block; font-size: 0.85rem; font-weight: 600; color: #1a1a2e; margin-bottom: 0.4rem;">
                                 Book Numbers / Codes <span style="color: #dc2626;">*</span>
                             </label>
-                            <p style="font-size: 0.75rem; color: #6b7280; margin: 0 0 0.6rem;">
-                                Enter one code per physical copy. Each code becomes its own book record with the same details.
-                                Use the auto-generate button or add rows manually.
-                            </p>
+                          @php
+    $inst       = auth()->user()->institution;
+    $instPrefix = strtoupper($inst?->book_code_prefix ?: $inst?->institution_code ?: ('I' . $inst?->id));
+@endphp
+<p style="font-size: 0.75rem; color: #6b7280; margin: 0 0 0.6rem;">
+    Enter one code per physical copy. Each code becomes its own book record with the same details.
+    <strong>Leave a row blank</strong> → the system auto-generates the next code based on
+    your <strong>category</strong> + institution prefix (<code style="background:#eef2ff;color:#4338ca;padding:0.05rem 0.35rem;border-radius:0.3rem;">{{ $instPrefix }}</code>)
+</p>
 
                            {{-- Multiple copies helper (collapsible) --}}
 <div style="margin-bottom: 0.75rem;">
@@ -306,7 +311,7 @@
                                 @foreach($oldCodes as $i => $code)
                                     <div class="book-code-row" style="display: flex; gap: 0.4rem; align-items: center;">
                                         <input type="text" name="book_codes[]" value="{{ $code }}"
-                                               placeholder="e.g., LIB-{{ auth()->user()->institution_id }}-{{ str_pad($i + 1, 4, '0', STR_PAD_LEFT) }}"
+                                               placeholder="(auto — leave blank)"
                                                style="flex: 1; padding: 0.7rem 1rem; background: #faf8f5; border: 1px solid #e2e0db; border-radius: 0.5rem; font-size: 0.875rem;">
                                         <button type="button" onclick="removeCodeRow(this)"
                                                 style="padding: 0.5rem 0.75rem; background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; border-radius: 0.5rem; cursor: pointer; font-size: 0.8rem;">
@@ -330,17 +335,14 @@
                         </div>
 
                         {{-- Other catalog fields --}}
-                        <div>
-                            <label style="display: block; font-size: 0.85rem; font-weight: 600; color: #1a1a2e; margin-bottom: 0.4rem;">Copies (per record)</label>
-                            <input type="number" name="quantity" value="{{ old('quantity', 1) }}" min="1" max="1000"
-                                   style="width: 100%; padding: 0.7rem 1rem; background: #faf8f5; border: 1px solid #e2e0db; border-radius: 0.5rem; color: #1a1a2e; transition: all 0.2s; outline: none; font-size: 0.875rem;">
-                            <p style="font-size: 0.7rem; color: #6b7280; margin-top: 0.25rem;">
-                                Normally 1 per code. Leave at 1 for standard use.
-                            </p>
-                            @error('quantity')
-                                <p style="color: #dc2626; font-size: 0.75rem; margin-top: 0.25rem;">{{ $message }}</p>
-                            @enderror
-                        </div>
+                       <div>
+    <label style="display: block; font-size: 0.85rem; font-weight: 600; color: #1a1a2e; margin-bottom: 0.4rem;">Copies (per record)</label>
+    <input type="number" value="1" disabled
+           style="width: 100%; padding: 0.7rem 1rem; background: #f0ebe3; border: 1px solid #e2e0db; border-radius: 0.5rem; color: #6b7280; font-size: 0.875rem;">
+    <p style="font-size: 0.7rem; color: #6b7280; margin-top: 0.25rem;">
+        Each code row above is one physical copy. To add more copies, add more code rows.
+    </p>
+</div>
 
                         <div>
                             <label style="display: block; font-size: 0.85rem; font-weight: 600; color: #1a1a2e; margin-bottom: 0.4rem;">Total Pages</label>
@@ -644,19 +646,15 @@ function addCodeRow() {
     row.className = 'book-code-row';
     row.style.cssText = 'display: flex; gap: 0.4rem; align-items: center;';
 
-    const idx = list.querySelectorAll('.book-code-row').length + 1;
-    const padded = String(idx).padStart(4, '0');
-    const instId = {{ (int) (auth()->user()->institution_id ?? 0) }};
-
-    row.innerHTML = `
-        <input type="text" name="book_codes[]" value=""
-               placeholder="e.g., LIB-${instId}-${padded}"
-               style="flex: 1; padding: 0.7rem 1rem; background: #faf8f5; border: 1px solid #e2e0db; border-radius: 0.5rem; font-size: 0.875rem;">
-        <button type="button" onclick="removeCodeRow(this)"
-                style="padding: 0.5rem 0.75rem; background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; border-radius: 0.5rem; cursor: pointer; font-size: 0.8rem;">
-            <i class="ti ti-x"></i>
-        </button>
-    `;
+   row.innerHTML = `
+    <input type="text" name="book_codes[]" value=""
+           placeholder="(auto — leave blank)"
+           style="flex: 1; padding: 0.7rem 1rem; background: #faf8f5; border: 1px solid #e2e0db; border-radius: 0.5rem; font-size: 0.875rem;">
+    <button type="button" onclick="removeCodeRow(this)"
+            style="padding: 0.5rem 0.75rem; background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; border-radius: 0.5rem; cursor: pointer; font-size: 0.8rem;">
+        <i class="ti ti-x"></i>
+    </button>
+`;
     list.appendChild(row);
     row.querySelector('input').focus();
 }
@@ -676,31 +674,18 @@ function autoGenerateCodes() {
     if (!countInput || !list) return;
 
     const count = Math.max(1, Math.min(500, parseInt(countInput.value, 10) || 1));
-    const instId = {{ (int) (auth()->user()->institution_id ?? 0) }};
-    const prefix = `LIB-${instId}-`;
 
-    // Find the highest number already typed, so we start above it
-    let maxExisting = 0;
-    const pattern = new RegExp('^' + prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(\\d+)$');
-    list.querySelectorAll('input[name="book_codes[]"]').forEach(inp => {
-        const m = inp.value.trim().match(pattern);
-        if (m) {
-            const n = parseInt(m[1], 10);
-            if (n > maxExisting) maxExisting = n;
-        }
-    });
-
-    const start = maxExisting + 1;
-
+    // Clear the list and create N rows with EMPTY values
+    // → the server will auto-fill each blank row with a sequential code on save.
     list.innerHTML = '';
 
     for (let i = 0; i < count; i++) {
-        const code = prefix + String(start + i).padStart(4, '0');
         const row = document.createElement('div');
         row.className = 'book-code-row';
         row.style.cssText = 'display: flex; gap: 0.4rem; align-items: center;';
         row.innerHTML = `
-            <input type="text" name="book_codes[]" value="${code}"
+            <input type="text" name="book_codes[]" value=""
+                   placeholder="(auto — leave blank)"
                    style="flex: 1; padding: 0.7rem 1rem; background: #faf8f5; border: 1px solid #e2e0db; border-radius: 0.5rem; font-size: 0.875rem;">
             <button type="button" onclick="removeCodeRow(this)"
                     style="padding: 0.5rem 0.75rem; background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; border-radius: 0.5rem; cursor: pointer; font-size: 0.8rem;">

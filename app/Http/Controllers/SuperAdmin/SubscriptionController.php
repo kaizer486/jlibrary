@@ -431,6 +431,50 @@ public function bulkAction(Request $request)
     return redirect()->back()->with('success', $count . ' subscription(s) updated successfully!');
 }
     
+/**
+ * Delete a single subscription row.
+ *
+ * Does NOT touch the institution (subscription_tier stays as-is) —
+ * only removes the subscription record. If the deleted subscription
+ * was the institution's ONLY active one, the institution's
+ * subscription_tier / subscription_expires_at still point to that
+ * deleted subscription until the institution record is updated.
+ *
+ * To avoid that, we recompute the institution's subscription fields
+ * from its remaining active subscription(s), if any.
+ */
+public function destroy($id)
+{
+    $subscription = Subscription::with('institution')->findOrFail($id);
+
+    $institution = $subscription->institution;
+
+    // Delete the row
+    $subscription->delete();
+
+    // Recompute the institution's subscription state from any remaining active sub
+    if ($institution) {
+        $current = Subscription::forInstitution($institution->id)
+            ->active()
+            ->orderByDesc('ends_at')
+            ->first();
+
+        $institution->update([
+            'subscription_status' => $current ? 'active' : 'expired',
+            'subscription_tier'   => $current?->plan ?? 'free',
+            'subscription_expires_at' => $current?->ends_at,
+        ]);
+
+        // Reflect the change in every user in the institution
+        $institution->users()->update([
+            'subscription_tier'       => $current?->plan ?? 'free',
+            'subscription_expires_at' => $current?->ends_at,
+        ]);
+    }
+
+    return redirect()->back()
+        ->with('success', 'Subscription deleted successfully.');
+}
     /**
      * Export subscriptions to CSV
      */

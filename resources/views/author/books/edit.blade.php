@@ -94,7 +94,26 @@
                         </div>
                     </div>
                 </div>
-
+                                <!-- Book Code -->
+                <div class="mt-6 pt-6 border-t-2 border-slate-200/60">
+                    <label class="block text-sm font-semibold text-slate-700 mb-2">
+                        Book Code
+                        <span class="text-xs text-slate-500 font-normal">(leave blank to keep the current code)</span>
+                    </label>
+                    <input type="text" name="book_code"
+                           value="{{ old('book_code', $book->book_code) }}"
+                           maxlength="30"
+                           placeholder="e.g., BIOS-GLOBAL-0001  (leave blank to keep current)"
+                           class="w-full px-4 py-2.5 bg-white border-2 border-slate-200/80 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 transition text-slate-800">
+                    <p class="text-xs text-slate-400 mt-1">
+                        <strong>Current:</strong>
+                        <code class="bg-slate-100 px-1.5 py-0.5 rounded font-mono text-xs">{{ $book->book_code ?: '(no code yet)' }}</code>
+                        — leave blank to keep it, or type a new one. Duplicates are allowed.
+                    </p>
+                    @error('book_code') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
+                </div>
+                
+                
                 <!-- Book Format & Pricing -->
                 <div class="mt-8 pt-6 border-t-2 border-slate-200/60">
                     <h3 class="text-base font-bold text-slate-800 mb-4 flex items-center gap-2">

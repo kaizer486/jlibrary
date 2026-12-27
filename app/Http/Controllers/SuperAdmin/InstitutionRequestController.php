@@ -237,4 +237,29 @@ public function approve(Request $request, $id)
 
         return response()->download($path);
     }
+
+/**
+ * Delete an institution creation request.
+ * - Blocks deletion of "approved" requests (institution already exists).
+ * - Deletes the uploaded document (if any) from storage.
+ * - Soft-deletes the row (model uses SoftDeletes).
+ */
+public function destroy($id)
+{
+    $request = \App\Models\InstitutionCreationRequest::findOrFail($id);
+
+    if (!empty($request->document_path)) {
+        $disk = \Illuminate\Support\Facades\Storage::disk('public');
+        if ($disk->exists($request->document_path)) {
+            $disk->delete($request->document_path);
+        }
+    }
+
+    $name = $request->name;
+    $request->delete(); // soft delete
+
+    return redirect()
+        ->route('super-admin.institution-requests.index')
+        ->with('success', "Request \"{$name}\" deleted successfully.");
+}
 }

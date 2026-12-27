@@ -458,12 +458,13 @@
             @endif
         </a>
 
-        <!-- Subscription Settings -->
-<a href="{{ route('super-admin.subscription-settings.index') }}"
+    <a href="{{ route('super-admin.subscription-settings.index') }}"
    class="nav-item {{ request()->routeIs('super-admin.subscription-settings.*') ? 'active' : '' }}">
-    <i class="ti ti-refresh-dollar text-purple-400 text-xl"></i>
-    <span>Subscription Settings</span>
+    <i class="ti ti-credit-card text-purple-400 text-xl shrink-0"></i>
+    <span class="whitespace-nowrap text-sm">Subscription Settings</span>
 </a>
+
+
         <!-- Quotes -->
         <a href="{{ route('super-admin.quotes.index') }}" class="nav-item {{ request()->routeIs('super-admin.quotes.*') ? 'active' : '' }}">
             <i class="ti ti-quote text-purple-400 text-xl"></i>

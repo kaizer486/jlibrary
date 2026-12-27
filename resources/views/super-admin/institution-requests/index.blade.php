@@ -124,10 +124,23 @@
                         @endif
                     </td>
                     <td class="px-6 py-4 text-sm text-gray-600">{{ $request->created_at->format('M d, Y') }}</td>
-                    <td class="px-6 py-4 text-sm">
-                        <a href="{{ route('super-admin.institution-requests.show', $request->id) }}" class="text-purple-600 hover:text-purple-800 transition inline-flex items-center gap-1">
-                            <i class="ti ti-eye"></i> View
-                        </a>
+                                       <td class="px-6 py-4 text-sm">
+                        <div class="flex items-center gap-3">
+                            <a href="{{ route('super-admin.institution-requests.show', $request->id) }}" class="text-purple-600 hover:text-purple-800 transition inline-flex items-center gap-1">
+                                <i class="ti ti-eye"></i> View
+                            </a>
+
+                            <form method="POST"
+                                  action="{{ route('super-admin.institution-requests.destroy', $request->id) }}"
+                                  onsubmit="return confirm('Delete request from {{ addslashes($request->name) }}? This cannot be undone.')"
+                                  class="inline">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="text-red-600 hover:text-red-800 transition inline-flex items-center gap-1">
+                                    <i class="ti ti-trash"></i> Delete
+                                </button>
+                            </form>
+                        </div>
                     </td>
                 </tr>
                 @endforeach

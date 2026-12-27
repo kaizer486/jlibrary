@@ -172,34 +172,40 @@
                             —
                         @endif
                     </td>
-                    <td class="px-4 py-3">
-                        <div class="flex items-center gap-1">
-                            <a href="{{ route('super-admin.subscriptions.show', $sub) }}" 
-                               class="text-blue-400 hover:text-blue-300 p-1.5 rounded-lg hover:bg-blue-500/10 transition" title="View">
-                                <i class="ti ti-eye"></i>
-                            </a>
-                            @if($sub->status === 'pending')
-                                <form method="POST" action="{{ route('super-admin.subscriptions.activate', $sub) }}" class="inline">
-                                    @csrf
-                                    <button type="submit" class="text-emerald-400 hover:text-emerald-300 p-1.5 rounded-lg hover:bg-emerald-500/10 transition" title="Activate">
-                                        <i class="ti ti-check"></i>
-                                    </button>
-                                </form>
-                            @endif
-                            @if($sub->status === 'active')
-                                <form method="POST" action="{{ route('super-admin.subscriptions.cancel', $sub) }}" class="inline">
-                                    @csrf
-                                    <button type="submit" class="text-orange-400 hover:text-orange-300 p-1.5 rounded-lg hover:bg-orange-500/10 transition" title="Cancel" onclick="return confirm('Cancel this subscription?')">
-                                        <i class="ti ti-ban"></i>
-                                    </button>
-                                </form>
-                                <a href="{{ route('super-admin.subscriptions.override', $sub) }}" 
-                                   class="text-purple-400 hover:text-purple-300 p-1.5 rounded-lg hover:bg-purple-500/10 transition" title="Override">
-                                    <i class="ti ti-settings"></i>
-                                </a>
-                            @endif
-                        </div>
-                    </td>
+                                      <td class="px-4 py-3">
+    <div class="flex items-center gap-1">
+        <button onclick="openAssignModal({{ $inst->id }}, '{{ $inst->name }}')" 
+                class="text-purple-600 hover:text-purple-800 p-1.5 rounded-lg hover:bg-purple-50 transition" title="Assign Subscription">
+            <i class="ti ti-settings"></i>
+        </button>
+        @if($hasActive)
+            <form method="POST" action="{{ route('super-admin.institutions.subscriptions.cancel', $sub->id) }}" class="inline">
+                @csrf
+                <button type="submit" class="text-orange-600 hover:text-orange-800 p-1.5 rounded-lg hover:bg-orange-50 transition" title="Cancel" onclick="return confirm('Cancel this subscription?')">
+                    <i class="ti ti-ban"></i>
+                </button>
+            </form>
+
+            {{-- Delete this subscription row --}}
+            <form method="POST"
+                  action="{{ route('super-admin.institutions.subscriptions.destroy', $sub->id) }}"
+                  class="inline"
+                  onsubmit="return confirm('Delete this subscription for {{ addslashes($inst->name) }}? This cannot be undone.')">
+                @csrf
+                @method('DELETE')
+                <button type="submit"
+                        class="text-red-600 hover:text-red-800 p-1.5 rounded-lg hover:bg-red-50 transition"
+                        title="Delete">
+                    <i class="ti ti-trash"></i>
+                </button>
+            </form>
+        @endif
+        <a href="{{ route('super-admin.institutions.show', $inst) }}" 
+           class="text-gray-500 hover:text-gray-700 p-1.5 rounded-lg hover:bg-gray-50 transition" title="View Institution">
+            <i class="ti ti-building"></i>
+        </a>
+    </div>
+</td>
                 </tr>
                 @endforeach
             </tbody>

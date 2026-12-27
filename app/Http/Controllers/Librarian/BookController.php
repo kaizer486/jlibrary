@@ -39,33 +39,32 @@ class BookController extends Controller
             $query->where('category', $request->category);
         }
 
-        // ─── Group copies by normalized title ───
-       // Group copies by normalized title
-$all = $query->orderBy('title')->orderBy('book_code')->get();
-$normalize = fn ($s) => preg_replace('/\s+/u', ' ', strtolower(trim((string) $s)));
+        // Group copies by normalized title
+        $all = $query->orderBy('title')->orderBy('book_code')->get();
+        $normalize = fn ($s) => preg_replace('/\s+/u', ' ', strtolower(trim((string) $s)));
 
-$grouped = $all->groupBy(fn ($b) => $normalize($b->title))
-    ->map(function ($copies) {
-        $first = $copies->first();   // copies are sorted by book_code → first is the lowest code
-        $total = $copies->count();
+        $grouped = $all->groupBy(fn ($b) => $normalize($b->title))
+            ->map(function ($copies) {
+                $first = $copies->first();
+                $total = $copies->count();
 
-        return [
-            'representative' => $first,
-            'copies'         => $copies->values(), // full list for the show page
-            'total'          => $total,
-            'title_code'     => $first->book_code, // ← the ONE shared number for the index
-            'title'          => $first->title,
-            'author'         => $first->author,
-            'category'       => $first->category,
-            'shelf_number'   => $first->shelf_number,
-            'status'         => $copies->pluck('status')->contains('pending') ? 'pending'
-                                : ($copies->pluck('status')->contains('approved') ? 'approved' : $first->status),
-            'price'          => $first->price,
-            'is_paid'        => $first->is_paid,
-            'cover_image'    => $first->cover_image,
-        ];
-    })->values();
-        // Manual pagination of the grouped collection
+                return [
+                    'representative' => $first,
+                    'copies'         => $copies->values(),
+                    'total'          => $total,
+                    'title_code'     => $first->book_code,
+                    'title'          => $first->title,
+                    'author'         => $first->author,
+                    'category'       => $first->category,
+                    'shelf_number'   => $first->shelf_number,
+                    'status'         => $copies->pluck('status')->contains('pending') ? 'pending'
+                                        : ($copies->pluck('status')->contains('approved') ? 'approved' : $first->status),
+                    'price'          => $first->price,
+                    'is_paid'        => $first->is_paid,
+                    'cover_image'    => $first->cover_image,
+                ];
+            })->values();
+
         $perPage = 15;
         $page    = max(1, (int) $request->get('page', 1));
         $slice   = $grouped->forPage($page, $perPage);
@@ -118,6 +117,7 @@ $grouped = $all->groupBy(fn ($b) => $normalize($b->title))
 
     /**
      * Store a newly created book.
+     * Single book_code field — blank → auto-generate; filled → use as-is (duplicates allowed).
      */
     public function store(Request $request)
     {
@@ -142,6 +142,10 @@ $grouped = $all->groupBy(fn ($b) => $normalize($b->title))
             'file' => 'nullable|file|mimes:pdf|max:10240',
             'total_pages' => 'nullable|integer|min:1',
             'rights_confirmed' => ['accepted'],
+            'book_code' => ['nullable', 'string', 'max:30', 'regex:/^[A-Za-z0-9\-_\/]*$/'],
+        ], [
+            'book_code.regex' => 'Book Number can only contain letters, numbers, dashes, underscores, and slashes.',
+            'book_code.max'   => 'Book Number cannot be longer than 30 characters.',
         ]);
 
         $data = [
@@ -164,6 +168,17 @@ $grouped = $all->groupBy(fn ($b) => $normalize($b->title))
             'section' => $validated['section'] ?? null,
             'total_pages' => $validated['total_pages'] ?? 0,
         ];
+
+        // ── Book code: manual if given, else auto-generate ──
+        $rawCode = trim((string) ($validated['book_code'] ?? ''));
+        if ($rawCode === '') {
+            $data['book_code'] = $this->generateBookCode(
+                $institution->id,
+                $validated['category'] ?? null
+            );
+        } else {
+            $data['book_code'] = $rawCode; // duplicates allowed
+        }
 
         if ($request->hasFile('cover_image')) {
             $data['cover_image'] = $request->file('cover_image')->store('books/covers', 'public');
@@ -202,7 +217,6 @@ $grouped = $all->groupBy(fn ($b) => $normalize($b->title))
             abort(403, 'This book does not belong to your institution.');
         }
 
-        // All copies of the same title (normalized)
         $normalize = fn ($s) => preg_replace('/\s+/u', ' ', strtolower(trim((string) $s)));
         $titleKey = $normalize($book->title);
 
@@ -235,85 +249,98 @@ $grouped = $all->groupBy(fn ($b) => $normalize($b->title))
 
     /**
      * Update the specified book.
+     * Blank book_code keeps existing (or generates fresh if none); filled uses as-is.
      */
-    public function update(Request $request, Book $book)
-    {
-        $institution = auth()->user()->institution;
+   public function update(Request $request, Book $book)
+{
+    $institution = auth()->user()->institution;
 
-        if ($book->institution_id !== $institution->id) {
-            abort(403, 'This book does not belong to your institution.');
-        }
-
-        $validated = $request->validate([
-            'title' => 'required|string|max:255',
-            'author' => 'nullable|string|max:255',
-            'category' => 'nullable|string|max:100',
-            'description' => 'nullable|string',
-            'is_paid' => 'boolean',
-            'price' => 'nullable|numeric|min:0',
-            'status' => 'required|in:pending,approved,rejected',
-            'shelf_number' => 'nullable|string|max:50|exists:shelves,code',
-            'shelf_name' => 'nullable|string|max:100',
-            'column_location' => 'nullable|string|max:100',
-            'position' => 'nullable|string|max:100',
-            'floor' => 'nullable|string|max:50',
-            'section' => 'nullable|string|max:100',
-            'cover_image' => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
-            'file' => 'nullable|file|mimes:pdf|max:10240',
-            'total_pages' => 'nullable|integer|min:1',
-            'rights_confirmed' => ['nullable', 'boolean'],
-        ]);
-
-        $data = [
-            'title' => $validated['title'],
-            'author' => $validated['author'] ?? null,
-            'category' => $validated['category'] ?? null,
-            'description' => $validated['description'] ?? null,
-            'is_paid' => $validated['is_paid'] ?? false,
-            'price' => $validated['price'] ?? 0,
-            'status' => $validated['status'] ?? 'pending',
-            'shelf_number' => $validated['shelf_number'] ?? null,
-            'shelf_name' => $validated['shelf_name'] ?? null,
-            'column_location' => $validated['column_location'] ?? null,
-            'position' => $validated['position'] ?? null,
-            'floor' => $validated['floor'] ?? null,
-            'section' => $validated['section'] ?? null,
-            'total_pages' => $validated['total_pages'] ?? 0,
-        ];
-
-        if ($request->hasFile('cover_image')) {
-            if ($book->cover_image) Storage::disk('public')->delete($book->cover_image);
-            $data['cover_image'] = $request->file('cover_image')->store('books/covers', 'public');
-        }
-        if ($request->hasFile('file')) {
-            if ($book->file_path) Storage::disk('public')->delete($book->file_path);
-            $data['file_path'] = $request->file('file')->store('books/pdfs', 'public');
-        }
-
-        if ($book->shelf_number !== ($validated['shelf_number'] ?? null)) {
-            if ($book->shelf_number) {
-                $oldShelf = Shelf::where('code', $book->shelf_number)
-                    ->where('institution_id', $institution->id)->first();
-                if ($oldShelf) $oldShelf->decrement('current_count');
-            }
-            if ($validated['shelf_number'] ?? null) {
-                $newShelf = Shelf::where('code', $validated['shelf_number'])
-                    ->where('institution_id', $institution->id)->first();
-                if ($newShelf) $newShelf->increment('current_count');
-            }
-        }
-
-        if ($request->has('rights_confirmed')) {
-            $data['rights_confirmed']    = (bool) $request->rights_confirmed;
-            $data['rights_confirmed_at'] = now();
-        }
-
-        $book->update($data);
-
-        return redirect()->route('librarian.books.index')
-            ->with('success', 'Book updated successfully!');
+    if ($book->institution_id !== $institution->id) {
+        abort(403, 'This book does not belong to your institution.');
     }
 
+    $validated = $request->validate([
+        'title' => 'required|string|max:255',
+        'author' => 'nullable|string|max:255',
+        'category' => 'nullable|string|max:100',
+        'description' => 'nullable|string',
+        'is_paid' => 'boolean',
+        'price' => 'nullable|numeric|min:0',
+        'status' => 'required|in:pending,approved,rejected',
+        'shelf_number' => 'nullable|string|max:50|exists:shelves,code',
+        'shelf_name' => 'nullable|string|max:100',
+        'column_location' => 'nullable|string|max:100',
+        'position' => 'nullable|string|max:100',
+        'floor' => 'nullable|string|max:50',
+        'section' => 'nullable|string|max:100',
+        'cover_image' => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
+        'file' => 'nullable|file|mimes:pdf|max:10240',
+        'total_pages' => 'nullable|integer|min:1',
+        'rights_confirmed' => ['nullable', 'boolean'],
+        'book_code' => ['nullable', 'string', 'max:30', 'regex:/^[A-Za-z0-9\-_\/]*$/'],
+    ], [
+        'book_code.regex' => 'Book Number can only contain letters, numbers, dashes, underscores, and slashes.',
+        'book_code.max'   => 'Book Number cannot be longer than 30 characters.',
+    ]);
+
+    $data = [
+        'title' => $validated['title'],
+        'author' => $validated['author'] ?? null,
+        'category' => array_key_exists('category', $validated) ? ($validated['category'] ?? null) : $book->category,
+        'description' => $validated['description'] ?? null,
+        'is_paid' => $validated['is_paid'] ?? false,
+        'price' => $validated['price'] ?? 0,
+        'status' => $validated['status'] ?? 'pending',
+        'shelf_number' => $validated['shelf_number'] ?? null,
+        'shelf_name' => $validated['shelf_name'] ?? null,
+        'column_location' => $validated['column_location'] ?? null,
+        'position' => $validated['position'] ?? null,
+        'floor' => $validated['floor'] ?? null,
+        'section' => $validated['section'] ?? null,
+        'total_pages' => array_key_exists('total_pages', $validated) ? ($validated['total_pages'] ?? 0) : $book->total_pages,
+    ];
+
+    // ── Book code: blank → keep existing; typed → save as-is. Never auto-generate on edit. ──
+    if (array_key_exists('book_code', $validated)) {
+        $rawCode = trim((string) ($validated['book_code'] ?? ''));
+        if ($rawCode !== '') {
+            $data['book_code'] = $rawCode;
+        }
+        // If blank → don't add to $data → existing value stays untouched
+    }
+
+    if ($request->hasFile('cover_image')) {
+        if ($book->cover_image) Storage::disk('public')->delete($book->cover_image);
+        $data['cover_image'] = $request->file('cover_image')->store('books/covers', 'public');
+    }
+    if ($request->hasFile('file')) {
+        if ($book->file_path) Storage::disk('public')->delete($book->file_path);
+        $data['file_path'] = $request->file('file')->store('books/pdfs', 'public');
+    }
+
+    if ($book->shelf_number !== ($validated['shelf_number'] ?? null)) {
+        if ($book->shelf_number) {
+            $oldShelf = Shelf::where('code', $book->shelf_number)
+                ->where('institution_id', $institution->id)->first();
+            if ($oldShelf) $oldShelf->decrement('current_count');
+        }
+        if ($validated['shelf_number'] ?? null) {
+            $newShelf = Shelf::where('code', $validated['shelf_number'])
+                ->where('institution_id', $institution->id)->first();
+            if ($newShelf) $newShelf->increment('current_count');
+        }
+    }
+
+    if ($request->has('rights_confirmed')) {
+        $data['rights_confirmed']    = (bool) $request->rights_confirmed;
+        $data['rights_confirmed_at'] = now();
+    }
+
+    $book->update($data);
+
+    return redirect()->route('librarian.books.index')
+        ->with('success', 'Book updated successfully!');
+}
     /**
      * Remove the specified book — and all its copies (same normalized title).
      */
@@ -388,5 +415,92 @@ $grouped = $all->groupBy(fn ($b) => $normalize($b->title))
         LibraryNotificationHelper::bookRejected($book->institution_id, $book, $reason);
 
         return redirect()->back()->with('success', 'Book rejected.');
+    }
+
+    // ==========================================
+    // BOOK CODE GENERATION (abbreviation + institution prefix + gap-fill)
+    // ==========================================
+
+    private function buildBookCodePrefix(?int $institutionId, ?string $category): string
+    {
+        if ($institutionId === null) {
+            $instPrefix = 'GLOBAL';
+        } else {
+            $inst = Institution::find($institutionId);
+            $instPrefix = strtoupper(
+                $inst?->book_code_prefix
+                ?: $inst?->institution_code
+                ?: ('I' . $institutionId)
+            );
+        }
+
+        $abbr = strtoupper(
+            $category ? (\App\Models\BookCodeAbbreviation::getAbbreviationFor($category) ?? 'GEN') : 'GEN'
+        );
+
+        return "{$abbr}-{$instPrefix}-";
+    }
+
+    private function generateBookCode(?int $institutionId, ?string $category = null, array $extraUsed = []): string
+    {
+        $prefix = $this->buildBookCodePrefix($institutionId, $category);
+
+        // Live (non-soft-deleted) codes in this prefix scope — deleted codes are reusable
+        $liveCodes = Book::where('institution_id', $institutionId)
+            ->where('book_code', 'LIKE', $prefix . '%')
+            ->pluck('book_code');
+
+        $usedNumbers = [];
+        foreach ($liveCodes as $code) {
+            $num = (int) str_replace($prefix, '', $code);
+            if ($num > 0) $usedNumbers[$num] = true;
+        }
+
+        foreach ($extraUsed as $code) {
+            if (is_string($code) && str_starts_with($code, $prefix)) {
+                $num = (int) str_replace($prefix, '', $code);
+                if ($num > 0) $usedNumbers[$num] = true;
+            }
+        }
+
+        $next = 1;
+        while (isset($usedNumbers[$next])) {
+            $next++;
+        }
+
+        // Safety against race conditions
+        $safety = 0;
+        while ($this->bookCodeExists($prefix . str_pad($next, 4, '0', STR_PAD_LEFT), $institutionId) && $safety < 1000) {
+            $next++;
+            $safety++;
+            while (isset($usedNumbers[$next])) {
+                $next++;
+            }
+        }
+
+        return $prefix . str_pad($next, 4, '0', STR_PAD_LEFT);
+    }
+
+    /**
+     * Check if a book code exists among LIVE books.
+     * Soft-deleted rows are ignored (their codes are reusable).
+     */
+    private function bookCodeExists(string $code, ?int $institutionId, ?int $excludeId = null): bool
+    {
+        $bookQuery = Book::where('institution_id', $institutionId)
+            ->where('book_code', $code);
+
+        if ($excludeId) $bookQuery->where('id', '!=', $excludeId);
+        if ($bookQuery->exists()) return true;
+
+        if (Schema::hasColumn('bookshop_books', 'book_code')) {
+            $bookshopQuery = \App\Models\BookshopBook::where('institution_id', $institutionId)
+                ->where('book_code', $code);
+
+            if ($excludeId) $bookshopQuery->where('id', '!=', $excludeId);
+            if ($bookshopQuery->exists()) return true;
+        }
+
+        return false;
     }
 }

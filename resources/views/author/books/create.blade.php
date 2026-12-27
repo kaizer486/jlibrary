@@ -78,6 +78,22 @@
                 </div>
             </div>
 
+                    <!-- Book Code -->
+            <div class="mt-5">
+                <label class="block text-sm font-semibold text-gray-700 mb-2">
+                    Book Code
+                    <span class="text-xs text-gray-500 font-normal">(optional — leave blank to auto-generate)</span>
+                </label>
+                <input type="text" name="book_code" value="{{ old('book_code') }}"
+                       maxlength="30"
+                       placeholder="e.g., BIOS-GLOBAL-0001  (blank = auto)"
+                       class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-orange-500">
+                <p class="text-xs text-gray-500 mt-1">
+                    Leave blank → the system assigns the next code using the <strong>category abbreviation</strong>.
+                   
+                </p>
+                @error('book_code') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
+            </div>
             <!-- Book Format & Pricing -->
             <div class="mt-8 pt-6 border-t-2 border-orange-100">
                 <h3 class="text-base font-bold text-gray-800 mb-4 flex items-center gap-2">

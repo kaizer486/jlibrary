@@ -45,7 +45,29 @@
                         @error('author') <p class="text-red-400 text-xs mt-1">{{ $message }}</p> @enderror
                     </div>
                 </div>
+                                <!-- Book Code -->
+                <div>
+                    <label class="block text-sm font-semibold text-slate-300 mb-2">
+                        Book Code
+                        <span class="text-xs text-slate-500 font-normal">(optional — leave blank to auto-generate)</span>
+                    </label>
+                    @php
+                        $inst = auth()->user()->institution;
+                        $instPrefix = strtoupper($inst?->book_code_prefix ?: $inst?->institution_code ?: 'I' . $inst?->id);
+                    @endphp
+                    <input type="text" name="book_code" value="{{ old('book_code') }}"
+                           maxlength="30"
+                           placeholder="e.g., BIOS-{{ $instPrefix }}-0001  (blank = auto)"
+                           class="search-bar">
+                    <p class="text-xs text-slate-500 mt-1">
+                        Leave blank → the system assigns the next code using the <strong>category abbreviation</strong>
+                        and your institution prefix (<code class="text-purple-300">{{ $instPrefix }}</code>).
+                        Or type your own code — duplicates are allowed.
+                    </p>
+                    @error('book_code') <p class="text-red-400 text-xs mt-1">{{ $message }}</p> @enderror
+                </div>
 
+                
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
                         <label class="block text-sm font-semibold text-slate-300 mb-2">Category</label>

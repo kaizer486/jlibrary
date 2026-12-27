@@ -212,60 +212,64 @@ class InstitutionController extends Controller
     }
 
     public function update(Request $request, Institution $institution)
-    {
-        $request->validate([
-            'name' => [
-                'required', 'string', 'max:255',
-                Rule::unique('institutions', 'name')->ignore($institution->id),
-            ],
-            'institution_code' => [
-                'required', 'string', 'min:3', 'max:10', 'regex:/^[A-Za-z0-9]+$/',
-                Rule::unique('institutions', 'institution_code')->ignore($institution->id),
-            ],
-            'email' => [
-                'required', 'email',
-                Rule::unique('institutions', 'email')->ignore($institution->id),
-            ],
-            'phone' => 'nullable|string|max:20',
-            'address' => 'nullable|string',
-            'city' => 'nullable|string',
-            'region' => 'nullable|string',
-            'type' => 'required|in:school,college,university,library,bookstore',
-            'website' => 'nullable|url',
-            'status' => 'required|in:pending,approved,suspended,inactive',
-            'subscription_tier' => 'required|in:basic,premium,enterprise',
-            'max_users' => 'nullable|integer|min:1',
-            'max_books' => 'nullable|integer|min:1',
-        ]);
+{
+    $request->validate([
+        'name' => [
+            'required', 'string', 'max:255',
+            Rule::unique('institutions', 'name')->ignore($institution->id),
+        ],
+        'institution_code' => [
+            'required', 'string', 'min:3', 'max:10', 'regex:/^[A-Za-z0-9]+$/',
+            Rule::unique('institutions', 'institution_code')->ignore($institution->id),
+        ],
+        'book_code_prefix' => [
+            'nullable', 'string', 'min:2', 'max:16', 'regex:/^[A-Za-z0-9]+$/',
+        ],
+        'email' => [
+            'required', 'email',
+            Rule::unique('institutions', 'email')->ignore($institution->id),
+        ],
+        'phone' => 'nullable|string|max:20',
+        'address' => 'nullable|string',
+        'city' => 'nullable|string',
+        'region' => 'nullable|string',
+        'type' => 'required|in:school,college,university,library,bookstore',
+        'website' => 'nullable|url',
+        'status' => 'required|in:pending,approved,suspended,inactive',
+        'subscription_tier' => 'required|in:basic,premium,enterprise',
+        'max_users' => 'nullable|integer|min:1',
+        'max_books' => 'nullable|integer|min:1',
+    ]);
 
-        $data = [
-            'name' => $request->name,
-            'email' => $request->email,
-            'phone' => $request->phone,
-            'address' => $request->address,
-            'city' => $request->city,
-            'region' => $request->region,
-            'type' => $request->type,
-            'website' => $request->website,
-            'status' => $request->status,
-            'subscription_tier' => $request->subscription_tier,
-            'max_users' => $request->max_users ?? 100,
-            'max_books' => $request->max_books ?? 1000,
-            'approved_by' => $request->status === 'approved' ? auth()->id() : $institution->approved_by,
-            'approved_at' => $request->status === 'approved' ? now() : $institution->approved_at,
-        ];
+    $data = [
+        'name' => $request->name,
+        'email' => $request->email,
+        'phone' => $request->phone,
+        'address' => $request->address,
+        'city' => $request->city,
+        'region' => $request->region,
+        'type' => $request->type,
+        'website' => $request->website,
+        'status' => $request->status,
+        'subscription_tier' => $request->subscription_tier,
+        'max_users' => $request->max_users ?? 100,
+        'max_books' => $request->max_books ?? 1000,
+        'approved_by' => $request->status === 'approved' ? auth()->id() : $institution->approved_by,
+        'approved_at' => $request->status === 'approved' ? now() : $institution->approved_at,
+        'book_code_prefix' => $request->filled('book_code_prefix')
+            ? strtoupper(trim($request->book_code_prefix))
+            : null,
+    ];
 
-        // Only update institution_code if not locked
-        if (!$institution->isCodeLocked()) {
-            $data['institution_code'] = strtoupper($request->institution_code);
-        }
-
-        $institution->update($data);
-
-        return redirect()->route('super-admin.institutions.index')
-            ->with('success', 'Institution updated successfully!');
+    if (!$institution->isCodeLocked()) {
+        $data['institution_code'] = strtoupper($request->institution_code);
     }
 
+    $institution->update($data);
+
+    return redirect()->route('super-admin.institutions.index')
+        ->with('success', 'Institution updated successfully!');
+}
     public function destroy(Institution $institution)
     {
         $institutionId   = $institution->id;

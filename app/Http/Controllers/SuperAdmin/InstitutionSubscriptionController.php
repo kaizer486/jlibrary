@@ -219,41 +219,77 @@ class InstitutionSubscriptionController extends Controller
         return redirect()->back()->with('warning', 'Subscription cancelled.');
     }
     
-    public function destroy($id)
-    {
-        Subscription::findOrFail($id)->delete();
-        return redirect()->back()->with('info', 'Subscription deleted.');
-    }
-    
-    public function export(Request $request)
-    {
-        $query = Institution::with('activeSubscription');
-        
-        if ($request->subscription_status && $request->subscription_status !== 'all') {
-            if ($request->subscription_status === 'active') {
-                $query->whereHas('subscriptions', function($q) {
-                    $q->where('status', 'active')
-                        ->where(function($sub) {
-                            $sub->whereNull('ends_at')->orWhere('ends_at', '>', now());
-                        });
-                });
-            } else {
-                $query->whereDoesntHave('subscriptions', function($q) {
-                    $q->where('status', 'active')
-                        ->where(function($sub) {
-                            $sub->whereNull('ends_at')->orWhere('ends_at', '>', now());
-                        });
-                });
+public function destroy($id)
+{
+    $subscription = Subscription::with('institution')->findOrFail($id);
+    $institution  = $subscription->institution;
+
+    try {
+        DB::transaction(function () use ($subscription, $institution) {
+            $subscription->delete();
+
+            if (! $institution) {
+                return;
             }
+
+            $current = Subscription::forInstitution($institution->id)
+                ->active()
+                ->orderByDesc('ends_at')
+                ->first();
+
+            $institution->update([
+                'subscription_status'     => $current ? 'active' : 'expired',
+                'subscription_tier'       => $current?->plan ?? 'free',
+                'subscription_expires_at' => $current?->ends_at,
+            ]);
+
+            $institution->users()->update([
+                'subscription_tier'       => $current?->plan ?? 'free',
+                'subscription_expires_at' => $current?->ends_at,
+            ]);
+        });
+    } catch (\Throwable $e) {
+        \Illuminate\Support\Facades\Log::error('Subscription delete failed', [
+            'subscription_id' => $id,
+            'error' => $e->getMessage(),
+        ]);
+
+        return back()->with('error', 'Delete failed: ' . $e->getMessage());
+    }
+
+    return back()->with('success', 'Subscription deleted successfully.');
+}    
+public function export(Request $request)
+{
+    $query = Institution::with('activeSubscription');
+
+    if ($request->subscription_status && $request->subscription_status !== 'all') {
+        if ($request->subscription_status === 'active') {
+            $query->whereHas('subscriptions', function($q) {
+                $q->where('status', 'active')
+                    ->where(function($sub) {
+                        $sub->whereNull('ends_at')->orWhere('ends_at', '>', now());
+                    });
+            });
+        } else {
+            $query->whereDoesntHave('subscriptions', function($q) {
+                $q->where('status', 'active')
+                    ->where(function($sub) {
+                        $sub->whereNull('ends_at')->orWhere('ends_at', '>', now());
+                    });
+            });
         }
-        
-        $institutions = $query->get();
-        
-        $filename = 'institution_subscriptions_' . date('Y-m-d') . '.csv';
+    }
+
+    $institutions = $query->get();
+
+    $filename = 'institution_subscriptions_' . date('Y-m-d') . '.csv';
+
+    $callback = function () use ($institutions) {
         $handle = fopen('php://output', 'w');
-        
+
         fputcsv($handle, ['Institution', 'Type', 'Plan', 'Status', 'Amount', 'Users', 'Books']);
-        
+
         foreach ($institutions as $inst) {
             $sub = $inst->activeSubscription;
             fputcsv($handle, [
@@ -266,16 +302,15 @@ class InstitutionSubscriptionController extends Controller
                 $inst->books()->count(),
             ]);
         }
-        
+
         fclose($handle);
-        
-        return response()->stream(
-            function() use ($handle) {},
-            200,
-            ['Content-Type' => 'text/csv', 'Content-Disposition' => 'attachment; filename="' . $filename . '"']
-        );
-    }
-    
+    };
+
+    return response()->stream($callback, 200, [
+        'Content-Type'        => 'text/csv',
+        'Content-Disposition' => 'attachment; filename="' . $filename . '"',
+    ]);
+}    
     private function calculateExpiry($startDate, $period)
     {
         $map = ['monthly' => 'addMonth', 'quarterly' => 'addMonths', 'semi_annual' => 'addMonths', 'annual' => 'addYear'];

@@ -1178,6 +1178,7 @@ Route::prefix('articles')->name('articles.')->group(function () {
     Route::post('/institution-requests/{id}/approve', [InstitutionRequestController::class, 'approve'])->name('institution-requests.approve');
     Route::post('/institution-requests/{id}/reject', [InstitutionRequestController::class, 'reject'])->name('institution-requests.reject');
     Route::get('/institution-requests/{id}/download', [InstitutionRequestController::class, 'download'])->name('institution-requests.download');
+    Route::delete('/institution-requests/{id}', [InstitutionRequestController::class, 'destroy'])->name('institution-requests.destroy');
 
       // Institution Subscriptions
     Route::prefix('institution-subscriptions')->name('institutions.subscriptions.')->group(function () {
@@ -1231,6 +1232,11 @@ Route::prefix('articles')->name('articles.')->group(function () {
             ->whereNumber('order')->name('delete');
     });
 
+    Route::prefix('book-code-abbreviations')->name('book-code-abbreviations.')->group(function () {
+    Route::get('/', [\App\Http\Controllers\SuperAdmin\BookCodeAbbreviationController::class, 'index'])->name('index');
+    Route::put('/', [\App\Http\Controllers\SuperAdmin\BookCodeAbbreviationController::class, 'update'])->name('update');
+});
+
     // Payments
     Route::prefix('payments')->name('payments.')->group(function () {
         Route::get('/', [SuperAdminPaymentController::class, 'index'])->name('index');
@@ -1275,7 +1281,7 @@ Route::prefix('articles')->name('articles.')->group(function () {
     Route::delete('/quotes/{quote}', [QuoteController::class, 'destroy'])->name('quotes.destroy');
     Route::get('/quotes/{quote}/analytics', [QuoteController::class, 'analytics'])->name('quotes.analytics');
 
-       // Subscriptions
+         // Subscriptions
     Route::prefix('subscriptions')->name('subscriptions.')->group(function () {
         Route::get('/', [SuperAdminSubscriptionController::class, 'index'])->name('index');
 
@@ -1288,6 +1294,7 @@ Route::prefix('articles')->name('articles.')->group(function () {
         Route::post('/{id}/activate', [SuperAdminSubscriptionController::class, 'activate'])->name('activate');
         Route::post('/{id}/cancel', [SuperAdminSubscriptionController::class, 'cancel'])->name('cancel');
         Route::post('/{id}/expire', [SuperAdminSubscriptionController::class, 'markExpired'])->name('expire');
+        Route::delete('/{id}', [SuperAdminSubscriptionController::class, 'destroy'])->name('destroy');
     });
 });
 

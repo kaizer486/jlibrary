@@ -38,16 +38,7 @@
                 @error('platform_commission_percent') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
             </div>
 
-            <div class="bg-amber-50 border border-amber-200 rounded-xl p-4 mb-6">
-                <p class="text-sm text-amber-700">
-                    <strong>How this works:</strong>
-                    <br>When a user subscribes to books:
-                    <br>• Each book's <em>subscription price × period multiplier</em> = <strong>book amount</strong>
-                    <br>• Uploader's % (set by them on their book) = <strong>uploader's share</strong>
-                    <br>• Platform % (this setting) = <strong>platform's share</strong>
-                    <br>• Remainder (if uploader % + platform % < 100) = stays with the platform as unallocated
-                </p>
-            </div>
+          
 
             <button type="submit"
                     class="w-full bg-purple-600 text-white py-3 rounded-xl font-semibold hover:bg-purple-700">
