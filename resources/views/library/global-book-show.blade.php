@@ -11,6 +11,11 @@
     // FIX: ensure numeric values reach the JS (never null/string)
     $softPriceNum = (float) $softPrice;
     $hardPriceNum = (float) $hardPrice;
+
+    $hasSubPricing = method_exists($book, 'subscriptionPriceForPeriod');
+    $subPrice  = $hasSubPricing ? $book->subscriptionPriceForPeriod('monthly') : 0;
+    $subWeekly = $hasSubPricing ? $book->subscriptionPriceForPeriod('weekly') : 0;
+    $subYearly = $hasSubPricing ? $book->subscriptionPriceForPeriod('yearly') : 0;
 @endphp
 
 <div class="container mx-auto px-4 py-8">
@@ -84,12 +89,9 @@
                                     </div>
                                 @endif
                             @else
-                                                               @php
-                                    $subPrice  = method_exists($book, 'subscriptionPriceForPeriod') ? $book->subscriptionPriceForPeriod('monthly') : 0;
-                                    $subWeekly = method_exists($book, 'subscriptionPriceForPeriod') ? $book->subscriptionPriceForPeriod('weekly')  : 0;
-                                    $subYearly = method_exists($book, 'subscriptionPriceForPeriod') ? $book->subscriptionPriceForPeriod('yearly')  : 0;
-                                    $inSubCart = in_array($book->id, (array) session(\App\Services\SubscriptionCartService::SESSION_KEY, []), true);
-                                @endphp
+                                           @php
+    $inSubCart = in_array($book->id, (array) session(\App\Services\SubscriptionCartService::SESSION_KEY, []), true);
+@endphp
 
                                 {{-- Buy once (lifetime) --}}
                                 <button onclick="showPurchaseModal({{ $book->id }}, {{ $softPriceNum }}, '{{ addslashes($book->title) }}')"
